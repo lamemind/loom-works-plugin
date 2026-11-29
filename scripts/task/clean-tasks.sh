@@ -214,10 +214,12 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
 fi
 
 # ---- Materiale 💎: la task che lo porta non parte ----------------------------
-# Una voce di `## Materiale` con 💎 marca un oggetto da non eliminare. Una task in
-# partenza con un oggetto marcato nella propria folder, o in una folder lasciata
-# che nomina, e' rifiutata: task file, folder e riga restano, le altre task
-# partono. Il controllo vale anche quando la folder resta perche' un'altra task la
+# Una voce di `## Materiale` con 💎 marca un oggetto da portare fuori dalla
+# folder prima della chiusura, e checkpoint-task non chiude la task finche'
+# l'oggetto resta li'. Qui il controllo e' la rete per le task chiuse prima di
+# quella regola: una task in partenza con un oggetto marcato nella propria
+# folder, o in una folder lasciata che nomina, e' rifiutata: task file, folder e
+# riga restano, le altre task partono. Il controllo vale anche quando la folder resta perche' un'altra task la
 # usa (sotto): il segno 💎 sta solo nel task file che parte, e la folder partirebbe
 # poi con l'ultima task che la usa senza che nessuno l'abbia letto. Una folder
 # fuori forma non parte mai e non si guarda.

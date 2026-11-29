@@ -26,7 +26,7 @@
 {{checklist_deliverables_raccolta}}
 
 ## Materiale
-*📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · 💎 da non eliminare, da affiancare al glifo di ruolo (📤💎); 📁/ = task folder. Si elenca solo il materiale di grande rilevanza, non l'inventario della folder.*
+*📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · 💎 da portare fuori prima della chiusura, da affiancare al glifo di ruolo (📤💎); 📁/ = task folder. Si elenca solo il materiale di grande rilevanza, non l'inventario della folder.*
 
 ## Implementation Notes
 *Note tecniche e considerazioni sull'implementazione*

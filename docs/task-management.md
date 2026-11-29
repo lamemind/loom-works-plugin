@@ -60,7 +60,7 @@ Flusso: `create-task → preflight-task → run-task ⇄ checkpoint-task`. Il pr
 
 **Epiche (task cappello)**: `Size: Epic` marca il cappello. Serve un marker: la parentela viene scritta dalla **task child**, e il task file del parent non elenca le proprie task child. Il cappello contiene visione, ordine delle fasi e in Acceptance una checkbox per task child; le task child contengono il lavoro eseguibile. Una **lista custom** (`Size: Custom`; vale anche il vecchio nome `Size: Mandate`) elenca nel proprio file membri anche di epiche diverse. Epica e lista custom sono i due **perimetri orchestrabili**: nessuna delle due copia stato o cifre dei membri, e `run-task` non le esegue. Membri: `resolve-task.sh <id> --members`; formato: `perimeter-format.md`.
 
-**Materiale della task**: la sezione `## Materiale` dichiara i file di **alto rilievo**, non l'inventario della folder. Voce = glifo + path + maniglia verbo+oggetto. 📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · `📁/` = radice della task folder (campo `Folder`). 💎 marca un oggetto da non eliminare: è un flag dopo il glifo di ruolo (`📤💎`), non un ruolo (§Task Folder).
+**Materiale della task**: la sezione `## Materiale` dichiara i file di **alto rilievo**, non l'inventario della folder. Voce = glifo + path + maniglia verbo+oggetto. 📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · `📁/` = radice della task folder (campo `Folder`). 💎 marca un oggetto da portare fuori prima della chiusura: è un flag dopo il glifo di ruolo (`📤💎`), non un ruolo (§Task Folder).
 
 ### Detached (più task in parallelo, stesso worktree)
 
@@ -86,10 +86,10 @@ Una task su branch dichiara `**Branch**:` nel task file (si scrive a mano come `
 
 ## Task Folder
 
-La task folder contiene il materiale di una task (artefatti, dump, analisi, script). Il nome segue lo schema `.YY-MM-DD-{slug}`: il punto iniziale la ordina in cima. **Posizione = project root, sempre**: mai sotto `docs/tasks/`, che contiene solo i task file `.md`. Nome e posizione vengono assegnati da `set-task-folder` / `scratch-new`.
+La task folder contiene il materiale di una task (artefatti, dump, analisi, script). Il nome segue lo schema `.YY-MM-DD-{slug}`: il punto iniziale la ordina in cima. **Posizione = project root, sempre**: mai sotto `docs/tasks/`, che contiene solo i task file `.md`.
 
 - **Assegnata, non creata**: `create-task` e `set-task-folder` scrivono il campo `**Folder**:` senza eseguire `mkdir`: la directory viene creata con il primo file che vi scrivi (`Write` crea le directory intermedie; da bash, `mkdir -p` sul path del campo). Campo popolato e directory assente indicano materiale non ancora prodotto, mai un errore. Il campo è sempre presente, vuoto se la task non ha folder.
-- **Temporanea, come il task file**: la pulizia delle task chiuse (`clean-tasks`) elimina task file, folder e riga di `tasks.md`. Chi produce un oggetto utile anche dopo la task (script, query, foglio) lo sposta fuori dalla folder; nessun file durevole (doc, config, codice) punta dentro una task folder o a un task file. L'unica protezione è 💎 su una voce di `## Materiale`: la pulizia non rimuove la task finché l'oggetto marcato resta nella folder.
+- **Temporanea, come il task file**: la potatura delle task chiuse elimina task file, folder e riga di `tasks.md`. Il deck la esegue ogni giorno se il progetto dichiara `purgeDays`, la skill `clean-tasks` su richiesta. Una folder dichiarata o citata per nome da un'altra task resta finché quella task esiste. Chi produce un oggetto utile anche dopo la task (script, query, foglio) lo sposta fuori dalla folder prima della chiusura; nessun file durevole (doc, config, codice) punta dentro una task folder o a un task file. 💎 su una voce di `## Materiale` marca un oggetto ancora da spostare: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder, e gli script di potatura non la eliminano.
 - **Quando**: `create-task` assegna la folder a size **L**/**Epic**; a S/M solo su richiesta (`"con folder"` nelle Note utente).
 - **Comandi**: retroattiva `/loom-works:set-task-folder {taskId}` · orfana, senza task, `/loom-works:scratch-new <slug>`.
 - **CWD invariato**: le skill workflow non eseguono mai `cd`: il cwd resta la project root. Dentro la folder si lavora solo su scelta esplicita dell'utente.
