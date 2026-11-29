@@ -1,6 +1,6 @@
 ---
 name: recap-status-task
-description: Recap di una singola task: stato reale rispetto a quello dichiarato, DLV e AC aperti voce per voce, documenti prodotti, interdipendenze interne e una proposta esplicita di cosa fare adesso.
+description: Recap di una singola task: stato reale rispetto a quello dichiarato, DLV e AC aperti voce per voce, documenti prodotti, interdipendenze interne e una proposta che nomina che cosa fare adesso.
 allowed-tools: Bash(*), Read, Glob
 ---
 
