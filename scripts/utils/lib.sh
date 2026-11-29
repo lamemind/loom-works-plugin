@@ -857,6 +857,39 @@ lw_folder_citers() {  # <tasks_dir> <folders> [<excluded task file>...]
     ' "${files[@]}" | LC_ALL=C sort -t "$(printf '\t')" -k2,2V
 }
 
+# Task folders named in the text of task files: one line `<folder>\t<task file
+# basename>` per token of the shape `.YY-MM-DD-slug`, unique per file. A token
+# starts after a character outside [A-Za-z0-9._-] and runs over that alphabet,
+# trailing dots dropped: `.26-x/file` and `.26-x.` name `.26-x`, `.26-x.v2`
+# names `.26-x.v2`. Unlike lw_folder_citers this reading errs by defect, the
+# safe side for a deletion. The caller checks the disk.
+lw_folder_cited() {  # <task_file>...
+    [[ $# -gt 0 ]] || return 0
+    LC_ALL=C awk '
+        FNR == 1 { base = FILENAME; sub(/.*\//, "", base); split("", seen) }
+        {
+            from = 1
+            while (match(substr($0, from), /\.[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[A-Za-z0-9][A-Za-z0-9._-]*/)) {
+                at = from + RSTART - 1; tok = substr($0, at, RLENGTH); from = at + RLENGTH
+                if (substr($0, at - 1, 1) ~ /[A-Za-z0-9._-]/) continue
+                sub(/\.+$/, "", tok)
+                if (!(tok in seen)) { seen[tok] = 1; print tok "\t" base }
+            }
+        }
+    ' "$@"
+}
+
+# Folders a purge has kept: the `Folder kept: <folder>/` lines of the
+# `chore(tasks): purge` commits reachable from HEAD, one per line, unique. The
+# record tells a folder left behind by its task from a scratch folder that no
+# task ever declared: only the first leaves with the last task that uses it.
+lw_folder_kept() {
+    git -C "$(lw_find_project_root)" log -E --all-match --format=%B \
+        --grep='^chore\(tasks\): purge' --grep='^Folder kept: ' 2>/dev/null \
+      | LC_ALL=C awk '/^Folder kept: / { f = $3; sub(/^\.\//, "", f); sub(/\/$/, "", f); if (f != "" && !(f in s)) { s[f] = 1; print f } }' \
+      || true
+}
+
 # Why a leaving folder stays: the tasks that stay and use it, read from the
 # outputs of lw_folder_declarers and lw_folder_citers run on the tasks that stay.
 # Prints `condivisa con T15, citata da T20`: the declarers first, matched by

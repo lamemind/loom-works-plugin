@@ -9,7 +9,8 @@
 # Con --apply: elimina task file + folder + riga tasks.md, un commit per task.
 # La folder resta, e il dry-run lo dice, se un'altra task fuori dall'invocazione
 # la dichiara o ne cita il nome, o se il campo Folder non ha la forma
-# .YY-MM-DD-slug.
+# .YY-MM-DD-slug. Una folder rimasta perche' usata parte col purge dell'ultima
+# task che la usa (riga `Folder released:` nel commit).
 # Una task con materiale 💎 nella folder (## Materiale) non parte: resta intera,
 # le altre partono. Exit: 0 tutte eliminate · 1 errore · 2 gate --ignored-files ·
 # 3 almeno una task rifiutata per il materiale 💎.
@@ -180,21 +181,55 @@ for task_id in "${DONE_IDS[@]}"; do
     CANDIDATES+=("${task_id}|${age_days}|${task_file}|${rel_folder}")
 done
 
+# ---- Folder lasciate sul disco da un purge precedente ------------------------
+# Una folder rimasta perche' una task che restava la usava parte col purge
+# dell'ultima task che la usa. Quella task la nomina nel testo (lw_folder_cited),
+# e la folder parte con lei solo se un commit di purge l'ha registrata in
+# `Folder kept:` (lw_folder_kept) e se nessuna task che resta la usa (sotto).
+# Senza il record la folder non e' mai stata di una task: una scratch folder di
+# scratch-new citata da una task che parte resta.
+declare -A LEFT=()   # id -> folder registrate che la task nomina, separate da spazio
+if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
+    declare -A BYFILE=() OWN=()
+    tfs=(); named=()
+    for c in "${CANDIDATES[@]}"; do
+        id="${c%%|*}"; rest="${c#*|}"; rest="${rest#*|}"; tf="${rest%%|*}"; rf="${rest#*|}"
+        tfs+=("$tf"); BYFILE[${tf##*/}]="$id"; OWN[$id]="$rf"
+    done
+    while IFS=$'\t' read -r nf nbase; do
+        id="${BYFILE[$nbase]}"
+        [[ "$nf" != "${OWN[$id]}" && -d "${PROJECT_ROOT}/${nf}" ]] && lw_folder_shape_ok "$nf" || continue
+        named+=("${id} ${nf}")
+    done < <(lw_folder_cited "${tfs[@]}")
+    if [[ ${#named[@]} -gt 0 ]]; then
+        declare -A KEPT=()
+        while IFS= read -r kf; do KEPT[$kf]=1; done < <(lw_folder_kept)
+        for n in "${named[@]}"; do
+            id="${n%% *}"; nf="${n#* }"
+            if [[ -n "${KEPT[$nf]:-}" ]]; then LEFT[$id]+="${LEFT[$id]:+ }${nf}"; fi
+        done
+    fi
+fi
+
 # ---- Materiale 💎: la task che lo porta non parte ----------------------------
 # Una voce di `## Materiale` con 💎 marca un oggetto da non eliminare. Una task in
-# partenza con un oggetto marcato nella propria folder e' rifiutata: task file,
-# folder e riga restano, le altre task partono. Il controllo vale anche quando la
-# folder resta perche' un'altra task la usa (sotto): il segno 💎 sta solo nel task
-# file che parte, e la folder partirebbe poi con l'ultima task che la usa senza
-# che nessuno l'abbia letto. Una folder fuori forma non parte mai e non si guarda.
+# partenza con un oggetto marcato nella propria folder, o in una folder lasciata
+# che nomina, e' rifiutata: task file, folder e riga restano, le altre task
+# partono. Il controllo vale anche quando la folder resta perche' un'altra task la
+# usa (sotto): il segno 💎 sta solo nel task file che parte, e la folder partirebbe
+# poi con l'ultima task che la usa senza che nessuno l'abbia letto. Una folder
+# fuori forma non parte mai e non si guarda.
 # Nessun flag la scavalca: si sblocca spostando l'oggetto o togliendo 💎.
 declare -A PROTECTED=()   # id -> oggetti marcati a rischio, separati da ", "
 if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     for c in "${CANDIDATES[@]}"; do
         id="${c%%|*}"; rest="${c#*|}"; rest="${rest#*|}"; tf="${rest%%|*}"; rf="${rest#*|}"
-        [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]] || continue
+        watch=(${LEFT[$id]:-})
+        if [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]]; then watch=("$rf" ${watch[@]+"${watch[@]}"}); fi
         marked=""
-        while IFS= read -r p; do marked+="${marked:+, }${p}"; done < <(lw_folder_protected "$tf" "$rf")
+        for f in ${watch[@]+"${watch[@]}"}; do
+            while IFS= read -r p; do marked+="${marked:+, }${p}"; done < <(lw_folder_protected "$tf" "$f")
+        done
         if [[ -n "$marked" ]]; then PROTECTED[$id]="$marked"; fi
     done
 fi
@@ -211,6 +246,10 @@ fi
 # porterebbe via intera. La citazione si confronta sul nome intero
 # (lw_folder_citers) e sbaglia solo per eccesso. Una folder usata solo da task
 # che partono qui si toglie con la prima.
+# Una folder lasciata (sopra) che nessuna task che resta usa parte con la prima
+# task in partenza che la nomina, e il commit la dichiara in `Folder released:`.
+declare -A GOES=()       # id -> folder che partono con la task, separate da spazio
+declare -A RELEASED=()   # id -> le folder lasciate fra queste
 if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     leaving=(); folders=""
     for c in "${CANDIDATES[@]}"; do
@@ -218,16 +257,35 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
         [[ -z "${PROTECTED[$id]:-}" ]] || continue
         leaving+=("$tf")
         if [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]]; then folders+="${rf}"$'\n'; fi
+        for f in ${LEFT[$id]:-}; do folders+="${f}"$'\n'; done
     done
     declared="$(lw_folder_declarers "$TASKS_DIR" "${leaving[@]}")"
     cited="$(lw_folder_citers "$TASKS_DIR" "$folders" "${leaving[@]}")"
+    declare -A TAKEN=()   # folder -> gia' assegnata a una task in partenza
     for c in "${CANDIDATES[@]}"; do
         id="${c%%|*}"; rf="${c##*|}"
         [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" && -z "${PROTECTED[$id]:-}" ]] || continue
         users="$(lw_folder_users "$rf" "$declared" "$cited")"
-        if [[ -n "$users" ]]; then FOLDER_STAYS[$id]="$users"; fi
+        if [[ -n "$users" ]]; then FOLDER_STAYS[$id]="$users"; else GOES[$id]="$rf"; TAKEN[$rf]=1; fi
+    done
+    for c in "${CANDIDATES[@]}"; do
+        id="${c%%|*}"
+        [[ -z "${PROTECTED[$id]:-}" ]] || continue
+        for f in ${LEFT[$id]:-}; do
+            [[ -z "${TAKEN[$f]:-}" && -z "$(lw_folder_users "$f" "$declared" "$cited")" ]] || continue
+            TAKEN[$f]=1
+            GOES[$id]+="${GOES[$id]:+ }${f}"
+            RELEASED[$id]+="${RELEASED[$id]:+ }${f}"
+        done
     done
 fi
+
+# ` [⚠ N ignored/untracked]` quando la folder lascerebbe file che git rm non toglie.
+survivors_note() {  # <rel_folder>
+    local surv
+    surv="$(lw_folder_survivors "$1")"
+    [[ -z "$surv" ]] || printf ' [⚠ %s ignored/untracked]' "$(printf '%s\n' "$surv" | grep -c .)"
+}
 
 # ---- Report ------------------------------------------------------------------
 
@@ -263,13 +321,11 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
         elif [[ -n "${FOLDER_STAYS[$id]:-}" ]]; then
             folder_info=" · folder ${rf} resta (${FOLDER_STAYS[$id]})"
         elif [[ -n "$rf" ]]; then
-            folder_info=" + folder ${rf}"
-            surv="$(lw_folder_survivors "$rf")"
-            if [[ -n "$surv" ]]; then
-                n=$(printf '%s\n' "$surv" | grep -c .)
-                folder_info="${folder_info} [⚠ ${n} ignored/untracked]"
-            fi
+            folder_info=" + folder ${rf}$(survivors_note "$rf")"
         fi
+        for f in ${RELEASED[$id]:-}; do
+            folder_info+=" + folder ${f} (ultima task che la usa)$(survivors_note "$f")"
+        done
         echo "   ${id}  (${age}gg)  $(basename "$tf")${folder_info}"
     done
 fi
@@ -292,17 +348,19 @@ fi
 if [[ -z "$IGNORED_MODE" ]]; then
     gate_hit=0
     for c in "${CANDIDATES[@]}"; do
-        id="${c%%|*}"; rf="${c##*|}"
-        [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" && -z "${PROTECTED[$id]:-}" && -e "${PROJECT_ROOT}/${rf}" ]] || continue
-        surv="$(lw_folder_survivors "$rf")"
-        [[ -n "$surv" ]] || continue
-        if [[ $gate_hit -eq 0 ]]; then
-            echo "" >&2
-            echo "ERROR: task folder con file che 'git rm' non rimuove (ignored/untracked):" >&2
-            gate_hit=1
-        fi
-        echo "  ${rf}/" >&2
-        printf '%s\n' "$surv" | sed 's#^#    - #' >&2
+        id="${c%%|*}"
+        for f in ${GOES[$id]:-}; do
+            [[ -e "${PROJECT_ROOT}/${f}" ]] || continue
+            surv="$(lw_folder_survivors "$f")"
+            [[ -n "$surv" ]] || continue
+            if [[ $gate_hit -eq 0 ]]; then
+                echo "" >&2
+                echo "ERROR: task folder con file che 'git rm' non rimuove (ignored/untracked):" >&2
+                gate_hit=1
+            fi
+            echo "  ${f}/" >&2
+            printf '%s\n' "$surv" | sed 's#^#    - #' >&2
+        done
     done
     if [[ $gate_hit -eq 1 ]]; then
         echo "" >&2
@@ -331,7 +389,7 @@ for c in "${CANDIDATES[@]}"; do
     if [[ -n "${PROTECTED[$id]:-}" ]]; then
         echo ""
         echo "--- rifiuto ${id} ---"
-        echo "-> protetta: 💎 ${PROTECTED[$id]} — task file, folder ${rf}/ e riga restano"
+        echo "-> protetta: 💎 ${PROTECTED[$id]} — task file, riga e folder restano"
         echo "   per eliminarla: sposta l'oggetto fuori dalla folder, o togli 💎 dalla sua voce di ## Materiale"
         continue
     fi
@@ -350,12 +408,13 @@ for c in "${CANDIDATES[@]}"; do
     # tracciati). A prescindere dalla scelta, i file NON restano in locale — keep
     # li conserva solo in git history, purge li perde. Una folder che resta non
     # parte, e non ha niente da snapshottare.
-    if [[ "$IGNORED_MODE" == "keep" && -n "$rf" && -z "$stays" && -e "${PROJECT_ROOT}/${rf}" ]]; then
-        if [[ -n "$(lw_folder_survivors "$rf")" ]]; then
-            git -C "$PROJECT_ROOT" add -f -- "$rf"
-            git -C "$PROJECT_ROOT" commit -m "$(printf 'chore(tasks): keep ignored files of %s before purge (%s)' "$id" "$rf")" -- "$rf"
-            echo "-> keep: snapshot file ignored/untracked in commit dedicato (${rf}/)"
-        fi
+    if [[ "$IGNORED_MODE" == "keep" ]]; then
+        for f in ${GOES[$id]:-}; do
+            [[ -e "${PROJECT_ROOT}/${f}" && -n "$(lw_folder_survivors "$f")" ]] || continue
+            git -C "$PROJECT_ROOT" add -f -- "$f"
+            git -C "$PROJECT_ROOT" commit -m "$(printf 'chore(tasks): keep ignored files of %s before purge (%s)' "$id" "$f")" -- "$f"
+            echo "-> keep: snapshot file ignored/untracked in commit dedicato (${f}/)"
+        done
     fi
 
     # Remove task file
@@ -363,30 +422,31 @@ for c in "${CANDIDATES[@]}"; do
     git -C "$PROJECT_ROOT" rm -f "$rel_tf"
     echo "-> rimosso: ${rel_tf}"
 
-    # Remove folder if present — solo se parte con la task e se e' ancora su disco.
+    # Remove folders — la sua, se parte con la task, e quelle che la task lascia
+    # come ultima che le usa, se sono ancora su disco.
     # Task che condividono la stessa Folder partendo insieme si portano dietro lo
     # STESSO path: la prima la rimuove, la seconda la trova gia' sparita.
     # Una folder senza file tracciati (vuota, o con soli non tracciati sotto
     # `purge`) non va a `git rm`: lw_folder_purge lo sa. I tracciati si leggono
     # prima, perche' decidono se la folder entra nel commit e nel suo body.
-    folder_info_body=""
     if [[ -n "$stays" ]]; then
         echo "-> folder resta: ${rf}/ (${stays})"
-        folder_info_body="Folder kept: ${rf}/ (${stays})
-"
-    elif [[ -n "$rf" && -e "${PROJECT_ROOT}/${rf}" ]]; then
-        tracked="$(git -C "$PROJECT_ROOT" ls-files --cached -- "$rf")"
-        rc=0; lw_folder_purge "$rf" || rc=$?
-        case $rc in
-            0) echo "-> rimossa folder: ${rf}/" ;;
-            5) echo "-> ⚠ folder rimasta sul disco: ${rf}/ — contiene file che git non elenca (es. una .git): guardala e toglila a mano" ;;
-            *) echo "ERROR: rimozione della folder fallita: ${rf}/" >&2; exit 1 ;;
-        esac
-        [[ -n "$tracked" ]] && folder_info_body="  - ${rf}/
-"
-    elif [[ -n "$rf" ]]; then
-        echo "-> folder gia' rimossa da una task che la condivide: ${rf}/"
     fi
+    purged=()
+    for f in ${GOES[$id]:-}; do
+        if [[ ! -e "${PROJECT_ROOT}/${f}" ]]; then
+            echo "-> folder gia' rimossa da una task che la condivide: ${f}/"
+            continue
+        fi
+        tracked="$(git -C "$PROJECT_ROOT" ls-files --cached -- "$f")"
+        rc=0; lw_folder_purge "$f" || rc=$?
+        case $rc in
+            0) echo "-> rimossa folder: ${f}/" ;;
+            5) echo "-> ⚠ folder rimasta sul disco: ${f}/ — contiene file che git non elenca (es. una .git): guardala e toglila a mano" ;;
+            *) echo "ERROR: rimozione della folder fallita: ${f}/" >&2; exit 1 ;;
+        esac
+        if [[ -n "$tracked" ]]; then purged+=("$f"); fi
+    done
 
     # Remove the Overview row from tasks.md
     remove_task_from_tasksmd "$id"
@@ -394,14 +454,17 @@ for c in "${CANDIDATES[@]}"; do
 
     # Commit
     COMMIT_BODY="Purged (restore: git checkout <this-commit>~1 -- <path>):
-  - ${rel_tf}
-${folder_info_body}Done commit: ${tracked_sha:-unknown} (${done_date:-unknown})"
+  - ${rel_tf}"
+    for f in ${purged[@]+"${purged[@]}"}; do COMMIT_BODY+=$'\n'"  - ${f}/"; done
+    if [[ -n "$stays" ]]; then COMMIT_BODY+=$'\n'"Folder kept: ${rf}/ (${stays})"; fi
+    for f in ${RELEASED[$id]:-}; do COMMIT_BODY+=$'\n'"Folder released: ${f}/ (ultima task che la usava)"; done
+    COMMIT_BODY+=$'\n'"Done commit: ${tracked_sha:-unknown} (${done_date:-unknown})"
 
-    # Pathspec: task file, folder se rimossa, tasks.md. Un `git rm` stagia la
-    # cancellazione, ma il commit la prende dal perimetro, non dall'indice intero.
-    purge_paths=("$rel_tf" "$TASKS_FILE")
-    [[ -n "$folder_info_body" && -z "$stays" ]] && purge_paths+=("$rf")
-    lw_git_add_n_commit "$(printf 'chore(tasks): purge done %s (%s) — Done >%sdays\n\n%s' "$id" "$slug" "$age" "$COMMIT_BODY")" "${purge_paths[@]}"
+    # Pathspec: task file, folder rimosse con file tracciati, tasks.md. Un `git rm`
+    # stagia la cancellazione, ma il commit la prende dal perimetro, non
+    # dall'indice intero.
+    lw_git_add_n_commit "$(printf 'chore(tasks): purge done %s (%s) — Done >%sdays\n\n%s' "$id" "$slug" "$age" "$COMMIT_BODY")" \
+        "$rel_tf" "$TASKS_FILE" ${purged[@]+"${purged[@]}"}
     echo "-> commit: chore(tasks): purge done ${id}"
 done
 
