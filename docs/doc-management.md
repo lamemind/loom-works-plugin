@@ -1,6 +1,6 @@
 # Gestione Documentazione
 
-Contratto delle convenzioni doc: **cosa** è doc e **dove** va. *Come* si scrive non sta qui: alla chat lo dà l'output style.
+Contratto delle convenzioni doc: **cosa** è doc e **dove** va. *Come* si scrive non sta qui.
 
 ## Il paradigma: la doc è l'as-is di prod
 

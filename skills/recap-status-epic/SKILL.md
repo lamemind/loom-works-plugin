@@ -21,20 +21,9 @@ Recap di un **perimetro orchestrabile** — una task cappello (`Size: Epic`) e l
 
 Epica e lista custom differiscono solo nel punto da cui si leggono i membri: le figlie da `Parent Task`, oppure la sezione `## Membri` della lista custom. Formato della lista custom: `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md`. Sotto, **membri** vale per entrambi; dove il caso cambia, il testo lo dice.
 
-## Grado di competenza — `K1` sul perimetro orchestrabile e sui membri
+## Le coordinate opache
 
-Chi chiede un recap dichiara, con l'atto stesso, di non avere la bussola della situazione. Scrivi quindi a **`K1`** su un perimetro dichiarato:
-
-- **cosa** — il perimetro orchestrabile intero e i suoi membri: cosa vuole ottenere l'epica o la lista custom, dove è arrivato ogni membro
-- **dove** — il dominio dell'epica (il sottosistema che rifà, il perimetro su cui interviene)
-
-`K1` significa: termini comuni nudi, termini specialistici glossati alla prima occorrenza, implicazioni sempre esplicitate, nessuna ancora al mondo di tutti i giorni. La scala `K0`-`K3` non la ridefinisci — vive nell'output style; qui dichiari solo a che grado leggerla dentro il perimetro.
-
-**Fuori dal perimetro vale il grado dichiarato normalmente**: un recap di epica non abbassa `java`, `sql` o qualunque altra materia — il vuoto che un recap presume riguarda lo stato di un lavoro, non il possesso di un vocabolario.
-
-**Un `[Kx]` inline vince secco** sul settore che nomina: è la dichiarazione cosciente di quanto l'utente ricorda adesso, e correggerla significherebbe non credergli. I settori che l'override non nomina restano a `K1` dentro il perimetro.
-
-**Le coordinate opache restano opache a ogni grado.** Con N membri il testo è fatto di id, ed è precisamente il punto in cui una riga come «catena bloccante: T06 → T15 → T16» smette di essere leggibile. Ogni id porta la sua maniglia verbo+oggetto a **ogni** citazione — `T107 (fusione delle sezioni doc)` — salvo quelli che l'utente ha nominato lui nel prompt.
+**Una coordinata opaca porta sempre la sua maniglia.** Con N membri il testo è fatto di id, ed è precisamente il punto in cui una riga come «catena bloccante: T06 → T15 → T16» smette di essere leggibile. Ogni id porta la sua maniglia verbo+oggetto a **ogni** citazione — `T107 (fusione delle sezioni doc)` — salvo quelli che l'utente ha nominato lui nel prompt.
 
 ## 1. Risolvi il perimetro orchestrabile e i membri
 

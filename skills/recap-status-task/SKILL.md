@@ -19,20 +19,9 @@ $ARGUMENTS
 
 Recap di **una task**, per rientrarci sapendo dove mettere le mani nel prossimo turno. **Read-only**: non scrive né modifica nessun file.
 
-## Grado di competenza — `K1` sulla task e sul suo dominio
+## Le coordinate opache
 
-Chi chiede un recap dichiara, con l'atto stesso, di non avere la bussola della situazione. Scrivi quindi a **`K1`** su un perimetro dichiarato:
-
-- **cosa** — la task corrente: cosa vuole ottenere, cosa ha già prodotto, cosa le manca
-- **dove** — il dominio su cui la task interviene (il sottosistema che tocca, il suo perimetro di applicazione)
-
-`K1` significa: termini comuni nudi, termini specialistici glossati alla prima occorrenza, implicazioni sempre esplicitate, nessuna ancora al mondo di tutti i giorni. La scala `K0`-`K3` non la ridefinisci — vive nell'output style; qui dichiari solo a che grado leggerla dentro il perimetro.
-
-**Fuori dal perimetro vale il grado dichiarato normalmente**: un recap di task non abbassa `java`, `sql` o qualunque altra materia — il vuoto che un recap presume riguarda lo stato di un lavoro, non il possesso di un vocabolario.
-
-**Un `[Kx]` inline vince secco** sul settore che nomina: è la dichiarazione cosciente di quanto l'utente ricorda adesso, e correggerla significherebbe non credergli. I settori che l'override non nomina restano a `K1` dentro il perimetro.
-
-**Le coordinate opache restano opache a ogni grado.** `T113`, `D14`, `#4782` non sono termini da imparare, sono indirizzi: ogni citazione porta la sua maniglia verbo+oggetto — `T113 (partizione di recap-status)`, mai `T113` nudo. Fa eccezione l'id che l'utente ha nominato lui nel prompt: quello è già in memoria a chi legge.
+**Una coordinata opaca porta sempre la sua maniglia.** `T113`, `D14`, `#4782` non sono termini da imparare, sono indirizzi: ogni citazione porta la sua maniglia verbo+oggetto — `T113 (partizione di recap-status)`, mai `T113` nudo. Fa eccezione l'id che l'utente ha nominato lui nel prompt: quello è già in memoria a chi legge.
 
 ## 1. Risolvi e leggi la task
 

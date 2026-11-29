@@ -33,7 +33,7 @@ Solo se **assenti** (idempotente):
 
 - `.gitignore` — la riga `.claude/loom/headless/`
 
-**CLAUDE.md**: init **propone** (non forza) due blocchi — gli `@-import` base e la sezione `User assumed knowledge` — vedi step 2. **Non tocca**: config git, dipendenze.
+**CLAUDE.md**: init **propone** (non forza) gli `@-import` base — vedi step 2. **Non tocca**: config git, dipendenze.
 
 ## Esecuzione
 
@@ -60,7 +60,7 @@ Se l'input contiene `--force`, passa il flag (rigenera `tasks.md` e `INDEX.md` a
 
 Identità del progetto per l'ecosistema loom (compass/deck). Modello: `project-config-architecture.md`. Il file `.claude/loom-works.json` è la **source of truth config** (portabile, committabile); il registry dconf `/org/lamemind/loom/` è il **runtime** (macchina-locale). La `label` (`{emoji} {name}`) è **derivata**, mai nel file. Nessun profilo Ptyxis dedicato: chi apre una tab del progetto (compass, deck) la lancia sul profilo di default, e la chiave di stato è l'`id`.
 
-**Deroga dichiarata a `output-styles/regole-output.md` §Domande all'utente.** Quella sezione prescrive «una chiamata per domanda»; qui non vale, e vale solo qui. I campi di questo step sono un blocco anagrafico omogeneo — chi è il progetto e come si apre — e chiederli uno per chiamata costringe l'utente a sei context-switch su un argomento solo, cioè l'affaticamento che quella regola esiste per ridurre. Le chiamate sotto sono **tre**, tagliate per oggetto.
+**Le domande di questo step viaggiano in tre chiamate, tagliate per oggetto.** I campi formano un blocco anagrafico omogeneo — chi è il progetto e come si apre — e una chiamata per campo costringerebbe l'utente a sei cambi di contesto su un argomento solo.
 
 **Nessun ping TTS in questo step**: niente `say_auto` prima delle chiamate né prima della domanda aperta finale. L'utente ha lanciato `init` lui e sta guardando lo schermo. Costo accettato: la domanda finale chiude il turno, quindi compass segnala `done` invece di `ask`.
 
@@ -119,9 +119,9 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/config/register.sh
 
 ### 2. Integrazione CLAUDE.md
 
-`CLAUDE.md` è il punto di ingresso, e init ci **propone** (non forza) due blocchi indipendenti: gli `@-import` della doc e la sezione `User assumed knowledge`. Il file può esistere già — il plugin si installa anche su un progetto maturo — con uno dei due blocchi, entrambi o nessuno: **ogni blocco si valuta per conto proprio, e ciò che c'è non si riscrive.**
+`CLAUDE.md` è il punto di ingresso, e init ci **propone** (non forza) gli `@-import` della doc. Il file può esistere già — il plugin si installa anche su un progetto maturo — e ciò che c'è non si riscrive.
 
-**Blocco 1 — `@-import` della doc.** Senza queste righe le skill task-level partono cieche, perché non sanno dove stiano `{docs_root}/tasks.md` e `{docs_root}/reference/INDEX.md`. Ogni riga porta insieme l'`@-import` e l'ancora MD cliccabile:
+Senza queste righe le skill task-level partono cieche, perché non sanno dove stiano `{docs_root}/tasks.md` e `{docs_root}/reference/INDEX.md`. Ogni riga porta insieme l'`@-import` e l'ancora MD cliccabile:
 
 ```markdown
 - @{docs_root}/tasks.md [Tasks]({docs_root}/tasks.md)
@@ -130,37 +130,23 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/config/register.sh
 
 **Nessun task file va @-importato**, mai — nemmeno "per comodità". La task attiva la scrive in contesto **solo** l'hook `SessionStart` (`inject-task.sh`), che la legge da `$LOOM_TASK`. Un `@-import` la farebbe entrare in tutte le sessioni del progetto, comprese quelle legate a un'altra task: il modello si troverebbe **due** task attive divergenti, l'iniettata e quella importata.
 
-**Blocco 2 — `User assumed knowledge`.** Dichiara, settore per settore, quanto l'utente ne sa, sulla scala `K0` (non possiede né vocabolario né implicazioni) → `K3` (possiede entrambi). È il pavimento su cui una risposta decide se un termine va glossato o resta nudo, e `CLAUDE.md` è l'unico posto dove la dichiarazione vale in permanenza — inline in chat si dichiara solo un override di conversazione.
-
-```markdown
-## User assumed knowledge
-
-- rocket science: K0
-- loom-works plugin: K0
-```
-
-Le due voci sono **placeholder di forma**: mostrano la grafia `settore: grado` su una materia accademica e su un contesto progettuale, cioè le due classi di settore. Non descrivono nessuno — segnalalo nel report e invita a sostituirle, o restano lì a dichiarare per sempre un'ignoranza di rocket science che l'utente non ha mai affermato.
-
-**Rilevazione, un blocco per volta:**
-
-- **blocco 1** → le due righe `@{docs_root}/…` dentro `CLAUDE.md`.
-- **blocco 2** → l'heading `User assumed knowledge`, cercato in `CLAUDE.md` **e nei file che `CLAUDE.md` @-importa**: la sezione è lecita anche in un file importato, e cercarla solo nel file principale ne produrrebbe una seconda copia.
+**Rilevazione**: le due righe `@{docs_root}/…` dentro `CLAUDE.md`.
 
 Caso A — **`CLAUDE.md` assente**:
-- Usa `AskUserQuestion` → "Creo `CLAUDE.md` con skeleton minimo (@-import a {docs_root}/tasks.md e {docs_root}/reference/INDEX.md + sezione User assumed knowledge)?"
-- Su **yes** → `Write` di uno skeleton: heading progetto placeholder, blocco `@-import` sopra, sezione `## User assumed knowledge` sotto.
-- Su **no** → stampa i due snippet, l'utente li aggiunge a mano.
+- Usa `AskUserQuestion` → "Creo `CLAUDE.md` con skeleton minimo (@-import a {docs_root}/tasks.md e {docs_root}/reference/INDEX.md)?"
+- Su **yes** → `Write` di uno skeleton: heading progetto placeholder e blocco `@-import`.
+- Su **no** → stampa lo snippet, l'utente lo aggiunge a mano.
 
-Caso B — **`CLAUDE.md` presente ma manca almeno una parte** — una delle due righe `@-import`, la sezione `User assumed knowledge`, o entrambe:
-- Usa `AskUserQuestion` elencando cosa manca → "Aggiungo le parti mancanti in fondo a `CLAUDE.md`?"
-- Su **yes** → `Edit` append delle sole parti mancanti, nel formato sopra. Le righe già presenti non si toccano, e una sezione `User assumed knowledge` già popolata non si integra con le voci placeholder.
-- Su **no** → stampa gli snippet mancanti, l'utente li aggiunge a mano.
+Caso B — **`CLAUDE.md` presente ma manca almeno una delle due righe `@-import`**:
+- Usa `AskUserQuestion` elencando cosa manca → "Aggiungo le righe mancanti in fondo a `CLAUDE.md`?"
+- Su **yes** → `Edit` append delle sole righe mancanti, nel formato sopra. Le righe già presenti non si toccano.
+- Su **no** → stampa le righe mancanti, l'utente le aggiunge a mano.
 
-Caso C — **`CLAUDE.md` presente e già completo** su entrambi i blocchi: nessuna domanda, log "CLAUDE.md already wired".
+Caso C — **`CLAUDE.md` presente e già completo**: nessuna domanda, log "CLAUDE.md already wired".
 
 ### 3. Report
 
-Riepiloga cosa ha fatto lo script (file/dir creati vs skippati), lo stato di `CLAUDE.md` **per blocco** (`@-import`: creato / righe aggiunte / già completo / snippet stampato da copiare — `User assumed knowledge`: idem), e la **config progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, coi campi cambiati rispetto al file precedente; esito di `register`: registrato in dconf, oppure noop se dconf assente).
+Riepiloga cosa ha fatto lo script (file/dir creati vs skippati), lo stato degli `@-import` in `CLAUDE.md` (creato / righe aggiunte / già completo / snippet stampato da copiare), e la **config progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, coi campi cambiati rispetto al file precedente; esito di `register`: registrato in dconf, oppure noop se dconf assente).
 
 ## Note
 

@@ -218,13 +218,12 @@ La proposta:
 - **La numerazione è quella che finirà nel file.** `D{N}` e `P{N}` ripartono da 1 a ogni esecuzione della skill (è la data del blocco a disambiguare i giri di preflight), ma dentro **questa** esecuzione non si rinumera mai: né fra un giro e il successivo, né alla scrittura di `## Decisions`. Rinumerare farebbe scadere ogni id che l'utente ha già citato rispondendo.
 - **Una voce che tocca due sottosistemi compare sotto entrambi**, con lo stesso id e la stessa forma. Non «sotto il primo», non fra le generali: è la stessa ridondanza voluta che regge il layout, e sotto il secondo sottosistema arriva accanto all'altra metà del contesto che la decide.
 
-### 2b. Il recap — grado `K1`, uno per sottosistema
+### 2b. Il recap — uno per sottosistema
 
 Il recap è il quadro di ciò su cui le decisioni cadranno. Serve a rendere presente in memoria ciò su cui si decide: una decisione si può prendere solo su ciò che si ha in mente, e una proposta si può smentire solo su ciò che si ha in mente. **Sta in pezzi, uno per sottosistema**, e ogni pezzo va scritto appena sopra le voci che risolve (§2d) — non raccolto in un blocco unico a inizio turno, che costringerebbe a rimappare a memoria quale paragrafo serviva a quale voce.
 
-- **Grado: `K1`.** Fisso, non un decremento della competenza dichiarata in §User assumed knowledge — quella sezione non marca quali voci siano settori progettuali e quali materie, quindi un decremento relativo non è calcolabile. La scala vive nell'output style (`output-styles/regole-output.md` §La scala di User assumed knowledge): qui si dichiara **a che grado scrivere e su cosa**, mai cosa `K1` significhi.
 - **Perimetro: tutti i sottosistemi che le voci toccano**, quelli registrati allo step 1, coperti per intero. Non il progetto intero — un preflight che recappa tutto ha sostituito l'affaticamento da context-switch con l'affaticamento da volume. Se le voci ne toccano cinque, il giro ne copre cinque.
-- **Nessun freno di volume.** Niente tetto in righe, niente riduzione al sottosistema dominante, niente criterio di sufficienza. Il recap è materiale da consultare, non un'introduzione alle voci: `K1` glossa i termini specialistici ed esplicita le implicazioni proprio per renderlo consultabile, e accorciarlo per brevità toglie la funzione per cui il grado è stato scelto.
+- **Nessun freno di volume.** Niente tetto in righe, niente riduzione al sottosistema dominante, niente criterio di sufficienza. Il recap è materiale da consultare, non un'introduzione alle voci, e un recap accorciato per brevità perde la funzione per cui esiste.
 
 ### 2c. Primo tempo — le generali, domande e proposte
 
@@ -232,7 +231,7 @@ Le voci della classe **generale** (§1) aprono il turno, subito dopo le premesse
 
 Non avendo un sottosistema sotto cui stare, portano davanti **un recap contestualizzante minimo**, scritto sul **contesto più piccolo che le contiene comunque** — la task stessa, o l'architettura in cui la task rientra. Il criterio è lo stesso del recap per sottosistema, applicato un gradino più in alto: una voce generale non attraversa i sottosistemi, sta sopra di essi, quindi il suo contesto va cercato fuori dalla partizione. Presentarla senza niente davanti la renderebbe la meno decidibile di tutte, cioè l'inverso di quello che questo layout ottiene per tutte le altre.
 
-Stesso grado `K1`, stesse forme di voce (§2a), prima le domande poi le proposte. Se non ci sono voci generali, il tempo ① non si scrive affatto: nessun heading vuoto, nessun recap orfano.
+Stesse forme di voce (§2a), prima le domande poi le proposte. Se non ci sono voci generali, il tempo ① non si scrive affatto: nessun heading vuoto, nessun recap orfano.
 
 ### 2d. Secondo tempo — il giro sui sottosistemi
 

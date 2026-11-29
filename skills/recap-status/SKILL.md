@@ -17,7 +17,7 @@ Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa 
 $ARGUMENTS
 ~~~
 
-**Questa skill non produce il recap.** Classifica e passa la palla. L'unico testo che scrivi per l'utente è la riga di dispatch dello step 3, o la riga «nessuna task» dello step 2 — tutto il resto lo scrive la sotto-skill, che eredita contesto di sessione e output style perché gira nello stesso turno.
+**Questa skill non produce il recap.** Classifica e passa la palla. L'unico testo che scrivi per l'utente è la riga di dispatch dello step 3, o la riga «nessuna task» dello step 2 — tutto il resto lo scrive la sotto-skill, che eredita il contesto di sessione perché gira nello stesso turno.
 
 ## 1. Risolvi la task attiva
 
@@ -53,6 +53,6 @@ Tool `Skill`:
 - `skill` = il nome scelto allo step 2
 - `args` = **le Note utente verbatim**, senza riassumerle, tradurle, riordinarle o interpretarle
 
-Verbatim non è pignoleria: l'input porta spesso più richieste distinte più un `[Kx]` inline, e un dispatcher che riassume prima di passare butta via proprio la parte che la sotto-skill deve onorare.
+Verbatim non è pignoleria: l'input porta spesso più richieste distinte, e un dispatcher che riassume prima di passare butta via proprio la parte che la sotto-skill deve onorare.
 
 Prima di invocare stampa **una riga sola**, nella forma `→ recap-status-{task|epic}` più l'id della task risolta. Poi passa la palla e non aggiungere altro.
