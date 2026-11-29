@@ -1,6 +1,6 @@
 ---
 name: prepare-perimeter
-description: Prepara il perimetro orchestrabile di un orchestrator prima che parta — crea una lista custom (task `Size: Custom`) da una lista di id o da una descrizione, la modifica aggiungendo o togliendo membri, oppure prepara un'epica — e ne scrive il piano, `orchestration-schedule.md` nella sua task folder, assegnata se manca. Il piano porta l'analisi delle dipendenze e delle collisioni fra i membri, con una metà meccanica (`perimeter.py tree`) e una del modello, che legge i task file dei membri, e le decisioni d'ordine per lo script del flusso — chi aspetta chi, chi non gira insieme a chi, i membri che segue l'utente. Presidiata — lista e piano li conferma l'utente prima del commit — e non tocca mai i task file dei membri. Usa quando l'utente dice «prepara una lista custom con T52, T61 e T64», «fammi una lista custom con tutte le task di front-end», «aggiungi T70 alla lista custom T230, togli T52», «scrivi il piano di T40», «rifai il piano di T256».
+description: Prepara il perimetro orchestrabile di un orchestrator prima del suo avvio: crea una lista custom (task `Size: Custom`) da una lista di id o da una descrizione, la modifica aggiungendo o rimuovendo membri, oppure prepara un'epica; poi scrive il piano, `orchestration-schedule.md`, nella task folder del perimetro, e assegna una task folder al perimetro se il perimetro non ne ha una. Il piano contiene l'analisi delle dipendenze e delle collisioni fra i membri, divisa in una metà meccanica (`perimeter.py tree`) e in una metà svolta dal modello, che legge i task file dei membri, e contiene le decisioni d'ordine per lo script del flusso: chi aspetta chi, chi non viene eseguito insieme a chi, quali membri vengono seguiti dall'utente. È presidiata: la lista e il piano vengono confermati dall'utente prima del commit. Non modifica mai i task file dei membri. Da invocare quando l'utente dice «prepara una lista custom con T52, T61 e T64», «fammi una lista custom con tutte le task di front-end», «aggiungi T70 alla lista custom T230, togli T52», «scrivi il piano di T40», «rifai il piano di T256».
 argument-hint: "<Txx Tyy …> | <descrizione> | <lista custom> [aggiungi Txx] [togli Tyy] | <epica>"
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, AskUserQuestion
 ---
@@ -166,7 +166,7 @@ Il task file della lista custom si scrive **prima** del piano e **non si committ
    - T61 (gate del deck sulle convention)
 
    ## Materiale
-   *📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · 💎 da non eliminare, accanto al glifo di ruolo (📤💎); 📁/ = task folder. Solo materiale di alto rilievo, non l'inventario della folder.*
+   *📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · 💎 da non eliminare, da affiancare al glifo di ruolo (📤💎); 📁/ = task folder. Si elenca solo il materiale di grande rilevanza, non l'inventario della folder.*
 
    - 🔬 `📁/orchestration-schedule.md` — eseguire il giro: analisi del perimetro e piano dello script
    - 🎬 `.claude/loom/orchestrator/<id>.md` — seguire il giro dell'orchestrator: fatti del perimetro, proposte in sospeso, delega (fuori da git)

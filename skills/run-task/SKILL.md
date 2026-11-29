@@ -1,6 +1,6 @@
 ---
 name: run-task
-description: Esegue i deliverable di una task — perimetro eseguibile dichiarabile sui DLV, un commit per DLV chiuso, rito di validazione scelto da Size.
+description: Esegue i deliverable di una task: perimetro eseguibile dichiarabile sui DLV, un commit per DLV chiuso, rito di validazione scelto in base alla Size.
 allowed-tools: Bash(*), Task, Read, Edit, Write, Glob, Grep, TodoWrite, Skill
 ---
 

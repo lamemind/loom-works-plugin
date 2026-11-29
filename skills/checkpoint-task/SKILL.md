@@ -1,6 +1,6 @@
 ---
 name: checkpoint-task
-description: Checkpoint task progress: analyze changes, commit, update tasks.md. Fase doc v2: riesame (rilegge le nozioni vive nella loro sede e toglie quelle che il codice ha smentito), trasloco nell'inbox della task e accensione di drainable alla chiusura. Su un'epica o una lista custom passa a checkpoint-perimeter.
+description: Checkpoint task progress: analyze changes, commit, update tasks.md. Fase doc v2: riesame (rilegge le nozioni vive nella loro sede e rimuove quelle smentite dal codice), spostamento nell'inbox della task e attivazione di drainable alla chiusura. Su un'epica o una lista custom lancia checkpoint-perimeter.
 allowed-tools: Bash(*), Edit, Read, Write, AskUserQuestion, Skill
 ---
 

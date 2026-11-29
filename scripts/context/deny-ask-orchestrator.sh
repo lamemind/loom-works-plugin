@@ -45,5 +45,5 @@ else
 fi
 
 printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' \
-  "AskUserQuestion non è disponibile: questa conversazione è aperta ${chi}, e l'orchestrator non chiude una domanda aperta con questo strumento. Scrivi la domanda in chat, in prosa, e chiudi il turno: l'orchestrator la legge a fine turno e ti risponde."
+  "AskUserQuestion non è disponibile: questa conversazione è stata aperta ${chi}, e l'orchestrator non risponde alle domande poste con questo strumento. Scrivi la domanda in chat, in prosa, e concludi il turno: l'orchestrator la legge a fine turno e ti risponde."
 exit 0

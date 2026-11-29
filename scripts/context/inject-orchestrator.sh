@@ -51,7 +51,7 @@ orchestrator="${LOOM_ORCHESTRATOR:-}"
 printf '%s\n' \
   "## Organigramma — conversazione aperta dall'orchestrator di ${orchestrator}" \
   "" \
-  "Questa conversazione è aperta dall'orchestrator di ${orchestrator}: le domande le scrivi in chat a fine turno, le legge l'orchestrator e ti risponde. Non usare \`AskUserQuestion\`: l'orchestrator non chiude una domanda aperta con quello strumento, e qui è negato." \
+  "Questa conversazione è stata aperta dall'orchestrator di ${orchestrator}: scrivi le domande in chat a fine turno, e l'orchestrator le legge e ti risponde. Non usare \`AskUserQuestion\`: l'orchestrator non risponde alle domande poste con quello strumento, e in questa conversazione l'uso dello strumento viene negato." \
   "" \
-  "Il testo finale di ogni turno lo legge prima uno script, che riconosce due righe fisse. Quando il turno chiude su una domanda, apri il testo finale con la riga \`❓ Domanda per l'orchestrator\`, anche se il turno chiude con il report di una skill. Quando il turno ha registrato le risposte dell'orchestrator alle segnalazioni — scenari scritti e committati — e non chiedi altro, chiudi il testo finale con la riga \`✅ Risposte registrate\`."
+  "Il testo finale di ogni turno viene letto prima da uno script, che vi riconosce due righe fisse. Quando il turno termina con una domanda, scrivi la riga \`❓ Domanda per l'orchestrator\` in testa al testo finale, anche quando il testo finale termina con il report di una skill. Quando nel turno hai registrato le risposte dell'orchestrator alle segnalazioni — cioè hai scritto e committato gli scenari — e non hai altre domande, scrivi la riga \`✅ Risposte registrate\` in fondo al testo finale."
 exit 0

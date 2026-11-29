@@ -1,6 +1,6 @@
 ---
 name: spawn-task
-description: Chiede al deck acceso sul progetto di aprire una conversazione nuova su una task — preflight, run di tutti i DLV o di un perimetro eseguibile, recap, checkpoint, l'orchestrator successore di un passaggio di consegne — come se l'utente premesse il tasto nel deck. Una task per invocazione, nessuna domanda e nessuna conferma. Usa quando una conversazione ha un piano già approvato da lanciare, per esempio quella di un'epica: «lancia il preflight di T12», «apri il run dei DLV 1-3 di T14».
+description: Chiede al deck attivo sul progetto di aprire una nuova conversazione su una task (preflight, run di tutti i DLV o di un perimetro eseguibile, recap, checkpoint, l'orchestrator successore in un passaggio di consegne), come se l'utente premesse il tasto nel deck. Gestisce una task per invocazione, senza domande né conferme. Da invocare quando una conversazione deve avviare un piano già approvato, per esempio la conversazione di un'epica: «lancia il preflight di T12», «apri il run dei DLV 1-3 di T14».
 argument-hint: "<TaskID> <kind> [perimetro eseguibile] [--model <alias>] [--note <testo>] [--orchestrator <id del perimetro orchestrabile>]"
 ---
 

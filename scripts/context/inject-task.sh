@@ -59,8 +59,8 @@ if [ -n "$f" ] && [ -f "$f" ]; then
   # Il marcatore finale: cosa manca, e dove leggerlo per intero.
   function marker(om, trunc) {
     if (trunc)
-      return sprintf("\n_[budget iniezione %d char] Description troncata%s. Contenuto integrale nel file indicato sopra (Read on-demand)._\n", budget, (om != "" ? "; sezioni omesse: " om : ""))
-    return sprintf("\n_[budget iniezione %d char] Sezioni omesse: %s. Contenuto integrale nel file indicato sopra (Read on-demand)._\n", budget, om)
+      return sprintf("\n_[budget di iniezione: %d caratteri] Description troncata%s. Il contenuto integrale si trova nel file indicato sopra e va letto con Read quando serve._\n", budget, (om != "" ? "; sezioni omesse: " om : ""))
+    return sprintf("\n_[budget di iniezione: %d caratteri] Sezioni omesse: %s. Il contenuto integrale si trova nel file indicato sopra e va letto con Read quando serve._\n", budget, om)
   }
   BEGIN {
     nsec = 0
@@ -78,7 +78,8 @@ if [ -n "$f" ] && [ -f "$f" ]; then
   }
   END {
     out = "## Task attiva di questa sessione\n\n"
-    out = out "_Iniettata a SessionStart (loom-works) - risolta via " src "._\n"
+    # \047 scrive un apostrofo: il programma awk sta fra apici singoli.
+    out = out "_Iniettata all\047evento SessionStart (loom-works), risolta via " src "._\n"
     out = out "_File completo: " path "_\n\n"
     out = out header
 

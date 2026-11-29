@@ -1,6 +1,6 @@
 ---
 name: recap-status-epic
-description: Recap di un'epica o di una lista custom — stato del perimetro orchestrabile a zoom alto, poi i membri (le figlie di un'epica, quelli elencati da una lista custom) con cifre DLV/AC e stato del preflight, interdipendenze, e un punto d'ingresso a due livelli (quale membro, quale voce).
+description: Recap di un'epica o di una lista custom: lo stato del perimetro orchestrabile a livello alto, poi i membri (le task child di un'epica, le task elencate da una lista custom) con le cifre DLV/AC e lo stato del preflight, le interdipendenze e un punto d'ingresso a due livelli (quale membro, quale voce).
 allowed-tools: Bash(*), Read, Glob
 ---
 

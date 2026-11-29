@@ -1,6 +1,6 @@
 ---
 name: pull-repos
-description: Pull del cappello e dei submodule (registro = .gitmodules, nessuna lista a mano) — sblocca gli inbox branch: trovati su main (la presenza È la prova del merge). Non presidiata.
+description: Aggiorna dal remoto il cappello e i submodule (registro: .gitmodules, nessuna lista a mano) e sblocca gli inbox branch trovati su main: la presenza È la prova del merge. Non è presidiata.
 allowed-tools: Bash(*), Read, Write, Edit, Glob, Grep
 model: sonnet
 ---

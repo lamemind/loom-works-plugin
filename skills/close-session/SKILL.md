@@ -1,6 +1,6 @@
 ---
 name: close-session
-description: Chiede al deck acceso sul progetto di chiudere una conversazione viva che una richiesta spawn-task ha aperto, o l'orchestrator che ha passato le consegne al successore — il processo claude termina, la tab si chiude, il transcript resta e la conversazione si riprende dal deck. Una conversazione per invocazione, per sessionId, nessuna domanda e nessuna conferma. Usa quando una conversazione che orchestra ha finito con una conversazione aperta da lei, per esempio l'orchestrator di un'epica a ciclo chiuso: «chiudi la conversazione 0a1b2c3d».
+description: Chiede al deck attivo sul progetto di chiudere una conversazione viva aperta da una richiesta spawn-task, oppure la conversazione dell'orchestrator che ha passato le consegne al successore: il processo claude termina, la tab viene chiusa, il transcript resta e la conversazione può essere ripresa dal deck. Agisce su una conversazione per invocazione, identificata dal sessionId, senza domande né conferme. Da invocare quando una conversazione che orchestra non ha più bisogno di una conversazione che ha aperto, per esempio l'orchestrator di un'epica a ciclo chiuso: «chiudi la conversazione 0a1b2c3d».
 argument-hint: "<sessionId>"
 ---
 

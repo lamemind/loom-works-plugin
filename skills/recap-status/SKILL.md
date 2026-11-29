@@ -1,6 +1,6 @@
 ---
 name: recap-status
-description: Recap dispatcher — risolve la task attiva, classifica e passa a recap-status-task|epic; senza task risolta risponde «nessuna task» e si ferma. Da usare quando si chiede un recap senza nominare il livello.
+description: Recap dispatcher: individua la task attiva, la classifica e invoca recap-status-task|epic; se non individua una task, risponde «nessuna task» e si ferma. Da usare quando viene chiesto un recap senza nominare il livello.
 allowed-tools: Bash(*), Read, Skill
 ---
 
