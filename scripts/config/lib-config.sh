@@ -126,6 +126,12 @@ cfg_validate() {  # <json-file> → 0 valido, 1 invalido (messaggio su stderr)
     if ! jq -e '(.order == null) or ((.order|type)=="number" and (.order == (.order|floor)))' "$f" >/dev/null 2>&1; then
         echo "config invalido: order=$(jq -c '.order' "$f") non è un intero: $f" >&2; return 1
     fi
+    # purgeDays (opzionale): soglia in giorni della potatura periodica del deck,
+    # intero >= 1. Un valore fuori forma spegnerebbe il giro in silenzio, perché
+    # il deck lo legge come chiave assente: qui lo si nomina.
+    if ! jq -e '(.purgeDays == null) or ((.purgeDays|type)=="number" and (.purgeDays == (.purgeDays|floor)) and (.purgeDays >= 1))' "$f" >/dev/null 2>&1; then
+        echo "config invalido: purgeDays=$(jq -c '.purgeDays' "$f") non è un intero >= 1: $f" >&2; return 1
+    fi
     # taskFields e hooks (opzionali): stessi controlli del lettore delle skill.
     cfg_validate_blocks "$f" || return 1
 }

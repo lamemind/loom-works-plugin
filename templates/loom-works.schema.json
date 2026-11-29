@@ -122,7 +122,12 @@
     "archivableDays": {
       "type": "integer",
       "minimum": 1,
-      "description": "Soglia in giorni oltre la quale una task Done è contata come 'archiviabile' nell'header del deck. Opzionale, default 30 — metà del default di purge di cleanup-done-tasks.sh (60), così il contatore fa da preavviso e non da predizione di cosa poterebbe la skill. Solo informativo: il deck non pota nulla. Letto DIRETTAMENTE dal file dal deck (nessun passaggio dal registry dconf), come permissionMode."
+      "description": "Soglia in giorni oltre la quale una task Done è contata come 'archiviabile' nell'header del deck. Opzionale, default 30 — metà del default di purge di cleanup-done-tasks.sh (60), così il contatore fa da preavviso e non da predizione di cosa poterebbe la skill. Solo informativo: la potatura la regola purgeDays. Letto DIRETTAMENTE dal file dal deck (nessun passaggio dal registry dconf), come permissionMode."
+    },
+    "purgeDays": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Soglia in giorni della potatura periodica delle task chiuse: il deck esegue, al più una volta al giorno, cleanup-done-tasks.sh --days <purgeDays> --apply --ignored-files skip, e pota le task chiuse da almeno tanti giorni. Opzionale: assente vuol dire giro spento. La skill init scrive 60 quando crea il file di progetto, e non aggiunge la chiave a un file che esiste già. Distinta da archivableDays, che resta il preavviso del contatore. Letta DIRETTAMENTE dal file dal deck (nessun passaggio dal registry dconf), come permissionMode."
     },
     "spawn": {
       "type": "object",

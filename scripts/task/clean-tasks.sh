@@ -18,8 +18,11 @@
 # .YY-MM-DD-slug. Una folder rimasta perche' usata parte col purge dell'ultima
 # task che la usa (riga `Folder released:` nel commit).
 # Una task con materiale 💎 nella folder (## Materiale) non parte: resta intera,
-# le altre partono. Exit: 0 tutte eliminate · 1 errore · 2 gate --ignored-files ·
-# 3 almeno una task rifiutata per il materiale 💎.
+# le altre partono. Con --ignored-files skip una task la cui folder in partenza
+# contiene file ignorati o non tracciati resta intera, e le altre partono.
+# Exit: 0 tutte eliminate · 1 errore · 2 gate --ignored-files · 3 almeno una task
+# rifiutata per il materiale 💎 · 4 almeno una task rimasta per file ignorati o
+# non tracciati (solo con skip) e nessuna rifiutata per 💎.
 #
 # La POLICY di conferma (chiedere quando ci sono NON-Done) vive nella skill, non
 # qui. Per cleanup per ETA' (Done > N giorni) usa cleanup-done-tasks.sh.
@@ -28,21 +31,21 @@
 set -euo pipefail
 
 APPLY=0
-IGNORED_MODE=""   # "" | keep | purge — come gestire i file ignored/untracked in una task folder
+IGNORED_MODE=""   # "" | keep | purge | skip — come gestire i file ignored/untracked in una task folder
 SPECS=()
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --docs-root)     LOOM_DOCS_ROOT="$2"; shift 2 ;;
         --apply)         APPLY=1; shift ;;
-        --ignored-files) IGNORED_MODE="${2:?--ignored-files requires keep|purge}"; shift 2 ;;
+        --ignored-files) IGNORED_MODE="${2:?--ignored-files requires keep|purge|skip}"; shift 2 ;;
         [A-Za-z]*)       SPECS+=("$1"); shift ;;
         *)               echo "ERROR: argomento sconosciuto: $1" >&2; exit 1 ;;
     esac
 done
 
-if [[ -n "$IGNORED_MODE" && "$IGNORED_MODE" != "keep" && "$IGNORED_MODE" != "purge" ]]; then
-    echo "ERROR: --ignored-files accetta 'keep' o 'purge' (dato: ${IGNORED_MODE})" >&2
+if [[ -n "$IGNORED_MODE" && "$IGNORED_MODE" != "keep" && "$IGNORED_MODE" != "purge" && "$IGNORED_MODE" != "skip" ]]; then
+    echo "ERROR: --ignored-files accetta 'keep', 'purge' o 'skip' (dato: ${IGNORED_MODE})" >&2
     exit 1
 fi
 
@@ -247,35 +250,78 @@ fi
 # che partono qui si toglie con la prima.
 # Una folder lasciata (sopra) che nessuna task che resta usa parte con la prima
 # task in partenza che la nomina, e il commit la dichiara in `Folder released:`.
+#
+# Con --ignored-files skip (sotto) l'assegnazione si ripete: una task che resta
+# per i file non tracciati usa le sue folder come una che resta per 💎.
 declare -A GOES=()       # id -> folder che partono con la task, separate da spazio
 declare -A RELEASED=()   # id -> le folder lasciate fra queste
-if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
-    leaving=(); folders=""
+declare -A DIRTY=()      # id -> la folder con file non tracciati che la tiene intera (skip)
+declare -A SHAPE_STAYS=()
+for id in "${!FOLDER_STAYS[@]}"; do SHAPE_STAYS[$id]="${FOLDER_STAYS[$id]}"; done
+
+stays_whole() {  # <id> → 0 se la task resta intera (💎 o file non tracciati)
+    [[ -n "${PROTECTED[$1]:-}" || -n "${DIRTY[$1]:-}" ]]
+}
+
+assign_folders() {
+    GOES=(); RELEASED=(); FOLDER_STAYS=()
+    local k c id rest tf rf f users declared cited
+    for k in "${!SHAPE_STAYS[@]}"; do FOLDER_STAYS[$k]="${SHAPE_STAYS[$k]}"; done
+    [[ ${#CANDIDATES[@]} -gt 0 ]] || return 0
+    local leaving=() folders=""
     for c in "${CANDIDATES[@]}"; do
         id="${c%%|*}"; rest="${c#*|}"; rest="${rest#*|}"; tf="${rest%%|*}"; rf="${rest#*|}"
-        [[ -z "${PROTECTED[$id]:-}" ]] || continue
+        ! stays_whole "$id" || continue
         leaving+=("$tf")
         if [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]]; then folders+="${rf}"$'\n'; fi
         for f in ${LEFT[$id]:-}; do folders+="${f}"$'\n'; done
     done
-    declared="$(lw_folder_declarers "$TASKS_DIR" "${leaving[@]}")"
-    cited="$(lw_folder_citers "$TASKS_DIR" "$folders" "${leaving[@]}")"
-    declare -A TAKEN=()   # folder -> gia' assegnata a una task in partenza
+    declared="$(lw_folder_declarers "$TASKS_DIR" ${leaving[@]+"${leaving[@]}"})"
+    cited="$(lw_folder_citers "$TASKS_DIR" "$folders" ${leaving[@]+"${leaving[@]}"})"
+    local -A TAKEN=()   # folder -> gia' assegnata a una task in partenza
     for c in "${CANDIDATES[@]}"; do
         id="${c%%|*}"; rf="${c##*|}"
-        [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" && -z "${PROTECTED[$id]:-}" ]] || continue
+        [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]] && ! stays_whole "$id" || continue
         users="$(lw_folder_users "$rf" "$declared" "$cited")"
         if [[ -n "$users" ]]; then FOLDER_STAYS[$id]="$users"; else GOES[$id]="$rf"; TAKEN[$rf]=1; fi
     done
     for c in "${CANDIDATES[@]}"; do
         id="${c%%|*}"
-        [[ -z "${PROTECTED[$id]:-}" ]] || continue
+        ! stays_whole "$id" || continue
         for f in ${LEFT[$id]:-}; do
             [[ -z "${TAKEN[$f]:-}" && -z "$(lw_folder_users "$f" "$declared" "$cited")" ]] || continue
             TAKEN[$f]=1
             GOES[$id]+="${GOES[$id]:+ }${f}"
             RELEASED[$id]+="${RELEASED[$id]:+ }${f}"
         done
+    done
+}
+assign_folders
+
+# ---- --ignored-files skip: la task con file non tracciati resta intera -------
+# Una task che porterebbe via una folder con file che `git rm` non rimuove
+# resta intera, come una rifiutata per 💎, e le altre partono. La decisione sui
+# file, keep o purge, resta a chi lancia la potatura a mano. Una task che resta
+# usa le sue folder: l'assegnazione si rifà dopo ogni task marcata, e una
+# folder che partiva anche con un'altra task ora resta per quella. Le task che
+# restano possono solo crescere, quindi il giro finisce.
+if [[ "$IGNORED_MODE" == "skip" ]]; then
+    while :; do
+        grew=0
+        for c in "${CANDIDATES[@]}"; do
+            id="${c%%|*}"
+            ! stays_whole "$id" || continue
+            for f in ${GOES[$id]:-}; do
+                [[ -e "${PROJECT_ROOT}/${f}" ]] || continue
+                surv="$(lw_folder_survivors "$f")"
+                [[ -n "$surv" ]] || continue
+                DIRTY[$id]="${f} ($(printf '%s\n' "$surv" | grep -c .) file)"
+                grew=1
+                break 2
+            done
+        done
+        [[ $grew -eq 1 ]] || break
+        assign_folders
     done
 fi
 
@@ -299,6 +345,8 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
         folder_info=""
         if [[ -n "${PROTECTED[$id]:-}" ]]; then
             folder_info=" · protetta: 💎 ${PROTECTED[$id]}"
+        elif [[ -n "${DIRTY[$id]:-}" ]]; then
+            folder_info=" · resta: file ignorati o non tracciati in ${DIRTY[$id]}"
         elif [[ -n "${FOLDER_STAYS[$id]:-}" ]]; then
             folder_info=" · folder ${rf} resta (${FOLDER_STAYS[$id]})"
         elif [[ -n "$rf" ]]; then
@@ -320,7 +368,7 @@ for mid in "${MISSING[@]:-}"; do
 done
 
 echo ""
-echo "SUMMARY candidates=${#CANDIDATES[@]} non_done=${non_done} orphans=${#ORPHANS[@]} missing=${#MISSING[@]} protected=${#PROTECTED[@]}"
+echo "SUMMARY candidates=${#CANDIDATES[@]} non_done=${non_done} orphans=${#ORPHANS[@]} missing=${#MISSING[@]} protected=${#PROTECTED[@]} untracked=${#DIRTY[@]}"
 
 if [[ ${#CANDIDATES[@]} -eq 0 && ${#ORPHANS[@]} -eq 0 ]]; then
     echo "-> niente da rimuovere"
@@ -331,6 +379,9 @@ if [[ $APPLY -eq 0 ]]; then
     echo ""
     if [[ ${#PROTECTED[@]} -gt 0 ]]; then
         echo "-> ${#PROTECTED[@]} task protette da materiale 💎 nella folder: con --apply restano intere (exit 3)"
+    fi
+    if [[ ${#DIRTY[@]} -gt 0 ]]; then
+        echo "-> ${#DIRTY[@]} task con file ignorati o non tracciati nella folder: con --apply restano intere (exit 4)"
     fi
     echo "-> dry-run: nessuna modifica (aggiungi --apply per eseguire)"
     exit 0
@@ -389,6 +440,14 @@ for c in "${CANDIDATES[@]}"; do
         echo "--- rifiuto ${id} (${st}) ---"
         echo "-> protetta: 💎 ${PROTECTED[$id]} — task file, riga e folder restano"
         echo "   per eliminarla: sposta l'oggetto fuori dalla folder, o togli 💎 dalla sua voce di ## Materiale"
+        continue
+    fi
+
+    if [[ -n "${DIRTY[$id]:-}" ]]; then
+        echo ""
+        echo "--- salto ${id} (${st}) ---"
+        echo "-> resta: file ignorati o non tracciati in ${DIRTY[$id]} — task file, riga e folder restano"
+        echo "   per eliminarla: rilancia senza skip e scegli --ignored-files keep o purge"
         continue
     fi
 
@@ -470,14 +529,15 @@ Purged (restore: git checkout <this-commit>~1 -- <path>):
     echo "-> commit: ${subject}"
 done
 
-refused=""
+refused=""; skipped=""
 for c in "${CANDIDATES[@]}"; do
     id="${c%%|*}"
-    [[ -n "${PROTECTED[$id]:-}" ]] && refused+="${refused:+, }${id}"
+    if [[ -n "${PROTECTED[$id]:-}" ]]; then refused+="${refused:+, }${id}"; fi
+    if [[ -n "${DIRTY[$id]:-}" ]]; then skipped+="${skipped:+, }${id}"; fi
 done
 echo ""
-echo "-> completato: $(( ${#CANDIDATES[@]} - ${#PROTECTED[@]} )) task purgate, ${#ORPHANS[@]} righe orfane riconciliate"
-if [[ -n "$refused" ]]; then
-    echo "-> rifiutate: ${refused} — materiale 💎 nella folder"
-    exit 3
-fi
+echo "-> completato: $(( ${#CANDIDATES[@]} - ${#PROTECTED[@]} - ${#DIRTY[@]} )) task purgate, ${#ORPHANS[@]} righe orfane riconciliate"
+if [[ -n "$refused" ]]; then echo "-> rifiutate: ${refused} — materiale 💎 nella folder"; fi
+if [[ -n "$skipped" ]]; then echo "-> rimaste: ${skipped} — file ignorati o non tracciati nella folder"; fi
+if [[ -n "$refused" ]]; then exit 3; fi
+if [[ -n "$skipped" ]]; then exit 4; fi

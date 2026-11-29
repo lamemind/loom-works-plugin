@@ -67,7 +67,7 @@ Identità del progetto per l'ecosistema loom (compass/deck). Modello: `project-c
 Controlla `{project_root}/.claude/loom-works.json`:
 
 - **ASSENTE** → esegui Ask 1, Ask 2, Ask 3 e la domanda aperta. `id` e `name` = basename della project root (mostralo).
-- **PRESENTE** → salta **Ask 1** (l'identità non si tocca: `id`, `name`, `owner`, `emoji` restano quelli del file) ed esegui **Ask 2, Ask 3 e la domanda aperta**, mettendo il valore attuale del file come **prima opzione di ogni domanda, marcata `(attuale)`**. Serve ad allineare un progetto registrato prima che un campo esistesse: `register.sh` e il refresh propagano nel registry **solo ciò che il file contiene**, quindi un file incompleto resta incompleto per sempre se `init` non torna a chiedere. Alla scrittura **preserva ogni campo non chiesto** (`docsRoot`, `order`, e qualunque altro presente): riscrivere il file da zero perderebbe la docs-root del progetto.
+- **PRESENTE** → salta **Ask 1** (l'identità non si tocca: `id`, `name`, `owner`, `emoji` restano quelli del file) ed esegui **Ask 2, Ask 3 e la domanda aperta**, mettendo il valore attuale del file come **prima opzione di ogni domanda, marcata `(attuale)`**. Serve ad allineare un progetto registrato prima che un campo esistesse: `register.sh` e il refresh propagano nel registry **solo ciò che il file contiene**, quindi un file incompleto resta incompleto per sempre se `init` non torna a chiedere. Alla scrittura **preserva ogni campo non chiesto** (`docsRoot`, `order`, `purgeDays`, e qualunque altro presente): riscrivere il file da zero perderebbe la docs-root del progetto.
 
 **Ask 1 — identità** (una chiamata, due domande):
 
@@ -96,6 +96,8 @@ Controlla `{project_root}/.claude/loom-works.json`:
 
 Poi scrivi il file con `Write`. **Tutti i campi si scrivono sempre**, anche quando il valore coincide col fallback del consumer (`defaultSurface: terminal`, `permissionMode: manual`): l'omissione cancella la differenza fra «qualcuno ha scelto» e «nessuno ha mai deciso», e senza il campo scritto non c'è modo di sapere quali domande siano già state poste. Il significato dell'assenza non cambia — per ogni consumer un campo assente vale il fallback.
 
+**`purgeDays: 60` si scrive solo quando il file è ASSENTE, e senza chiedere.** La chiave accende la potatura periodica delle task chiuse, che il deck esegue al più una volta al giorno con la soglia in giorni che la chiave porta; assente, il giro è spento. Su un progetto nuovo non c'è niente da proteggere, quindi il giro parte acceso. Su un file PRESENTE la chiave **non si aggiunge e non si propone**: un progetto esistente può avere task chiuse con materiale da portare fuori prima della prima potatura, e il giro lo accende chi ha controllato. Quando la chiave c'è, il suo valore si conserva come ogni altro campo non chiesto.
+
 ```json
 {
   "id": "<basename>",
@@ -107,7 +109,8 @@ Poi scrivi il file con `Write`. **Tutti i campi si scrivono sempre**, anche quan
     { "emoji": "📝", "label": "Vs Code", "command": "codium ." }
   ],
   "defaultSurface": "claude",
-  "permissionMode": "auto"
+  "permissionMode": "auto",
+  "purgeDays": 60
 }
 ```
 
