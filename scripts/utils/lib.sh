@@ -821,12 +821,69 @@ lw_folder_declarers() {  # <tasks_dir> [<excluded task file>...]
     ' "${files[@]}" | LC_ALL=C sort -t "$(printf '\t')" -k2,2V
 }
 
+# Who cites which task folder: one line `<folder>\t<task file basename>` for each
+# task file in <tasks_dir> whose text, Folder field included, holds the name of a
+# folder in <folders> (newline-separated, normalized, repeats allowed: tasks
+# leaving together may share a folder), minus the excluded task files; one line
+# per pair, ordered by task id. A task that declares a folder also cites it.
+# Whole-name match: the character before the name is outside [A-Za-z0-9._-] and
+# the one after is outside [A-Za-z0-9_-], so `.26-x` does not cite `.26-xy`, while
+# `.26-x/file` and `.26-x.` at the end of a sentence cite `.26-x`. The reading
+# errs only by excess: a historical citation keeps a folder alive until the
+# citing task leaves too. One awk pass over all files, as lw_folder_declarers.
+lw_folder_citers() {  # <tasks_dir> <folders> [<excluded task file>...]
+    local dir="$1" folders="$2" f skip=" "
+    shift 2
+    for f in "$@"; do skip+="${f##*/} "; done
+    local -a files=("$dir"/*.md)
+    [[ -n "$folders" && ${#files[@]} -gt 0 && -e "${files[0]}" ]] || return 0
+    LC_ALL=C awk -v skip="$skip" -v list="$folders" '
+        BEGIN { m = split(list, R, "\n"); for (k = 1; k <= m; k++) if (R[k] != "" && !(R[k] in u)) { u[R[k]] = 1; F[++n] = R[k] } }
+        FNR == 1 { base = FILENAME; sub(/.*\//, "", base); out = index(skip, " " base " ") > 0; split("", hit) }
+        out { next }
+        {
+            for (k = 1; k <= n; k++) {
+                if (k in hit) continue
+                from = 1
+                while ((i = index(substr($0, from), F[k])) > 0) {
+                    at = from + i - 1
+                    if (substr($0, at - 1, 1) !~ /[A-Za-z0-9._-]/ && substr($0, at + length(F[k]), 1) !~ /[A-Za-z0-9_-]/) {
+                        hit[k] = 1; print F[k] "\t" base; break
+                    }
+                    from = at + 1
+                }
+            }
+        }
+    ' "${files[@]}" | LC_ALL=C sort -t "$(printf '\t')" -k2,2V
+}
+
+# Why a leaving folder stays: the tasks that stay and use it, read from the
+# outputs of lw_folder_declarers and lw_folder_citers run on the tasks that stay.
+# Prints `condivisa con T15, citata da T20`: the declarers first, matched by
+# overlap, then the tasks that only cite the folder. Empty when no task that
+# stays uses it.
+lw_folder_users() {  # <rel_folder> <declared> <cited>
+    local f="$1" kf kfile id d="" c=""
+    while IFS=$'\t' read -r kf kfile; do
+        if [[ -n "$kf" ]] && lw_folder_overlaps "$f" "$kf"; then d+="${d:+, }${kfile%%-*}"; fi
+    done <<< "$2"
+    while IFS=$'\t' read -r kf kfile; do
+        id="${kfile%%-*}"
+        if [[ "$kf" == "$f" && ", ${d}, " != *", ${id}, "* ]]; then c+="${c:+, }${id}"; fi
+    done <<< "$3"
+    if [[ -n "$d" ]]; then d="condivisa con ${d}"; fi
+    if [[ -n "$c" ]]; then c="citata da ${c}"; fi
+    printf '%s' "${d}${d:+${c:+, }}${c}"
+}
+
 # Marked material of a task: the `## Materiale` entries that carry 💎 before
 # their path — the user's "do not delete" — kept only when the path falls inside
 # <rel_folder> and exists on disk, that is what a purge of that folder would
 # delete. One root-relative path per line, in file order; empty when nothing
-# marked is at risk. The caller decides whether the folder leaves in this
-# invocation: a folder that stays puts nothing at risk, and is not asked about.
+# marked is at risk. The purge scripts ask about every leaving task whose folder
+# is on disk, also when another task keeps the folder alive: the 💎 mark lives
+# only in the leaving task file, and the folder leaves later with the last task
+# that uses it, when nobody reads the mark any more.
 # Entry grammar, the one perimeter.py reads: a line at column zero starting with
 # `- `, glyphs, then the path in backticks. 💎 is a flag next to the role glyph
 # (`📤💎`), so it is looked for anywhere before the first backtick.

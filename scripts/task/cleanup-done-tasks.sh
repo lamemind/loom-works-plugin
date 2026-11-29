@@ -8,7 +8,8 @@
 # Dry-run di default: elenca candidati senza modifiche.
 # Con --apply: elimina task file + folder + riga tasks.md, un commit per task.
 # La folder resta, e il dry-run lo dice, se un'altra task fuori dall'invocazione
-# la dichiara o se il campo Folder non ha la forma .YY-MM-DD-slug.
+# la dichiara o ne cita il nome, o se il campo Folder non ha la forma
+# .YY-MM-DD-slug.
 # Una task con materiale 💎 nella folder (## Materiale) non parte: resta intera,
 # le altre partono. Exit: 0 tutte eliminate · 1 errore · 2 gate --ignored-files ·
 # 3 almeno una task rifiutata per il materiale 💎.
@@ -179,56 +180,52 @@ for task_id in "${DONE_IDS[@]}"; do
     CANDIDATES+=("${task_id}|${age_days}|${task_file}|${rel_folder}")
 done
 
-# ---- Folder condivise con una task che resta ---------------------------------
-# Una folder dichiarata anche da una task che resta fuori da questa invocazione
-# resta sul disco e in git: parte la task, non il materiale. Resta anche fuori dal
-# gate e da --ignored-files, che decidono dei file che una folder in partenza
-# lascerebbe: keep metterebbe in git i suoi ignorati, purge la cancellerebbe.
-# Il confronto e' per prefisso di path (lw_folder_overlaps): una task che resta
-# con `.26-x/sub` tiene in vita `.26-x`, che `git rm -rf` porterebbe via intera.
-# Una folder condivisa solo fra task che partono qui si toglie con la prima.
-if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
-    leaving=()
-    for c in "${CANDIDATES[@]}"; do rest="${c#*|}"; rest="${rest#*|}"; leaving+=("${rest%%|*}"); done
-    decl_folders=(); decl_ids=()   # folder dichiarate dalle task che restano, e chi
-    while IFS=$'\t' read -r kfolder kfile; do
-        decl_folders+=("$kfolder"); decl_ids+=("${kfile%%-*}")
-    done < <(lw_folder_declarers "$TASKS_DIR" "${leaving[@]}")
-    for c in "${CANDIDATES[@]}"; do
-        id="${c%%|*}"; rf="${c##*|}"
-        [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]] || continue
-        keepers=""
-        for i in "${!decl_folders[@]}"; do
-            if lw_folder_overlaps "$rf" "${decl_folders[$i]}"; then
-                keepers+="${keepers:+, }${decl_ids[$i]}"
-            fi
-        done
-        if [[ -n "$keepers" ]]; then FOLDER_STAYS[$id]="condivisa con ${keepers}"; fi
-    done
-fi
-
 # ---- Materiale 💎: la task che lo porta non parte ----------------------------
-# Una voce di `## Materiale` con 💎 marca un oggetto da non eliminare. Se l'oggetto
-# sta nella folder e la folder partirebbe qui, la task e' rifiutata: task file,
-# folder e riga restano, le altre task partono. Una task rifiutata resta, quindi
-# tiene in vita la folder anche per le task che la condividono e partono.
+# Una voce di `## Materiale` con 💎 marca un oggetto da non eliminare. Una task in
+# partenza con un oggetto marcato nella propria folder e' rifiutata: task file,
+# folder e riga restano, le altre task partono. Il controllo vale anche quando la
+# folder resta perche' un'altra task la usa (sotto): il segno 💎 sta solo nel task
+# file che parte, e la folder partirebbe poi con l'ultima task che la usa senza
+# che nessuno l'abbia letto. Una folder fuori forma non parte mai e non si guarda.
 # Nessun flag la scavalca: si sblocca spostando l'oggetto o togliendo 💎.
 declare -A PROTECTED=()   # id -> oggetti marcati a rischio, separati da ", "
-declare -A HELD=()        # folder -> task rifiutate che la dichiarano
 if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     for c in "${CANDIDATES[@]}"; do
         id="${c%%|*}"; rest="${c#*|}"; rest="${rest#*|}"; tf="${rest%%|*}"; rf="${rest#*|}"
         [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]] || continue
         marked=""
         while IFS= read -r p; do marked+="${marked:+, }${p}"; done < <(lw_folder_protected "$tf" "$rf")
-        [[ -n "$marked" ]] || continue
-        PROTECTED[$id]="$marked"
-        HELD[$rf]="${HELD[$rf]:+${HELD[$rf]}, }${id}"
+        if [[ -n "$marked" ]]; then PROTECTED[$id]="$marked"; fi
     done
+fi
+
+# ---- Folder usate da una task che resta --------------------------------------
+# Una folder e' usata da ogni task che la dichiara nel campo Folder o che ne cita
+# il nome nel testo. Una folder usata da una task che resta (fuori da questa
+# invocazione, o rifiutata per 💎) resta sul disco e in git: parte la task, non il
+# materiale, e il commit registra la folder in `Folder kept:`. Resta anche fuori
+# dal gate e da --ignored-files, che decidono dei file che una folder in partenza
+# lascerebbe: keep metterebbe in git i suoi ignorati, purge la cancellerebbe.
+# La dichiarazione si confronta per prefisso di path (lw_folder_overlaps): una
+# task che resta con `.26-x/sub` tiene in vita `.26-x`, che `git rm -rf`
+# porterebbe via intera. La citazione si confronta sul nome intero
+# (lw_folder_citers) e sbaglia solo per eccesso. Una folder usata solo da task
+# che partono qui si toglie con la prima.
+if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
+    leaving=(); folders=""
+    for c in "${CANDIDATES[@]}"; do
+        id="${c%%|*}"; rest="${c#*|}"; rest="${rest#*|}"; tf="${rest%%|*}"; rf="${rest#*|}"
+        [[ -z "${PROTECTED[$id]:-}" ]] || continue
+        leaving+=("$tf")
+        if [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" ]]; then folders+="${rf}"$'\n'; fi
+    done
+    declared="$(lw_folder_declarers "$TASKS_DIR" "${leaving[@]}")"
+    cited="$(lw_folder_citers "$TASKS_DIR" "$folders" "${leaving[@]}")"
     for c in "${CANDIDATES[@]}"; do
         id="${c%%|*}"; rf="${c##*|}"
-        [[ -n "$rf" && -z "${PROTECTED[$id]:-}" && -z "${FOLDER_STAYS[$id]:-}" && -n "${HELD[$rf]:-}" ]] || continue
-        FOLDER_STAYS[$id]="condivisa con ${HELD[$rf]}"
+        [[ -n "$rf" && -z "${FOLDER_STAYS[$id]:-}" && -z "${PROTECTED[$id]:-}" ]] || continue
+        users="$(lw_folder_users "$rf" "$declared" "$cited")"
+        if [[ -n "$users" ]]; then FOLDER_STAYS[$id]="$users"; fi
     done
 fi
 
