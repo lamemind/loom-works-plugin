@@ -19,6 +19,10 @@
 #
 # Ogni commit porta la propria pathspec (lw_git_add_n_commit): cio' che era in
 # stage prima e fuori perimetro resta in stage, non entra.
+#
+# Chiusura (Progress ✔️ nel task file, non in HEAD) con un oggetto 💎 di
+# `## Materiale` ancora nella task folder: exit 3, nessun commit, campo Progress
+# riportato a quello di HEAD.
 # =============================================================================
 
 TASK_ID_ARG=""
@@ -70,6 +74,36 @@ if [[ ${#SCOPE_SPEC[@]} -eq 0 ]]; then
     echo "ERROR: pathspec assente. Il worktree ospita altre sessioni e lo script non sa quali file sono tuoi: passali dopo '--'." >&2
     echo "       es: checkpoint-task-commit.sh --task ${TASK_ID:-Txx} \"msg\" -- src/a.ts src/b.ts" >&2
     exit 1
+fi
+
+# Chiusura con materiale 💎 nella task folder: rifiutata. 💎 su una voce di
+# `## Materiale` vuol dire «portalo fuori prima di chiudere»: l'oggetto si sposta
+# mentre la sessione ha ancora in contesto a cosa serve, non settimane dopo,
+# quando la potatura rifiuterebbe la task a ogni giro. Il controllo scatta sulla
+# chiusura, cioe' quando il task file porta Progress ✔️ e HEAD no: un checkpoint
+# su una task gia' chiusa, come un riesame doc, non chiude niente. Il campo
+# Progress torna quello di HEAD, cosi' la ✔️ scritta dal chiamante non entra nel
+# commit di un'altra skill. Vale anche per il task file di un perimetro
+# orchestrabile, che checkpoint-perimeter chiude con questo script.
+if [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]]; then
+    PROGRESS_NOW="$(grep -m1 '^- \*\*Progress\*\*:' "$TASK_FILE" || true)"
+    PROGRESS_HEAD="$(git -C "$(dirname "$TASK_FILE")" show "HEAD:./$(basename "$TASK_FILE")" 2>/dev/null \
+        | grep -m1 '^- \*\*Progress\*\*:' || true)"
+    if [[ "$PROGRESS_NOW" == *"✔️"* && "$PROGRESS_HEAD" != *"✔️"* ]]; then
+        MARKED="$(lw_folder_protected "$TASK_FILE" "$(lw_task_folder "$TASK_FILE")")"
+        if [[ -n "$MARKED" ]]; then
+            echo "ERROR: chiusura rifiutata — materiale 💎 ancora nella task folder:" >&2
+            printf '%s\n' "$MARKED" | sed 's/^/  - /' >&2
+            echo "       sposta l'oggetto fuori dalla folder e aggiorna la sua voce di ## Materiale, o togli 💎; poi rilancia" >&2
+            if [[ -n "$PROGRESS_HEAD" ]]; then
+                PH="$PROGRESS_HEAD" awk '!done && /^- \*\*Progress\*\*:/ { print ENVIRON["PH"]; done = 1; next } { print }' \
+                    "$TASK_FILE" > "${TASK_FILE}.tmp" && cat "${TASK_FILE}.tmp" > "$TASK_FILE"
+                rm -f "${TASK_FILE}.tmp"
+                echo "       campo Progress riportato a quello di HEAD: ${PROGRESS_HEAD#*: }" >&2
+            fi
+            exit 3
+        fi
+    fi
 fi
 
 CURRENT_BRANCH=$(lw_current_branch)

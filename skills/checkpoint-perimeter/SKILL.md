@@ -223,6 +223,7 @@ lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
 
 **Alla chiusura**, in quest'ordine:
 
+0. Materiale 💎: `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "<TASK_FILE>" "$(lw_task_folder "<TASK_FILE>")"` stampa gli oggetti che `## Materiale` marca con 💎 e che sono ancora nella task folder del perimetro orchestrabile. Con almeno una riga il perimetro orchestrabile non si chiude: valgono le regole «Senza chiusura» sotto, e ogni oggetto va nelle Segnalazioni. Questa skill non sposta file: 💎 vuol dire «portalo fuori prima di chiudere», e lo sposta chi sa a cosa serve l'oggetto.
 1. Header del file: `- **Progress**: ✔️ Done`. La data la aggiunge lo script del commit (§9), che riscrive la riga in `✔️ Done at <data>`.
 2. Prog ✔️ in `tasks.md` e nel grafo dell'Execution Plan: lo snippet sopra con `G="✔️"`.
 3. Se il symlink `{docs_root}/current-task.md` risolve a questo file, eliminalo (`rm`). Se punta altrove, o non esiste, non toccarlo: è il binding di un'altra task.
@@ -266,6 +267,8 @@ Gira se il giro ha cambiato il file del perimetro orchestrabile. La pathspec la 
 - Nessun `--doc-message`: il giro non scrive file doc, e lo script fa un commit solo.
 
 Lo script committa e pusha, e stampa `-> commit 1 (codice+tracking, …): <sha>`. Exit non-zero → commit o push falliti: niente hook, ping `failed`, e il report lo dice.
+
+Exit 3 è la chiusura rifiutata: un oggetto 💎 è ancora nella task folder, lo stesso controllo del punto 0 del §7. Lo script non committa niente e riporta il campo Progress dell'header a quello di HEAD; tu riporti la cella e il grafo di `tasks.md` al glifo letto al §7 con lo stesso snippet, togli la spunta dal file del padre e metti l'oggetto nelle Segnalazioni.
 
 **Hook `taskDone`** — solo se il §7 ha chiuso il perimetro orchestrabile in questo giro, dopo il push riuscito:
 

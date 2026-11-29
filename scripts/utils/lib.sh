@@ -948,6 +948,21 @@ lw_folder_protected() {  # <task_file> <rel_folder>
     ' "$tf")
 }
 
+# The task folder a task file declares, read as the purge scripts read it: first
+# token of the first `Folder` field, `./` and one trailing `/` dropped. Printed
+# only when it has the shape `.YY-MM-DD-slug` and is a directory on disk, so the
+# caller can hand it to lw_folder_protected as it is: the closure check of
+# checkpoint-task-commit.sh and of the checkpoint-task skill.
+lw_task_folder() {  # <task_file>
+    local f
+    [[ -f "$1" ]] || return 0
+    f="$(LC_ALL=C awk '/^- \*\*Folder\*\*:/ { sub(/^[^:]*: */, ""); print $1; exit }' "$1")"
+    f="${f#./}"; f="${f%/}"
+    if [[ -n "$f" ]] && lw_folder_shape_ok "$f" && [[ -d "$(lw_find_project_root)/${f}" ]]; then
+        printf '%s\n' "$f"
+    fi
+}
+
 # Removes from disk and index a task folder that leaves together with its task.
 # `git rm` runs with --ignore-unmatch: on a folder with no tracked file — empty,
 # or holding only untracked files under `--ignored-files purge` — a plain

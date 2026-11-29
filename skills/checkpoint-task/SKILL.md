@@ -76,8 +76,13 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
 
 4. **Task completata?**
    Se tutti gli item in `## Deliverables Checklist` **e** in `## Acceptance Criteria` sono `[x]` (la sezione `## Prod Validation` NON conta):
-   1. Imposta Progress a `✔️ Done` (nel file task)
-   2. **Se nel task file esiste il campo `**Parent Task**: T{N}`**:
+   1. **Materiale 💎** — prima di scrivere ✔️, controlla che nella task folder non resti un oggetto che `## Materiale` marca con 💎:
+      ```bash
+      source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "${TASK_FILE}" "$(lw_task_folder "${TASK_FILE}")"
+      ```
+      Ogni riga stampata è un oggetto marcato ancora nella folder; senza righe la task si chiude. 💎 vuol dire «portalo fuori prima di chiudere»: la task folder è temporanea e la potatura la elimina, e questa è l'ultima sessione che sa a cosa serve l'oggetto. Spostalo fuori dalla folder, nel path durevole del progetto dove serve dopo la task; riscrivi il path della sua voce in `## Materiale`; aggiungi il path vecchio e quello nuovo alla pathspec dello step 5; poi ripeti il controllo. Se dal contesto non ricavi dove deve vivere l'oggetto, non chiudere la task: lascia Progress com'è e riporta l'oggetto nelle Segnalazioni.
+   2. Imposta Progress a `✔️ Done` (nel file task)
+   3. **Se nel task file esiste il campo `**Parent Task**: T{N}`**:
       - Risolvi task parent: `{docs_root}/tasks/T{N}-*.md`
       - Flagga la riga della checkbox in `## Acceptance Criteria` del parent: `[ ]` → `[x]`. **Matcha sull'id, non sulla frase intera**. Riscrivi solo il box, lasciando maniglia e testo intatti.
       - Se nessuna riga porta l'id, log warning ma non bloccare.
@@ -93,6 +98,8 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
    ${CLAUDE_PLUGIN_ROOT}/scripts/task/checkpoint-task-commit.sh --task ${taskId} "checkpoint(${taskId}): ${descrizione}" -- <file1> <file2> ...
    ```
    `--task` fissa il task file all'ID risolto; lo script lo aggiunge da sé alla pathspec. Senza pathspec lo script esce in errore e non committa niente.
+
+   Exit 3 è la chiusura rifiutata: il task file porta ✔️, HEAD no, e un oggetto 💎 è ancora nella task folder. Lo script ripete il controllo dello step 4.1 perché lo usa anche `checkpoint-perimeter`: non committa niente e riporta il campo Progress a quello di HEAD. Se allo step 4.3 hai spuntato la checkbox nel parent, togli la spunta, poi torna allo step 4.1.
 
    **Hook `deliverableDone`** — dopo il push riuscito, per ogni DLV spuntato allo step 3.1 di questo giro, in ordine di numero:
 
