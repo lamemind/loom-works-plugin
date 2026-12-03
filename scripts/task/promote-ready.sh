@@ -61,7 +61,7 @@ else
 fi
 
 # Glifo dei nodi nel grafo, stessa regola di promote-wip e checkpoint-task
-# (`lw_tasks_md_graph_set` in lib.sh): stampa da se' i nodi riscritti e i WARN.
+# (`lw_tasks_md_graph_set` in lib.sh): stampa da se' i nodi riscritti.
 # Exit 1 = task assente dal grafo, il caso normale di una task spot: silenzio.
 lw_tasks_md_graph_set "$TASKS_FILE" "$TASK_ID" "🟢" || true
 

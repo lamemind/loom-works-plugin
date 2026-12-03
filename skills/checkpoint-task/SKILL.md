@@ -199,7 +199,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
       lw_tasks_md_graph_set "{docs_root}/tasks.md" "${taskId}" "$G"
       ```
 
-   2. `lw_tasks_md_graph_set` stampa da sé i nodi riscritti, e un `WARN` per ogni riga che porta l'id con un altro glifo in una posizione che non riconosce come nodo. Exit 1 senza nessuna riga è la task assente dal grafo, il caso normale di una task spot. Ogni `WARN` dei due comandi va nelle Segnalazioni: non correggi il grafo a mano, e non togli il 🔒 ai dipendenti — lo sblocco richiede di leggere tutte le dipendenze del dipendente.
+   2. `lw_tasks_md_graph_set` stampa da sé i nodi riscritti. Exit 1 senza nessuna riga è la task assente dal grafo, il caso normale di una task spot. Il `WARN` della cella Prog va nelle Segnalazioni. Non correggi il grafo a mano e non togli il 🔒 ai dipendenti: lo sblocco richiede di leggere tutte le dipendenze del dipendente.
    3. L'ordine fra questo step e la fase doc è **libero**: la Prog in `tasks.md` non è un cancello per niente — a governare le sezioni dell'indice è il marker dentro il file inbox, che il 6.4 accende alla chiusura.
 
 8. **Commit e push — fase tracking e doc**

@@ -219,7 +219,7 @@ fi
 lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
 ```
 
-`lw_tasks_md_graph_set` stampa da sé i nodi riscritti, e un `WARN` per ogni riga che porta l'id con un altro glifo in una posizione che non riconosce come nodo. Exit 1 senza nessuna riga è il perimetro orchestrabile assente dal grafo, il caso normale. Ogni `WARN` dei due comandi va nel report: non correggi il grafo a mano.
+`lw_tasks_md_graph_set` stampa da sé i nodi riscritti. Exit 1 senza nessuna riga è il perimetro orchestrabile assente dal grafo, il caso normale. Il `WARN` della cella Prog va nel report. Non correggi il grafo a mano.
 
 **Alla chiusura**, in quest'ordine:
 

@@ -440,34 +440,47 @@ lw_tasks_md_prog_set() {   # <tasks-file> <task-id> <glifo>
 #
 # La forma del grafo non e' fissa fra i progetti: catene con etichetta libera
 # (`Epica T21 (…), spot su main:   …`), righe di continuazione indentate, nodi
-# separati da `·` oltre che da `→`, nodi a inizio catena. Lo stesso id compare
-# anche dove NON e' un nodo: nell'etichetta (`Epica T21 (`), nella prosa di una
-# cella (`D1 del preflight di T36`), nella colonna Parent. Il nodo si riconosce
-# quindi dal separatore che lo precede — whitelist, non blacklist delle menzioni —
-# e l'id finisce davanti a un carattere che non e' di parola (`T36` non e' `T360`):
+# separati da `·` oltre che da `→`, nodi a inizio catena, etichette a meta'
+# catena (`→ fase 4, il corpus: 🟢T84`), dipendenze separate da ` e ` in una
+# cella. Lo stesso id compare anche dove NON e' un nodo: nell'etichetta
+# (`Epica T21 (`), nella prosa di una cella (`D1 del preflight di T36`), nella
+# colonna Parent. La regola distingue quindi l'id glifato dall'id nudo, e in
+# entrambi i casi l'id finisce davanti a un carattere che non e' di parola
+# (`T36` non e' `T360`):
 #
-#   - riga di catena: inizio riga piu' indentazione · `→` o `·` piu' spazio ·
-#     `:` piu' due o piu' spazi (la fine dell'etichetta)
-#   - tabella Cross-deps, colonne trovate dall'header: la cella `Task` · nella
-#     cella `Cross Deps` a inizio cella o dopo `, ` (la riga dice da sola perche'
-#     una task e' bloccata) · la colonna `Parent` mai
+#   - un id con un glifo davanti e' un nodo in qualunque posizione, fuori dalla
+#     colonna Parent: chi scrive un glifo accanto a un id vuole che quel token
+#     mostri lo stato, e le menzioni in prosa non portano glifi. Vale anche per
+#     un'etichetta glifata (`Epica ✔️T10 (`).
+#   - un id nudo e' un nodo solo dopo un separatore noto, perche' le menzioni in
+#     prosa sono nude: whitelist, non blacklist delle menzioni.
+#       - riga di catena: inizio riga piu' indentazione · `→` o `·` piu' spazio ·
+#         `:` piu' due o piu' spazi (la fine dell'etichetta)
+#       - tabella Cross-deps, colonne trovate dall'header: la cella `Task` · nella
+#         cella `Cross Deps` a inizio cella o dopo `, ` (la riga dice da sola
+#         perche' una task e' bloccata)
+#     Un id nudo dopo un separatore che la regola non conosce non riceve mai il
+#     primo glifo, e la funzione non lo distingue da una task assente dal
+#     grafo: chi scrive la catena mette il glifo a mano o usa un separatore noto.
+#
+# Il glifo e' un carattere \p{So} con il VS16 opzionale (`✔️`), esclusi i
+# blocchi Arrows (U+2190–21FF) e Box Drawing, Block Elements e Geometric
+# Shapes (U+2500–25FF): anche `↳`, `─` e `►` sono \p{So}, e un grafo disegnato
+# li attacca a un id senza volerci uno stato.
 #
 # Il glifo esistente si sostituisce qualunque sia, su tutte le occorrenze della
 # riga: un nodo gia' col glifo di arrivo si riscrive identico, mai raddoppiato.
 # Perl gira in UTF-8 (-CSDA): letto a byte, un quantificatore dopo un'emoji
 # (`🟢?`) si applica al solo ultimo byte, e il nodo senza glifo diventa un no-op
-# muto. Il glifo e' un carattere \p{So} con il VS16 opzionale (`✔️`).
+# muto.
 #
 # Nella tabella, un id nudo che prende il glifo consuma fino a 2 spazi di
 # riempimento in coda alla cella (ne resta sempre uno): la tabella e' testo
 # grezzo dentro ```, e il glifo occupa due colonne. Da glifo a glifo la
 # larghezza non cambia.
 #
-# Un token `<altro glifo><task-id>` rimasto nella sezione, fuori dalla colonna
-# Parent, e' un WARN su stderr: un token glifato e' un nodo per costruzione, e
-# un separatore che la regola non conosce e' la classe del guasto che questa
-# funzione sostituisce. Una task assente dal grafo e' il caso normale delle task
-# spot: nessuna riga, exit 1, e il chiamante tace.
+# Una task assente dal grafo e' il caso normale delle task spot: nessuna riga,
+# exit 1, e il chiamante tace.
 #
 # Stdout: `-> grafo aggiornato: <id> <glifo> (<n> nodi)` quando trova nodi.
 # Exit: 0 = almeno un nodo riscritto · 1 = nessun nodo (file intatto) ·
@@ -479,7 +492,7 @@ lw_tasks_md_graph_set() {   # <tasks-file> <task-id> <glifo>
 _LW_TASKS_MD_GRAPH_PL='
     use strict; use warnings;
     my ($file, $id, $glyph) = @ARGV;
-    my $G = qr/\p{So}\x{FE0F}?/;
+    my $G = qr/(?![\x{2190}-\x{21FF}\x{2500}-\x{25FF}])\p{So}\x{FE0F}?/;
     sub fail { print STDERR "ERROR: lw_tasks_md_graph_set: $_[0]\n"; exit 2 }
     defined $glyph or fail(q{uso: <tasks-file> <task-id> <glifo>});
     $id =~ /^[A-Za-z]*[0-9]+$/ or fail(qq{id non valido: $id});
@@ -488,7 +501,6 @@ _LW_TASKS_MD_GRAPH_PL='
     my @lines = <$in>;
     close $in;
 
-    sub bare { (my $s = shift) =~ s/\x{FE0F}//g; return $s }
     # Toglie fino a <want> spazi di coda alla cella, lasciandone sempre uno.
     sub shrink {
         my ($cell, $want) = @_;
@@ -499,17 +511,28 @@ _LW_TASKS_MD_GRAPH_PL='
         return $cell;
     }
 
-    my ($plan, $cols, $nodes, @residue) = (0, undef, 0);
-    my $k = 0;
+    # Riscrive il testo puntato da <ref>: un id glifato in ogni posizione, un id
+    # nudo solo dopo <sep>. Restituisce i nodi riscritti e il numero di id nudi
+    # che hanno preso il glifo: la cella di tabella ne paga la larghezza con shrink.
+    sub retag {
+        my ($ref, $sep) = @_;
+        my $gain = 0;
+        my $n = ($$ref =~ s{(?:($sep)($G)?|$G)\Q$id\E(?![0-9A-Za-z_])}{
+            $gain++ if defined $1 && !defined $2;
+            (defined $1 ? $1 : q{}) . $glyph . $id
+        }ge) || 0;
+        return ($n, $gain);
+    }
+    my $NOSEP = qr/(?!)/;
+
+    my ($plan, $cols, $nodes) = (0, undef, 0);
     for my $line (@lines) {
-        $k++;
         if ($line =~ /^#{1,2}[ \t]/) {
             $plan = $line =~ /^##[ \t]+Execution Plan\b/ ? 1 : 0;
             $cols = undef;
             next;
         }
         next unless $plan;
-        my $scan = $line;
         if ($line =~ /^[ \t]*\|/) {
             my @c = split /\|/, $line, -1;
             my %h;
@@ -519,29 +542,24 @@ _LW_TASKS_MD_GRAPH_PL='
             }
             if (exists $h{Task}) { $cols = \%h; next; }
             next if $line =~ /^[ \t]*\|[-:| \t\r]*$/;
-            if ($cols) {
-                for my $col (q{Task}, q{Cross Deps}) {
-                    my $j = $cols->{$col};
-                    next unless defined $j && $j < $#c;
-                    my $sep = $col eq q{Task} ? qr/^[ \t]*/ : qr/^[ \t]*|,[ \t]+/;
-                    my $gain = 0;
-                    my $n = ($c[$j] =~ s{($sep)($G)?\Q$id\E(?![0-9A-Za-z_])}{
-                        $gain++ unless defined $2; $1 . $glyph . $id
-                    }ge) || 0;
-                    $nodes += $n;
-                    $c[$j] = shrink($c[$j], 2 * $gain);
-                }
-                $line = join q{|}, @c;
-                my $pj = $cols->{Parent};
-                $scan = join q{|}, map { defined $pj && $_ == $pj ? q{} : $c[$_] } 0 .. $#c;
+            if (!$cols) {
+                $nodes += (retag(\$line, $NOSEP))[0];
+                next;
             }
+            my ($tj, $pj, $dj) = @{$cols}{q{Task}, q{Parent}, q{Cross Deps}};
+            for my $j (1 .. $#c - 1) {
+                next if defined $pj && $j == $pj;
+                my $sep = $j == $tj ? qr/^[ \t]*/
+                        : defined $dj && $j == $dj ? qr/^[ \t]*|,[ \t]+/
+                        : $NOSEP;
+                my ($n, $gain) = retag(\$c[$j], $sep);
+                $nodes += $n;
+                $c[$j] = shrink($c[$j], 2 * $gain);
+            }
+            $line = join q{|}, @c;
         } else {
             $cols = undef;
-            $nodes += ($line =~ s{(^[ \t]*|[\x{2192}\x{00B7}][ \t]+|:[ \t]{2,})(?:$G)?\Q$id\E(?![0-9A-Za-z_])}{$1$glyph$id}g) || 0;
-            $scan = $line;
-        }
-        while ($scan =~ /($G)\Q$id\E(?![0-9A-Za-z_])/g) {
-            if (bare($1) ne bare($glyph)) { push @residue, $k; last; }
+            $nodes += (retag(\$line, qr/^[ \t]*|[\x{2192}\x{00B7}][ \t]+|:[ \t]{2,}/))[0];
         }
     }
 
@@ -552,7 +570,6 @@ _LW_TASKS_MD_GRAPH_PL='
         close $out or fail(qq{$tmp: $!});
         rename($tmp, $file) or fail(qq{$file: $!});
     }
-    print STDERR "WARN: $id glifata a riga $_ non riconosciuta come nodo\n" for @residue;
     printf "-> grafo aggiornato: %s %s (%d %s)\n", $id, $glyph, $nodes, $nodes == 1 ? q{nodo} : q{nodi}
         if $nodes;
     exit($nodes ? 0 : 1);
