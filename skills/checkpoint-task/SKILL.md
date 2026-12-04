@@ -320,7 +320,12 @@ SCENARIO
 - **La conferma e il ribaltamento valgono uguale.** Sulla segnalazione che avevi marcato `☑ subito (agente)`, «ok» è uno scenario `subito` e «fanne una task» uno scenario `task`, entrambi `--chi umano`, accanto al tuo: non si riscrive niente, i due record sono il dato.
 - **Detta a posteriori, la stessa parola è un esito e non un'azione.** Chi rilegge il report da un'altra sessione registra con `--momento posteriori` e non esegue niente.
 
-**Una risposta firmata «su delega» è dell'orchestrator, non dell'umano.** Un messaggio che apre con `Risposte alle segnalazioni di T<id> — decise dall'orchestrator di T<id del perimetro orchestrabile> su delega dell'utente.` arriva dall'orchestrator del perimetro orchestrabile, che decide al posto dell'umano perché l'umano gliel'ha delegato; la riga sotto la firma porta le parole con cui l'ha delegato, alla lettera. Ogni scenario di quella risposta si scrive con `--chi delega` e quelle parole intere in `--delega`, senza ritaglio: le legge prima una variabile da un heredoc fra apici, così backtick e apostrofi restano testo.
+**Una risposta firmata «su delega» non è dell'umano.** Un messaggio che apre con una di queste due firme arriva da una conversazione che decide al posto dell'umano, perché l'umano gliel'ha delegato:
+
+- `Risposte alle segnalazioni di T<id> — decise dall'orchestrator di T<id del perimetro orchestrabile> su delega dell'utente.` — l'orchestrator di un perimetro orchestrabile (`orchestrate-perimeter`);
+- `Risposte alle segnalazioni di T<id> — decise dalla conversazione <sessionId corto> che guida il passo, su delega dell'utente.` — la conversazione che ha lanciato questo passo con `drive-task` e lo guida.
+
+La riga sotto la firma porta le parole con cui l'umano ha delegato, alla lettera. Ogni scenario di quella risposta si scrive con `--chi delega` e quelle parole intere in `--delega`, senza ritaglio: le legge prima una variabile da un heredoc fra apici, così backtick e apostrofi restano testo.
 
 ```bash
 DELEGA="$(cat <<'DELEGA'
@@ -330,15 +335,15 @@ DELEGA
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|scarto|ignora --chi delega \
   --delega "$DELEGA" --momento flusso --skill checkpoint-task [--ancora <path>]... --no-commit <<'SCENARIO'
 <la segnalazione, identica al testo della riga S{N}>
-<le parole dell'orchestrator su quella segnalazione: il perché sullo scarto, l'approfondimento sulle altre uscite>
+<le parole di chi firma su quella segnalazione: il perché sullo scarto, l'approfondimento sulle altre uscite>
 SCENARIO
 ```
 
 `--ancora` va solo con `--uscita scarto` e `ignora`, dove è obbligatoria: su `subito` e `task` lo script la rifiuta ed esce `1`.
 
-- **Sotto delega valgono le regole dell'umano.** Le quattro uscite, le parole dell'orchestrator come approfondimento o come perché sullo scarto, l'ancora sull'ignora e sullo scarto, «subito» e «task» operativi: le parole dell'orchestrator stanno al posto di quelle dell'umano, e lo script le tratta allo stesso modo.
+- **Sotto delega valgono le regole dell'umano.** Le quattro uscite, le parole di chi firma come approfondimento o come perché sullo scarto, l'ancora sull'ignora e sullo scarto, «subito» e «task» operativi: le parole di chi firma stanno al posto di quelle dell'umano, e lo script le tratta allo stesso modo.
 - **Firma senza le parole della delega → nessuno scenario.** Non scrivi niente e lo dici nel testo finale: le parole mancano, e senza non c'è uno scenario `delega` da scrivere. Non ripieghi su `--chi umano`, che dichiarerebbe una risposta che l'umano non ha dato, né su `--chi agente`, che farebbe di uno scarto affidato uno scarto autonomo.
-- **Una risposta firmata «approvate dall'utente» resta `--chi umano`**: l'ha decisa l'umano, l'orchestrator l'ha solo portata.
+- **Una risposta firmata «approvate dall'utente» resta `--chi umano`**: l'ha decisa l'umano, e l'orchestrator o la conversazione che guida il passo l'hanno solo portata.
 
 ### L'uscita che riguarda un altro progetto
 

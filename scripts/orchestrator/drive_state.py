@@ -3,7 +3,8 @@ drive_state — i controlli d'ingresso di `drive-task` e il verdetto sul suo
 stato su disco.
 
 `drive-task` è l'orchestrazione di un passo solo: una conversazione lancia un
-preflight headless su una task e risponde lei alle sue domande. Prima di aprire
+preflight o un run headless su una task e risponde lei alle sue domande e alle
+sue segnalazioni. Prima di aprire
 o riprendere il passo, `check` dice in un colpo solo se si può:
 
   - la task: file, Prog, Size, preflight, e le dipendenze ancora aperte (un
@@ -12,7 +13,7 @@ o riprendere il passo, `check` dice in un colpo solo se si può:
     `--context`, l'opzione con cui il contesto della conversazione entra nelle
     Note utente del passo;
   - il permission mode del progetto: `auto`, perché il passo headless non ha
-    nessuno che approva, e il preflight deve scrivere il task file e committare;
+    nessuno che approva, e il passo deve scrivere il task file e committare;
   - lo stato su disco: `.claude/loom/drive/T<id>.md`, ignorato da git, e chi lo
     tiene;
   - le conversazioni vive sulla task, oltre a quella che chiede e al passo
@@ -50,7 +51,7 @@ Verdetti (riga `STATE=`):
 
 Una headless ferma su domande non ha un processo, e `loom-deck-headless reply`
 fra due turni non rifiuta nessuno: senza il titolare nello stato una seconda
-conversazione risponderebbe allo stesso preflight mentre la prima aspetta
+conversazione risponderebbe allo stesso passo mentre la prima aspetta
 ancora. Lo stesso verdetto che `orchestrator_state.py` applica allo stato dell'orchestrator.
 
 Uso:

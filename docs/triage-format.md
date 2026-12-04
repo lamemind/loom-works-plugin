@@ -1,6 +1,6 @@
 # Il file degli scenari di triage — formato del record e sede
 
-Contratto per chi **scrive e conta** gli scenari di triage: la sezione del report da cui nascono, la sede su disco, i campi di un record — le parole dell'umano comprese —, la decisione presa dall'orchestrator su delega dell'utente, la regola che manda lo scarto nel registro degli scarti e tiene l'ignora fuori, l'assenza di ogni default, e l'uscita eseguita in un altro progetto.
+Contratto per chi **scrive e conta** gli scenari di triage: la sezione del report da cui nascono, la sede su disco, i campi di un record — le parole dell'umano comprese —, la decisione presa su delega dell'utente, la regola che manda lo scarto nel registro degli scarti e tiene l'ignora fuori, l'assenza di ogni default, e l'uscita eseguita in un altro progetto.
 
 Uno **scenario** è la decisione presa su una segnalazione del report di fine skill: la segnalazione citata alla lettera, l'uscita scelta fra `subito` · `task` · `scarto` · `ignora`, e chi l'ha scelta. Il file degli scenari sta **fuori dal sistema documentale**, per la stessa ragione del registro degli scarti (`scarti-format.md`): un record è datato, cita alla lettera e porta chi ha deciso, e nessuno di questi tratti ha posto in una doc as-is. È stato di task, e nessun attore del sistema doc lo legge, lo misura o lo instrada.
 
@@ -31,13 +31,18 @@ La conferma vale quanto il ribaltamento: «ok» sulla segnalazione marcata dall'
 
 ## La decisione su delega
 
-L'orchestrator di un perimetro orchestrabile (`orchestrate-perimeter`) risponde alle segnalazioni del report di un'altra sessione al posto dell'utente quando l'utente gliel'ha delegato, nella chat dell'orchestrator. La risposta arriva nella sessione del report come messaggio, con la firma «decise dall'orchestrator di T<id del perimetro orchestrabile> su delega dell'utente» in prima riga e, sulla riga sotto, le parole con cui l'utente ha dato la delega, alla lettera. La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quelle parole in `--delega`.
+Due conversazioni rispondono alle segnalazioni del report di un'altra sessione al posto dell'utente, quando l'utente gliel'ha delegato nella loro chat: l'orchestrator di un perimetro orchestrabile (`orchestrate-perimeter`), e la conversazione che guida un passo di `drive-task`. La risposta arriva nella sessione del report come messaggio, con la firma in prima riga e, sulla riga sotto, le parole con cui l'utente ha dato la delega, alla lettera. Le firme sono due, una per mittente:
 
-**Un terzo autore, perché `Chi` separa raccolte che si contano.** Gli scenari `umano` sono il corpus su cui si misura un triage delegato, quelli `agente` il campione delle decisioni che l'agente prende da sé. Una decisione dell'orchestrator su delega non appartiene a nessuno dei due: l'umano non ha letto la segnalazione, e l'agente non ha deciso di sua iniziativa ma su un mandato esplicito. Scritta come `umano` gonfierebbe il corpus con risposte che l'umano non ha dato; scritta come `agente` farebbe passare per scarti autonomi scarti che l'umano ha affidato.
+- «decise dall'orchestrator di T<id del perimetro orchestrabile> su delega dell'utente»;
+- «decise dalla conversazione <sessionId corto> che guida il passo, su delega dell'utente».
 
-**Sotto delega valgono le regole dell'umano, uscita per uscita.** Quattro uscite; l'ignora vuole le ancore e nessun perché, lo scarto vuole perché e ancore e scrive il record dello scarto. Le parole dell'orchestrator sono l'approfondimento su `subito`, `task` e `ignora`, e il perché sullo scarto. Il contratto asimmetrico resta legato a `Chi: agente`: è l'agente che decide da sé a non scartare e non ignorare, perché nessuno gli ha affidato quella decisione.
+La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quelle parole in `--delega`. Le due firme hanno le stesse regole e lo stesso autore, `delega`: l'autore dice che l'utente ha affidato la decisione, non quale conversazione l'ha presa.
 
-**Le parole della delega sono obbligatorie, e viaggiano solo nel messaggio.** Sono ciò che riconduce la decisione all'umano che l'ha affidata, e un record scritto senza non si completa dopo: `--chi delega` senza `--delega` è un rifiuto. Non passano per una variabile d'ambiente perché la delega si dà e si revoca nella chat dell'orchestrator a sessioni già nate, mentre una variabile si fissa alla nascita del processo. Una sessione che riceve la firma senza le parole non scrive nessuno scenario e lo chiede nel testo finale: non ripiega su `umano` né su `agente`.
+**Un terzo autore, perché `Chi` separa raccolte che si contano.** Gli scenari `umano` sono il corpus su cui si misura un triage delegato, quelli `agente` il campione delle decisioni che l'agente prende da sé. Una decisione presa su delega non appartiene a nessuno dei due: l'umano non ha letto la segnalazione, e l'agente non ha deciso di sua iniziativa ma su un mandato esplicito. Scritta come `umano` gonfierebbe il corpus con risposte che l'umano non ha dato; scritta come `agente` farebbe passare per scarti autonomi scarti che l'umano ha affidato.
+
+**Sotto delega valgono le regole dell'umano, uscita per uscita.** Quattro uscite; l'ignora vuole le ancore e nessun perché, lo scarto vuole perché e ancore e scrive il record dello scarto. Le parole di chi decide su delega sono l'approfondimento su `subito`, `task` e `ignora`, e il perché sullo scarto. Il contratto asimmetrico resta legato a `Chi: agente`: è l'agente che decide da sé a non scartare e non ignorare, perché nessuno gli ha affidato quella decisione.
+
+**Le parole della delega sono obbligatorie, e viaggiano solo nel messaggio.** Sono ciò che riconduce la decisione all'umano che l'ha affidata, e un record scritto senza non si completa dopo: `--chi delega` senza `--delega` è un rifiuto. Non passano per una variabile d'ambiente perché la delega si dà e si revoca nella chat di chi decide, a sessioni già nate, mentre una variabile si fissa alla nascita del processo. Una sessione che riceve la firma senza le parole non scrive nessuno scenario e lo chiede nel testo finale: non ripiega su `umano` né su `agente`.
 
 ## La sede
 
@@ -67,7 +72,7 @@ Sta sotto la docs-root perché la docs-root è per-progetto: un progetto che tie
 - **Riga 1 è la segnalazione alla lettera**, byte per byte come stampata nel report dopo `**S{N}** — `: backtick, virgolette e spazi restano com'erano. È la chiave con cui una segnalazione ritrovata in un transcript si accoppia al suo scenario. Per questo il record è markdown e non JSON: un escaper fra il testo stampato e il file renderebbe la citazione un'altra stringa.
 - **L'header è a campi**, nell'ordine canonico della tabella sotto. `Delega` compare solo con `Chi: delega`, `Approfondimento` solo quando chi risponde ha detto qualcosa oltre l'uscita, `Scarto` solo sullo scarto, `Ancore` solo sull'ignora: l'ultimo campo è `Scarto` o `Ancore` quando ci sono, e i due non coesistono mai.
 - **Nessun corpo.** Il perché di uno scarto sta nel record dello scarto: duplicarlo qui lo farebbe divergere al primo record scritto a mano. L'ignora non ha perché: la sua ragione è la marginalità, e chiederla costa più della decisione.
-- **Le parole dell'umano, dell'orchestrator e della delega stanno in un campo di header, su una riga, mai in un corpo.** I lettori del record — l'awk di `conta` e i `grep` delle misure — cercano righe `- **Campo**:` su tutto il file, non solo nell'header: in un corpo libero una riga che iniziasse come un campo verrebbe letta come campo, mentre un valore scritto dopo l'etichetta sulla stessa riga non può. Il comando rifiuta un a-capo nel valore, come nella segnalazione: parole dette su più righe si uniscono con uno spazio prima di passarle.
+- **Le parole dell'umano, di chi decide su delega e della delega stanno in un campo di header, su una riga, mai in un corpo.** I lettori del record — l'awk di `conta` e i `grep` delle misure — cercano righe `- **Campo**:` su tutto il file, non solo nell'header: in un corpo libero una riga che iniziasse come un campo verrebbe letta come campo, mentre un valore scritto dopo l'etichetta sulla stessa riga non può. Il comando rifiuta un a-capo nel valore, come nella segnalazione: parole dette su più righe si uniscono con uno spazio prima di passarle.
 
 Lo scenario di un ignora chiude con le ancore al posto del campo `Scarto`:
 
@@ -99,7 +104,7 @@ Le parole di chi risponde, quando la risposta le porta, stanno nel campo `Approf
 - **Approfondimento**: task, ma come DLV della task aperta sul banco: è lo stesso difetto di `run_in_background`, non uno nuovo
 ```
 
-Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, subito dopo `Chi`, e quelle dell'orchestrator nell'`Approfondimento`:
+Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, subito dopo `Chi`, e quelle di chi ha deciso nell'`Approfondimento`:
 
 ```markdown
 # `deck-run` accetta un `--model` fuori dominio e lo passa a `claude`
@@ -133,13 +138,13 @@ Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, s
 
 **`Uscita` e `Chi` sono chiusi perché si contano.** `Skill` no: dice solo da quale report viene lo scenario, e una skill che adotti la sezione delle segnalazioni non deve richiedere una modifica del comando.
 
-**`Chi` non ha default**, ed è ciò che separa i tre usi del file: gli scenari con `umano` sono il corpus su cui si misura un triage delegato, quelli con `agente` sono il campione delle decisioni che l'agente ha già preso da sé, quelli con `delega` le decisioni che l'orchestrator ha preso su un mandato dell'utente (§La decisione su delega).
+**`Chi` non ha default**, ed è ciò che separa i tre usi del file: gli scenari con `umano` sono il corpus su cui si misura un triage delegato, quelli con `agente` sono il campione delle decisioni che l'agente ha già preso da sé, quelli con `delega` le decisioni che l'orchestrator, o la conversazione che guida un passo di `drive-task`, ha preso su un mandato dell'utente (§La decisione su delega).
 
 **`Momento` distingue la decisione che ha avuto effetto da quella che non l'ha avuto.** Nel flusso — l'umano risponde al report nella stessa conversazione — «subito» e «task» sono operativi: l'agente esegue il primo e apre la task del secondo. A posteriori — una sessione aperta dopo, che rilegge i transcript — le stesse parole sono un esito: registrano che si sarebbe voluto farlo, e nessuno lo esegue. La data non basta a distinguerli, perché una risposta a posteriori sulla segnalazione di ieri porta la data di oggi. Il campo sta nel formato dal primo record per la stessa ragione di `Supera` nel registro degli scarti: aggiunto dopo, lascerebbe su disco due generazioni di record che un parser legge in modo diverso.
 
 **`Uscita` è il solo campo che si conta; le parole dell'umano si registrano, non si classificano.** «Fallo subito ma in un subagente» resta `subito`: il modo di esecuzione non ha un campo strutturato, perché aprirebbe un dominio che nessuno sa contare — e lo stesso vale per il progetto dove l'uscita si esegue e per ciò che ha prodotto. Quando l'umano li dice, entrano nell'`Approfondimento` alla lettera, con tutto il resto delle sue parole.
 
-**`Approfondimento` porta solo parole di chi ha risposto**: l'umano, o l'orchestrator su delega. Con `Chi: agente` è un rifiuto: lo scenario dell'agente si scrive prima di stampare la sezione, quando una risposta ancora non esiste. Sullo scarto è un rifiuto con ogni autore: le parole di chi decide sono il perché, il record dello scarto le porta e lo scenario lo raggiunge col campo `Scarto` — una seconda copia divergerebbe.
+**`Approfondimento` porta solo parole di chi ha risposto**: l'umano, o chi decide su delega. Con `Chi: agente` è un rifiuto: lo scenario dell'agente si scrive prima di stampare la sezione, quando una risposta ancora non esiste. Sullo scarto è un rifiuto con ogni autore: le parole di chi decide sono il perché, il record dello scarto le porta e lo scenario lo raggiunge col campo `Scarto` — una seconda copia divergerebbe.
 
 **`Delega` sta anche nel record dello stesso scarto, in `scarti/`.** Lo scenario e il record portano la stessa riga, scritta dalla stessa invocazione: `scarti.sh scarta` si chiama anche da solo, senza scenario, e su quella via un record col solo autore non porterebbe le parole da nessuna parte. Un record non si riscrive, quindi il campo che manca alla nascita non si aggiunge più.
 
@@ -166,7 +171,7 @@ Scarto e ignora chiudono entrambi una segnalazione con «non si fa», e li separ
 
 Le uscite sbagliano a costi diversi: una task in più si cancella, un «subito» sbagliato si ripristina con un diff, uno scarto sbagliato è un segnale perso che nessuno recupera. Quindi **l'agente non scarta**: il comando rifiuta uno scarto con `Chi: agente` (exit 1) prima di scrivere qualunque cosa. Per la stessa ragione **l'agente non ignora**: un suo ignora è una segnalazione non stampata, e l'agente riporta tutto.
 
-Lo scarto di un umano, o dell'orchestrator su delega, scrive due record, e la sequenza è fissa:
+Lo scarto di un umano, o di chi decide su delega, scrive due record, e la sequenza è fissa:
 
 1. il comando valida tutti i campi dello scenario, il perché, le ancore e le parole della delega, e verifica che né `triage/<id>.md` né `scarti/<id>.md` esistano;
 2. chiama `scarti.sh scarta --no-commit` con lo stesso slug, lo stesso istante, lo stesso autore e, su delega, le stesse parole della delega;
