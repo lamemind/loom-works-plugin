@@ -24,8 +24,8 @@ fi
 # that resolves to an existing file.
 target=""
 for tok in $cmd; do
-    t="${tok%\"}"; t="${t#\"}"          # strip surrounding quotes
-    t="${t/#\~/$HOME}"                  # expand leading ~
+    t="${tok%\"}"; t="${t#\"}"
+    t="${t/#\~/$HOME}"
     [ -f "$t" ] && target="$t"
 done
 

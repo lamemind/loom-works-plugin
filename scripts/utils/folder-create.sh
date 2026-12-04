@@ -1,12 +1,7 @@
 #!/bin/bash
 
-# =============================================================================
-# folder-create.sh - Crea una dot-folder vuota in project root
 # Usage: folder-create.sh <folder-path>
-# =============================================================================
-#
 # Fail se la folder esiste già.
-# =============================================================================
 
 set -euo pipefail
 

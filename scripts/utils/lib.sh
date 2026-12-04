@@ -1,13 +1,6 @@
 #!/bin/bash
 
-# =============================================================================
-# lib.sh - Helper sourced da altri script loom-works
 # Usage: source "${LOOM_WORKS_ROOT}/scripts/utils/lib.sh"
-# =============================================================================
-#
-# Fornisce:
-# - Wrapper git e read helper
-# - Detection del remote: l'unica capability davvero variabile
 #
 # Env letto:
 # - PROJECT_ROOT (default: $PWD)
@@ -16,15 +9,9 @@
 # repo git — se non lo e', `git init` e' un prerequisito, non un modo alternativo
 # di funzionare. Cio' che manca davvero in natura e' il REMOTE: si lavora in
 # locale, si committa, e non c'e' dove pushare. Il gate sta quindi solo sul push.
-#
-# Config vera vive in plugin settings.json (project level), non nel sentinel.
-# =============================================================================
 
-# ---- Project root detection --------------------------------------------------
-#
 # Sale l'albero a partire da $PWD cercando il marker .claude/loom-works.json
-# (config progetto OBBLIGATORIO, scritto da /loom-works:init). È l'UNICO marker:
-# nessun fallback legacy — il vecchio sentinel .initialized non vale più.
+# (config progetto OBBLIGATORIO, scritto da /loom-works:init). È l'UNICO marker.
 # Se non trovato, fallback git toplevel. Final fallback: $PWD.
 # Honor PROJECT_ROOT se già settato esplicitamente.
 
@@ -50,8 +37,6 @@ lw_find_project_root() {
     echo "$PWD"
 }
 
-# ---- Remote detection ---------------------------------------------------------
-#
 # La sola capability variabile del modello. Gate su `origin` e non sulla presenza
 # generica di un remote: tutto il resto della lib parla origin (il push con branch
 # esplicito), quindi un remote di altro nome non renderebbe comunque pushabile il
@@ -61,8 +46,6 @@ lw_has_remote() {
     git -C "$(lw_find_project_root)" remote get-url origin >/dev/null 2>&1
 }
 
-# ---- Docs root ---------------------------------------------------------------
-#
 # Precedenza: file config del progetto → LOOM_DOCS_ROOT → "docs".
 #
 # FONTE UNICA = il campo `docsRoot` di .claude/loom-works.json. E' PER-PROGETTO e
@@ -122,8 +105,6 @@ lw_docs_root() {
     echo "${LOOM_DOCS_ROOT:-docs}"
 }
 
-# ---- Ancora di un record -----------------------------------------------------
-#
 # Stampa il path relativo a <root>; return 1 se non esiste, 2 se sta fuori da
 # <root>. Un path relativo si prova prima sotto <root>, poi sotto $PWD.
 #
@@ -154,8 +135,6 @@ lw_norm_ancora() {  # <root> <path>
     esac
 }
 
-# ---- Task attiva: cascata di risoluzione -------------------------------------
-#
 # Contratto di famiglia, gemello di inject-task.sh (hook SessionStart) e della
 # statusline. Due livelli:
 #
@@ -210,8 +189,6 @@ lw_resolve_task() {   # [<task-id>]
     printf 'TASK_ID=%q\nTASK_FILE=%q\nTASK_SRC=%q\n' "$id" "$file" "$src"
 }
 
-# ---- Figlie di un cappello ---------------------------------------------------
-#
 # La parentela la dichiara la FIGLIA (`**Parent Task**: T74`), quindi il padre non
 # sa di averne: l'elenco si ricava solo scandagliando tutti i task file. Il calcolo
 # sta qui e non in prosa nei body delle skill perche' il match ha un dettaglio che
@@ -255,8 +232,6 @@ lw_task_children() {   # <task-id>
     done
 }
 
-# ---- Membri di un perimetro orchestrabile: epica o lista custom --------------
-#
 # Un perimetro orchestrabile vive in un task file in due forme, e le due
 # differiscono solo nel punto da cui si leggono i membri (contratto:
 # docs/perimeter-format.md):
@@ -290,7 +265,7 @@ lw_task_children() {   # <task-id>
 # normale, chi consuma decide. Una lista custom senza `## Membri` da' zero
 # membri: non ripiega sulle figlie, i membri di una lista custom sono la lista.
 #
-# Nessun sottoprocesso per riga o per membro: su Git Bash ognuno costa ~150 ms.
+# Nessun sottoprocesso per riga o per membro: su Git Bash ognuno e' un fork emulato.
 # Exit: 0 = ok · 1 = id malformato · 2 = task file assente
 lw_task_members() {   # <task-id>
     local id="${1:-}" root docs dir file="" candidate line size=""
@@ -374,8 +349,6 @@ lw_task_members() {   # <task-id>
     printf '%s' "$rows"
 }
 
-# ---- Cella Prog della Tasks Overview -----------------------------------------
-#
 # Lettura e riscrittura della cella Prog di una riga `| T<n> | … |` in tasks.md,
 # per chi cambia lo stato di una task (promote-wip, promote-ready, lo step 7 di
 # checkpoint-task): un awk solo, invece di una copia per chiamante che
@@ -431,8 +404,6 @@ lw_tasks_md_prog_set() {   # <tasks-file> <task-id> <glifo>
     return 1
 }
 
-# ---- Glifo di una task nel grafo dell'Execution Plan --------------------------
-#
 # Riscrive il glifo di stato davanti a ogni nodo <task-id> nella sezione
 # `## Execution Plan` di tasks.md, per gli stessi chiamanti della cella Prog:
 # il glifo del grafo e la cella Prog cambiano insieme, e una regola sola vale
@@ -575,8 +546,6 @@ _LW_TASKS_MD_GRAPH_PL='
     exit($nodes ? 0 : 1);
 '
 
-# ---- Baseline del diff di checkpoint -----------------------------------------
-#
 # Da dove parte la finestra <base>..HEAD di un checkpoint: il lavoro su una task,
 # o su un perimetro orchestrabile (checkpoint-perimeter), dall'ultimo avanzamento.
 # NON e' un campo scritto nel task file: quello era un chicken-egg — il SHA si
@@ -647,8 +616,6 @@ lw_task_baseline_sha() {   # <task-file>
     fi
     printf '%s\n' "$sha"
 }
-
-# ---- Git wrappers -------------------------------------------------------------
 
 lw_git_add() {
     git -C "$(lw_find_project_root)" add "$@"
@@ -731,8 +698,6 @@ lw_git_push() {
     fi
 }
 
-# ---- Git read helpers ---------------------------------------------------------
-
 lw_current_branch() {
     git -C "$(lw_find_project_root)" branch --show-current
 }
@@ -744,8 +709,6 @@ lw_current_sha() {
 lw_git_status_porcelain() {
     git -C "$(lw_find_project_root)" status --porcelain
 }
-
-# ---- Folder purge helpers ----------------------------------------------------
 
 # Files that SURVIVE `git rm -rf <folder>`: untracked + ignored. `git rm` only
 # touches TRACKED files, so a `.gitignore` inside the folder (or a root-level rule
@@ -815,7 +778,7 @@ lw_folder_overlaps() {  # <rel_a> <rel_b>
 # field: leading `./` and one trailing `/` dropped, so `./.26-x/` and `.26-x` are
 # the same folder.
 # One awk pass over all files, not read_field per file: that is three processes
-# per file, and in Git Bash a process costs ~150 ms.
+# per file, and in Git Bash every process is an emulated fork.
 lw_folder_declarers() {  # <tasks_dir> [<excluded task file>...]
     local dir="$1" f skip=" "
     shift
@@ -940,7 +903,7 @@ lw_folder_users() {  # <rel_folder> <declared> <cited>
 # Path forms: `📁/…` resolved on <rel_folder>; an explicit path with `./` and
 # `🏠/` dropped, inside when it is the folder or starts with `<folder>/`. A path
 # with a `..` component is skipped: it can point outside the folder.
-# One awk pass for the section: in Git Bash a process costs ~150 ms.
+# One awk pass for the section: in Git Bash every process is an emulated fork.
 lw_folder_protected() {  # <task_file> <rel_folder>
     local tf="$1" rel="$2" root p
     [[ -n "$rel" && -f "$tf" ]] || return 0
@@ -1017,8 +980,6 @@ lw_folder_purge() {  # <rel_folder>
     [[ -e "$abs" ]] && return 5
     return 0
 }
-
-# ---- Error helpers -----------------------------------------------------------
 
 die() {
     local msg="${*:-errore}"

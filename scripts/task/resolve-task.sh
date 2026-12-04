@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# resolve-task.sh — quale task e' attiva, senza indovinare
 # Usage: resolve-task.sh [<task-id>] [--task <id>] [--docs-root <name>] [--children] [--members]
-# =============================================================================
 #
 # Wrapper CLI sottile su `lw_resolve_task` (scripts/utils/lib.sh): la logica sta
 # tutta li', qui c'e' solo il parsing degli argomenti. Serve al markdown delle
@@ -29,11 +26,10 @@
 #   TASK_MEMBERS_COUNT=2
 #   TASK_MEMBER=T52 /abs/path/runtime/tasks/T52-slug.md
 #   TASK_MEMBER_MISSING=T58
-# --children resta com'era, anche su una lista custom: le figlie da `Parent Task`.
+# --children, anche su una lista custom, elenca le figlie da `Parent Task`.
 #
 # Env: PROJECT_ROOT, LOOM_TASK, LOOM_DOCS_ROOT
 # Exit: 0 = risolta · 1 = nessuna fonte · 2 = id noto ma task file assente
-# =============================================================================
 
 set -uo pipefail
 

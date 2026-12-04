@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# triage.sh — l'unico script che sa scrivere e contare gli scenari di triage
+# L'unico script che sa scrivere e contare gli scenari di triage.
 # Usage:
 #   triage.sh scenario --slug <slug> --uscita subito|task|scarto|ignora
 #                      --chi umano|agente|delega --momento flusso|posteriori --skill <nome>
@@ -12,7 +11,6 @@
 #                      [< riga 1 = la segnalazione, righe dopo = le parole di chi decide:
 #                         il perché sullo scarto, l'approfondimento su subito|task|ignora]
 #   triage.sh conta    [--dal <YYYY-MM-DD[ HH:MM]>] [--sessione <id>]
-# =============================================================================
 #
 # Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage si segnala lì, non si apre una task qui.
 #
@@ -129,7 +127,6 @@
 #   LOOM_TRIAGE_NOW        — epoch che sostituisce `now` (solo banco di test);
 #                            passato a scarti.sh come LOOM_SCARTI_NOW, cosi' la
 #                            coppia scenario + record dello scarto ha lo stesso id
-# =============================================================================
 
 set -uo pipefail
 
@@ -147,15 +144,12 @@ SCARTI_REL="${DOCS_ROOT}/scarti"
 
 # `die` di lib.sh esce sempre 1 e suona il TTS: qui l'exit code e' il contratto,
 # e un errore d'uso non e' un evento da annunciare a voce.
-fail() {  # <exit> <messaggio>
+fail() {
     local rc="$1"; shift
     echo "[triage] ERROR: $*" >&2
     exit "$rc"
 }
 
-# =============================================================================
-# scenario
-# =============================================================================
 cmd_scenario() {
     local slug="" uscita="" chi="" momento="" skill="" progetto="" sessione=""
     local segnalazione="" perche="" approfondimento="" delega="" no_commit=0
@@ -177,12 +171,10 @@ cmd_scenario() {
             --approfondimento) approfondimento="${2:-}"; appro_flag=1; shift 2 ;;
             --delega)       delega="${2:-}"; delega_flag=1; shift 2 ;;
             --no-commit)    no_commit=1; shift ;;
-            # Nessun --default: la segnalazione non decisa non produce un record.
             *) fail 1 "argomento ignoto: $1" ;;
         esac
     done
 
-    # --- uscita e chi: prima di tutto, e' il contratto asimmetrico ------------
     case "$uscita" in
         subito|task|scarto|ignora) ;;
         "") fail 1 "--uscita obbligatoria (subito|task|scarto|ignora) — senza default: una segnalazione non decisa non produce uno scenario" ;;
@@ -200,7 +192,6 @@ cmd_scenario() {
         fail 1 "l'agente non ignora: un ignora dell'agente e' una segnalazione non stampata — riportala e lascia la decisione all'umano"
     fi
 
-    # --- delega: le parole dell'utente, solo con l'autore delega --------------
     if [[ "$chi" == delega ]]; then
         [[ -n "${delega//[[:space:]]/}" ]] \
             || fail 1 "--chi delega vuole --delega <le parole con cui l'utente ha dato la delega, alla lettera> — sono cio' che riconduce la decisione all'umano, e uno scenario scritto senza non si completa dopo"
@@ -210,7 +201,6 @@ cmd_scenario() {
         fail 1 "--delega vale solo con --chi delega: lo scenario di '${chi}' non ha dove scriverla"
     fi
 
-    # --- momento, skill, slug -------------------------------------------------
     case "$momento" in
         flusso|posteriori) ;;
         "") fail 1 "--momento obbligatorio (flusso|posteriori) — senza default: nel flusso «subito» e' operativo, a posteriori e' solo un esito" ;;
@@ -223,7 +213,6 @@ cmd_scenario() {
     [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] \
         || fail 1 "slug fuori formato: '${slug}' (atteso [a-z0-9-], iniziale alfanumerica)"
 
-    # --- progetto e sessione: flag, poi ambiente; assenti = rifiuto -----------
     if [[ -z "$progetto" ]]; then
         local cfg="${ROOT}/.claude/loom-works.json"
         [[ -f "$cfg" ]] && progetto="$(jq -r '.id // empty' "$cfg" 2>/dev/null)"
@@ -238,7 +227,6 @@ cmd_scenario() {
     [[ "$sessione" =~ ^[A-Za-z0-9._:-]+$ ]] \
         || fail 1 "sessione fuori formato: '${sessione}'"
 
-    # --- segnalazione e parole di chi decide: flag, oppure stdin ---------------
     # Grammatica di stdin fissa: riga 1 = la segnalazione, il resto = le parole
     # di chi decide, che l'uscita smista — il perché sullo scarto, l'approfondimento
     # altrove. Si legge solo se --segnalazione manca: con due canali per lo stesso
@@ -275,7 +263,6 @@ cmd_scenario() {
     while [[ "$approfondimento" == $'\n'* ]]; do approfondimento="${approfondimento#$'\n'}"; done
     while [[ "$approfondimento" == *$'\n' ]]; do approfondimento="${approfondimento%$'\n'}"; done
 
-    # --- approfondimento ------------------------------------------------------
     # Le parole di chi decide — l'umano, o l'orchestrator su delega —, alla lettera e su
     # una riga. Un valore accettato dove il record non lo scrive si perderebbe in
     # silenzio: sullo scarto le parole sono il perché, con --chi agente non c'e'
@@ -291,7 +278,6 @@ cmd_scenario() {
             && fail 1 "l'approfondimento sta su UNA riga: e' un campo di header, e una riga in piu' potrebbe essere letta come un campo"
     fi
 
-    # --- perché e ancore --------------------------------------------------------
     # Perché: obbligatorio sullo scarto, che lo porta nel record dello scarto; altrove
     # rifiutato, perche' lo scenario non ha corpo — le parole dell'umano sulle
     # altre uscite sono l'approfondimento, non un perché. Ancore: obbligatorie su scarto
@@ -338,7 +324,6 @@ cmd_scenario() {
     local campo_ancore="" x
     for x in ${ancore_norm[@]+"${ancore_norm[@]}"}; do campo_ancore+="${campo_ancore:+, }${x}"; done
 
-    # --- id e path ------------------------------------------------------------
     local now="${LOOM_TRIAGE_NOW:-$(date +%s)}"
     local rec_id rec_data rec_file rec_rel
     rec_id="$(date -d "@${now}" '+%Y-%m-%d-%H%M' 2>/dev/null)" \
@@ -348,15 +333,12 @@ cmd_scenario() {
     rec_file="${TRIAGE_DIR}/${rec_id}.md"
     rec_rel="${TRIAGE_REL}/${rec_id}.md"
 
-    # L'INVARIANTE: un record esistente non si riscrive — e sullo scarto vale anche
-    # per il record dello scarto che porterebbe lo stesso id.
     [[ -e "$rec_file" ]] \
         && fail 2 "scenario gia' esistente: ${rec_rel} — uno scenario non si riscrive, scegli un altro slug"
     if [[ "$uscita" == scarto && -e "${SCARTI_DIR}/${rec_id}.md" ]]; then
         fail 2 "record dello scarto gia' esistente con lo stesso id: ${SCARTI_REL}/${rec_id}.md — scegli un altro slug"
     fi
 
-    # --- scarto: prima il record dello scarto ---------------------------------
     local scarto_id="" scarto_rel="" scarto_out scarto_rc
     if [[ "$uscita" == scarto ]]; then
         local -a scarto_args=(scarta --slug "$slug" --chi "$chi" --segnalazione "$segnalazione"
@@ -376,7 +358,6 @@ cmd_scenario() {
         fi
     fi
 
-    # --- scrittura dello scenario ---------------------------------------------
     if ! mkdir -p "$TRIAGE_DIR" || ! {
         printf '# %s\n\n' "$segnalazione"
         printf -- '- **Uscita**: %s\n' "$uscita"
@@ -410,7 +391,6 @@ cmd_scenario() {
     echo "-> scenario scritto: ${rec_rel}"
     [[ -n "$scarto_rel" ]] && echo "-> record dello scarto: ${scarto_rel}"
 
-    # --- commit ---------------------------------------------------------------
     # Da se', con pathspec e senza push: il chiamante tipico e' il modello in chat,
     # in una sessione detached — uno scenario non committato puo' ancora sparire.
     # Chi batcha passa --no-commit e committa i path stampati sopra.
@@ -431,10 +411,6 @@ cmd_scenario() {
     return 0
 }
 
-# =============================================================================
-# conta
-# =============================================================================
-#
 # Le misure del custode sono conteggi per campo e per data. Una tabella a tab,
 # una riga per chiave, sempre le stesse righe anche a zero: chi misura legge una
 # cella con `awk -F'\t' '$1=="scarto.agente"{print $2}'` senza sapere in anticipo
@@ -534,9 +510,6 @@ cmd_conta() {
     return 0
 }
 
-# =============================================================================
-# dispatch
-# =============================================================================
 [[ $# -gt 0 ]] || fail 1 "sottocomando richiesto: scenario | conta"
 SUB="$1"; shift
 case "$SUB" in

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Raccoglie stato git/fs per recap-status
 
 set -euo pipefail
 

@@ -1,7 +1,5 @@
 #!/bin/bash
 
-# =============================================================================
-# clean-tasks.sh - Purge task ON-DEMAND per ID/range (qualsiasi stato, qualsiasi eta')
 # Usage: clean-tasks.sh [--docs-root <path>] [--apply] <SPEC>...
 #
 # SPEC:
@@ -26,12 +24,11 @@
 #
 # La POLICY di conferma (chiedere quando ci sono NON-Done) vive nella skill, non
 # qui. Per cleanup per ETA' (Done > N giorni) usa cleanup-done-tasks.sh.
-# =============================================================================
 
 set -euo pipefail
 
 APPLY=0
-IGNORED_MODE=""   # "" | keep | purge | skip — come gestire i file ignored/untracked in una task folder
+IGNORED_MODE=""
 SPECS=()
 
 while [[ $# -gt 0 ]]; do
@@ -61,10 +58,10 @@ source "${SCRIPT_DIR}/../utils/lib.sh"
 # Empty string (exit 0) when absent — safe under `set -euo pipefail`.
 # Returns ONLY the first whitespace-delimited token of the value (path / SHA):
 # an inline annotation after it — e.g. `Folder: .26-06-16-cat (condivisa con T19)`
-# — is dropped. The old `tr -d '[:space:]'` collapsed such a note INTO the path
+# — is dropped. A `tr -d '[:space:]'` would collapse such a note INTO the path
 # (`.26-06-16-cat(condivisaconT19)`) → nonexistent dir → folder silently skipped
-# → orphaned folder with no warning. First-token extraction fixes that.
-read_field() {  # read_field <file> <label>
+# → orphaned folder with no warning.
+read_field() {
     grep -m1 "^- \*\*$2\*\*:" "$1" 2>/dev/null | sed 's/^[^:]*: *//' | awk '{print $1; exit}' || true
 }
 
@@ -86,7 +83,7 @@ fi
 # nomina l'id, lasciandone il task file senza riga.
 # Leaves the file staged (git add); the caller owns the commit.
 # Identica a cleanup-done-tasks.sh per garantire comportamento uniforme.
-remove_task_from_tasksmd() {  # <task_id>
+remove_task_from_tasksmd() {
     local id="$1"
     awk -v tid="$id" '
         /^## Tasks Overview/ { in_s=1 }
@@ -98,8 +95,7 @@ remove_task_from_tasksmd() {  # <task_id>
     git -C "$PROJECT_ROOT" add "$TASKS_FILE"
 }
 
-# Stato Done/open dal campo Progress (✔️ o "Done at" => done).
-task_status() {  # <task_file> -> "done" | "open"
+task_status() {
     local line
     line=$(grep -m1 '^- \*\*Progress\*\*:' "$1" 2>/dev/null || true)
     if [[ "$line" == *"✔️"* || "$line" == *"Done at"* ]]; then
@@ -109,8 +105,7 @@ task_status() {  # <task_file> -> "done" | "open"
     fi
 }
 
-# 0 se l'ID ha una riga nella Tasks Overview (anche senza file: orfana).
-row_exists() {  # <task_id>
+row_exists() {
     awk -v tid="$1" '
         /^## Tasks Overview/ { in_s=1 }
         /^## / && !/^## Tasks Overview/ { in_s=0 }
@@ -119,10 +114,8 @@ row_exists() {  # <task_id>
     ' "$TASKS_FILE"
 }
 
-# ---- Expand SPECs to a unique ordered ID list --------------------------------
-
 REQ_IDS=()
-add_id() {  # <id>
+add_id() {
     local id="$1" e
     for e in "${REQ_IDS[@]:-}"; do
         [[ "$e" == "$id" ]] && return 0
@@ -151,11 +144,9 @@ for spec in "${SPECS[@]}"; do
     fi
 done
 
-# ---- Resolve each requested ID -----------------------------------------------
-
 CANDIDATES=()   # id|status|task_file|rel_folder (root-relative, vuoto = nessuna folder su disco)
-ORPHANS=()      # id  (riga presente, file assente)
-MISSING=()      # id  (nessun file, nessuna riga)
+ORPHANS=()
+MISSING=()
 declare -A FOLDER_STAYS=()   # id -> perche' la folder resta; assente = parte con la task
 
 for id in "${REQ_IDS[@]}"; do
@@ -183,7 +174,6 @@ for id in "${REQ_IDS[@]}"; do
     fi
 done
 
-# ---- Folder lasciate sul disco da un purge precedente ------------------------
 # Una folder rimasta perche' una task che restava la usava parte col purge
 # dell'ultima task che la usa. Quella task la nomina nel testo (lw_folder_cited),
 # e la folder parte con lei solo se un commit di purge l'ha registrata in
@@ -213,7 +203,6 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     fi
 fi
 
-# ---- Materiale 💎: la task che lo porta non parte ----------------------------
 # Una voce di `## Materiale` con 💎 marca un oggetto da portare fuori dalla
 # folder prima della chiusura, e checkpoint-task non chiude la task finche'
 # l'oggetto resta li'. Qui il controllo e' la rete per le task chiuse prima di
@@ -238,7 +227,6 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     done
 fi
 
-# ---- Folder usate da una task che resta --------------------------------------
 # Una folder e' usata da ogni task che la dichiara nel campo Folder o che ne cita
 # il nome nel testo. Una folder usata da una task che resta (fuori da questa
 # invocazione, o rifiutata per 💎) resta sul disco e in git: parte la task, non il
@@ -261,7 +249,7 @@ declare -A DIRTY=()      # id -> la folder con file non tracciati che la tiene i
 declare -A SHAPE_STAYS=()
 for id in "${!FOLDER_STAYS[@]}"; do SHAPE_STAYS[$id]="${FOLDER_STAYS[$id]}"; done
 
-stays_whole() {  # <id> → 0 se la task resta intera (💎 o file non tracciati)
+stays_whole() {
     [[ -n "${PROTECTED[$1]:-}" || -n "${DIRTY[$1]:-}" ]]
 }
 
@@ -300,7 +288,6 @@ assign_folders() {
 }
 assign_folders
 
-# ---- --ignored-files skip: la task con file non tracciati resta intera -------
 # Una task che porterebbe via una folder con file che `git rm` non rimuove
 # resta intera, come una rifiutata per 💎, e le altre partono. La decisione sui
 # file, keep o purge, resta a chi lancia la potatura a mano. Una task che resta
@@ -327,14 +314,11 @@ if [[ "$IGNORED_MODE" == "skip" ]]; then
     done
 fi
 
-# ` [⚠ N ignored/untracked]` quando la folder lascerebbe file che git rm non toglie.
-survivors_note() {  # <rel_folder>
+survivors_note() {
     local surv
     surv="$(lw_folder_survivors "$1")"
     [[ -z "$surv" ]] || printf ' [⚠ %s ignored/untracked]' "$(printf '%s\n' "$surv" | grep -c .)"
 }
-
-# ---- Report ------------------------------------------------------------------
 
 non_done=0
 echo "Target on-demand:"
@@ -389,9 +373,6 @@ if [[ $APPLY -eq 0 ]]; then
     exit 0
 fi
 
-# ---- Apply: delete + commit per task -----------------------------------------
-
-# ---- Gate: task folder con file ignored/untracked ----------------------------
 # `git rm -rf` non rimuove i file ignorati/untracked di una folder: sopravvivono
 # su disco (il .gitignore che li nascondeva sparisce → "riemergono"). Se il
 # chiamante non ha indicato come gestirli, fallisci PRIMA di qualsiasi modifica.
@@ -421,7 +402,6 @@ if [[ -z "$IGNORED_MODE" ]]; then
     fi
 fi
 
-# Riconcilia le righe orfane (file gia' assente: rimuovi solo la riga dangling).
 if [[ ${#ORPHANS[@]} -gt 0 ]]; then
     for id in "${ORPHANS[@]}"; do
         echo ""
@@ -471,13 +451,10 @@ for c in "${CANDIDATES[@]}"; do
         done
     fi
 
-    # Remove task file
     rel_tf="${DOCS_ROOT}/tasks/$(basename "$tf")"
     git -C "$PROJECT_ROOT" rm -f "$rel_tf"
     echo "-> rimosso: ${rel_tf}"
 
-    # Remove folders — la sua, se parte con la task, e quelle che la task lascia
-    # come ultima che le usa, se sono ancora su disco.
     # Task che condividono la stessa Folder partendo insieme si portano dietro lo
     # STESSO path: la prima la rimuove, la seconda la trova gia' sparita.
     # Una folder senza file tracciati (vuota, o con soli non tracciati sotto
@@ -502,11 +479,9 @@ for c in "${CANDIDATES[@]}"; do
         if [[ -n "$tracked" ]]; then purged+=("$f"); fi
     done
 
-    # Remove the Overview row from tasks.md
     remove_task_from_tasksmd "$id"
     echo "-> rimossa riga tasks.md: ${id}"
 
-    # Commit (subject parlante su stato: Done vs forced)
     if [[ "$st" == "done" ]]; then
         subject=$(printf 'chore(tasks): purge %s (%s) — on-demand' "$id" "$slug")
         status_label="Done"

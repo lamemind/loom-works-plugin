@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-commit-scope.sh — gate T123: un commit di skill task porta SOLO i suoi path.
+# Gate: un commit di skill task porta SOLO i suoi path.
 #
 # L'indice git e' uno per worktree, non per sessione: un `git mv` o un `git add`
 # lasciato da un'altra sessione sta in stage quando la skill committa, e un
@@ -13,7 +13,7 @@
 #   - la timbratura "Done at" dentro il commit di checkpoint
 #   - il rifiuto del checkpoint senza pathspec: nessun commit, indice intatto
 #
-# Uso interno pre-publish (publish.sh lo esegue come gate):
+# Uso interno pre-publish (publish-plugin.sh lo esegue come gate):
 #   ./scripts/dev/check-commit-scope.sh [--keep]
 #
 # Exit: 0 = tutte le asserzioni passano · 1 = almeno una fallisce · 2 = errore uso.
@@ -40,10 +40,9 @@ FAIL=0
 pass() { echo "  ok   $*"; }
 fail() { echo "  FAIL $*" >&2; FAIL=1; }
 
-# set sorted newline-joined, da confrontare con `expect`
 committed() { git -C "$REPO" diff-tree --no-commit-id --name-only -r --no-renames "$1" | sort; }
 staged()    { git -C "$REPO" diff --cached --name-only --no-renames | sort; }
-expect() {  # <label> <actual> <expected-lines...>
+expect() {
   local label="$1" actual="$2"; shift 2
   local want; want="$(printf '%s\n' "$@" | sort)"
   if [ "$actual" = "$want" ]; then pass "$label"; else
@@ -56,7 +55,7 @@ expect() {  # <label> <actual> <expected-lines...>
 FOREIGN=(".26-01-01-altrui/a.txt" ".26-01-01-altrui/b.txt" "altrui.txt")
 expect_foreign_staged() { expect "$1 — i path estranei restano in stage" "$(staged)" "${FOREIGN[@]}"; }
 
-task_file() {  # <id> <slug> <progress>
+task_file() {
   cat > "$REPO/docs/tasks/$1-$2.md" <<MD
 # Task: $2
 
@@ -77,7 +76,6 @@ fixture
 MD
 }
 
-# ── fixture ─────────────────────────────────────────────────────────────────
 git -C "$REPO" init -q -b main
 git -C "$REPO" config user.email gate@loom
 git -C "$REPO" config user.name gate
@@ -121,7 +119,6 @@ cd "$REPO" || exit 2
 unset LOOM_TASK
 source "$PLUGIN_ROOT/scripts/utils/lib.sh"
 
-# ── 1. wrapper senza pathspec ────────────────────────────────────────────────
 echo "1. lw_git_add_n_commit senza pathspec"
 lw_git_add_n_commit "msg" 2>/dev/null; rc=$?
 [ "$rc" -eq 3 ] && pass "rifiuta (exit 3)" || fail "atteso exit 3, trovato $rc"
@@ -129,7 +126,6 @@ expect_foreign_staged "wrapper"
 BEFORE="$(git rev-parse HEAD)"
 [ "$(git rev-parse HEAD)" = "$BEFORE" ] && pass "nessun commit prodotto" || fail "ha committato"
 
-# ── 1b. wrapper con un path che non esiste e non e' tracciato ────────────────
 # Il checkpoint di un consumer cablato a un corpus di gruppo nomina
 # {docs_root}/reference/INDEX.md, che in quel repo non c'e': il path va scartato
 # da add, diff e commit, e gli altri file devono entrare lo stesso.
@@ -154,14 +150,12 @@ lw_git_add_n_commit "msg" src/via.txt docs/reference/assente.md >/dev/null 2>&1;
 expect "commit = la cancellazione" "$(committed HEAD)" src/via.txt
 expect_foreign_staged "path git rm-ato"
 
-# ── 2. create-task.sh ────────────────────────────────────────────────────────
 echo "2. create-task.sh"
 task_file T01 foo "🔵 Backlog"
 "$TASK_SCRIPTS/create-task.sh" T01 foo "foo desc" Med >/dev/null 2>&1 || fail "create-task.sh exit $?"
 expect "commit = task file + tasks.md" "$(committed HEAD)" docs/tasks.md docs/tasks/T01-foo.md
 expect_foreign_staged "create-task"
 
-# ── 3. snippet di preflight-task ─────────────────────────────────────────────
 echo "3. preflight-task (snippet lw_git_add_n_commit)"
 printf '\n### Preflight\n\n- **D1** — x\n' >> docs/tasks/T01-foo.md
 sed -i 's/| T01 | ⚡ | 🔵 |/| T01 | ⚡ | 🟢 |/' docs/tasks.md
@@ -169,7 +163,6 @@ lw_git_add_n_commit "task(T01): preflight - 1 decisioni congelate" docs/tasks/T0
 expect "commit = task file + tasks.md" "$(committed HEAD)" docs/tasks.md docs/tasks/T01-foo.md
 expect_foreign_staged "preflight"
 
-# ── 3b. promote-wip.sh ───────────────────────────────────────────────────────
 echo "3b. promote-wip.sh (commit dedicato della promozione 🟡)"
 LOOM_TASK=T01 "$TASK_SCRIPTS/promote-wip.sh" T01 >/dev/null 2>&1 || fail "promote-wip exit $?"
 expect "commit = tasks.md + task file" "$(committed HEAD)" docs/tasks.md docs/tasks/T01-foo.md
@@ -177,8 +170,7 @@ grep -qE '^\| T01 \| ⚡ \| 🟡 \|' docs/tasks.md && pass "cella Prog a 🟡" |
 [ -z "$(git status --porcelain -- docs/tasks.md)" ] && pass "tasks.md pulito dopo la promozione" || fail "tasks.md ancora dirty"
 expect_foreign_staged "promote-wip"
 
-# ── 3c. scarti.sh scarta ─────────────────────────────────────────────────────
-# Attore nuovo nel gate: committa per conto del modello in chat, non di una skill,
+# scarti.sh committa per conto del modello in chat, non di una skill,
 # ed e' il caso in cui l'indice sporco e' piu' probabile — una sessione detached
 # che scarta una segnalazione mentre altre stanno lavorando nello stesso worktree.
 echo "3c. scarti.sh scarta (commit del solo file del record)"
@@ -192,7 +184,6 @@ LOOM_SCARTI_NOW="$SCARTO_NOW" "$TASK_SCRIPTS/scarti.sh" scarta --slug gate-scart
 expect "commit = solo il file del record" "$(committed HEAD)" "$SCARTO_REC"
 expect_foreign_staged "scarti scarta"
 
-# ── 3c-bis. scarti.sh migra ──────────────────────────────────────────────────
 # Lo lancia il modello o un ciclo sui progetti, in un worktree dove altre sessioni
 # possono avere path in stage: il commit porta i soli record spostati, ai due
 # path, e nient'altro — nemmeno un file non-scarto rimasto in adr/.
@@ -211,7 +202,6 @@ expect_foreign_staged "scarti migra"
   && pass "il file non-scarto resta in adr/, fuori dal commit" || fail "il file non-scarto e' stato toccato"
 rm -f -- "$REPO/docs/adr/figura.md"
 
-# ── 3d. triage.sh scenario (scarto) ─────────────────────────────────────────
 # Stesso chiamante di scarti.sh — il modello in chat, in una sessione detached —
 # ma sullo scarto il commit porta DUE file, lo scenario e il record dello scarto:
 # si misura che siano quei due e nient'altro.
@@ -227,7 +217,6 @@ LOOM_TRIAGE_NOW="$TRI_NOW" "$TASK_SCRIPTS/triage.sh" scenario --slug gate-triage
 expect "commit = scenario + record dello scarto" "$(committed HEAD)" "docs/triage/$TRI_ID.md" "docs/scarti/$TRI_ID.md"
 expect_foreign_staged "triage scenario"
 
-# ── 4. checkpoint-task-commit.sh detached ───────────────────────────────────
 echo "4. checkpoint-task-commit.sh detached (\$LOOM_TASK, pathspec dopo --)"
 echo more >> src/code.txt
 echo nozione > docs/reference/nuova.md
@@ -241,7 +230,6 @@ git show HEAD~1:docs/tasks/T01-foo.md | grep -q "✔️ Done at 20" && pass "Don
 [ -z "$(git status --porcelain -- docs/tasks/T01-foo.md)" ] && pass "task file pulito dopo il commit" || fail "task file ancora dirty"
 expect_foreign_staged "checkpoint detached"
 
-# ── 5. clean-tasks.sh / cleanup-done-tasks.sh ───────────────────────────────
 echo "5. clean-tasks.sh --apply"
 "$TASK_SCRIPTS/clean-tasks.sh" --apply T01 >/dev/null 2>&1 || fail "clean-tasks exit $?"
 expect "commit = task file + tasks.md" "$(committed HEAD)" docs/tasks.md docs/tasks/T01-foo.md
@@ -253,7 +241,6 @@ expect "commit keep = solo il file ignorato" "$(committed HEAD~1)" .26-01-01-t03
 expect "commit purge = task file + folder + tasks.md" "$(committed HEAD)" docs/tasks.md docs/tasks/T03-baz.md .26-01-01-t03/f.txt .26-01-01-t03/x.log
 expect_foreign_staged "cleanup-done-tasks"
 
-# ── 6. checkpoint-task-commit.sh senza pathspec — rifiuta sempre ────────────
 # Senza pathspec il solo perimetro conoscibile e' "tutto", e un `git add -A`
 # rastrellerebbe nel commit i path estranei. Lo script rifiuta con l'id passato
 # come senza nessun binding, prima di toccare il task file: niente commit, niente

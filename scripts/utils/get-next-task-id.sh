@@ -1,21 +1,16 @@
 #!/bin/bash
 
-# =============================================================================
-# get-next-task-id.sh - Genera il prossimo ID task
 # Usage: get-next-task-id.sh
 # Env:   PROJECT_ROOT (default: $PWD)
 # Output: ID completo (es: T04, T319)
 #
-# Counter unico: gli ID task sono una sola famiglia, prefisso `T`. Il max e'
-# calcolato sull'UNIONE di due sorgenti:
+# Il max e' calcolato sull'UNIONE di due sorgenti:
 #   1. i FILE in docs/tasks/ (T + numero)
 #   2. le RIGHE della tabella Tasks Overview in tasks.md
-# Restituisce T + (max + 1) zero-padded a 2 cifre.
 #
 # La sorgente 2 e' necessaria: una task Done puo' avere il file rimosso ma
 # la riga ancora viva in tasks.md (orfana). Guardare solo i file riallocherebbe
 # quell'ID -> collisione. L'unicita' vive in tasks.md, non nel filesystem.
-# =============================================================================
 
 PREFIX="T"
 
@@ -42,7 +37,6 @@ TASKS_FILE="${PROJECT_ROOT}/${DOCS_ROOT}/tasks.md"
 
 MAX_ID=0
 
-# Sorgente 1: FILE in docs/tasks/ (PREFIX + numero + '-')
 if [[ -d "$TASKS_DIR" ]]; then
     for file in "$TASKS_DIR"/*.md; do
         if [[ -f "$file" ]]; then
@@ -55,8 +49,6 @@ if [[ -d "$TASKS_DIR" ]]; then
     done
 fi
 
-# Sorgente 2: righe della tabella in tasks.md (ID nella prima cella: '| T03 |').
-# Cattura gli ID le cui righe sopravvivono al file (orfane/tombstone).
 if [[ -f "$TASKS_FILE" ]]; then
     while IFS= read -r NUM; do
         NUM=$((10#$NUM))

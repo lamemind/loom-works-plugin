@@ -1,23 +1,10 @@
 #!/bin/bash
 
-# =============================================================================
-# scan-structure.sh - Static scan del progetto per bootstrap documentale
 # Usage: scan-structure.sh [--root <path>] [--depth N]
-# =============================================================================
 #
-# Produce un report markdown deterministico con:
-#   - Tipo di ecosistema rilevato (node, python, go, rust, java, php, mixed)
-#   - Monorepo detection (npm/pnpm/lerna/nx/turbo/cargo workspace, go work)
-#   - Top-level packages / subprojects
-#   - Entry points (bin, main, scripts)
-#   - Directory tree (depth configurabile, default 2)
-#   - File count per estensione (top 10)
-#   - Presence check: tests, CI, docker, kubernetes
-#   - Remote git
-#
+# Produce un report markdown deterministico.
 # Zero inferenza, zero LLM. Solo fatti estraibili con shell + jq (se presente).
 # Output su stdout. Eventuali warning su stderr.
-# =============================================================================
 
 set -euo pipefail
 
@@ -36,8 +23,6 @@ cd "$ROOT"
 
 has() { command -v "$1" >/dev/null 2>&1; }
 
-# ---------- helpers ----------
-
 section() { printf '\n## %s\n\n' "$1"; }
 
 kv() { printf -- '- **%s**: %s\n' "$1" "$2"; }
@@ -45,13 +30,9 @@ kv() { printf -- '- **%s**: %s\n' "$1" "$2"; }
 fence() { printf '```%s\n' "${1:-}"; }
 endfence() { printf '```\n'; }
 
-# ---------- header ----------
-
 printf '# Static Scan Report\n\n'
 kv "Root" "$ROOT"
 kv "Scanned at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-
-# ---------- git ----------
 
 section "Git"
 if [[ -d .git ]] || git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -65,8 +46,6 @@ if [[ -d .git ]] || git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 else
     kv "Repo" "no"
 fi
-
-# ---------- ecosystem detection ----------
 
 section "Ecosystem"
 
@@ -85,8 +64,6 @@ if [[ ${#ECOS[@]} -eq 0 ]]; then
 else
     kv "Detected" "$(IFS=,; echo "${ECOS[*]}")"
 fi
-
-# ---------- monorepo detection ----------
 
 section "Monorepo"
 
@@ -108,8 +85,6 @@ fi
 
 kv "Monorepo" "$MONOREPO"
 [[ -n "$MONOTOOL" ]] && kv "Tooling" "$MONOTOOL"
-
-# ---------- ecosystem-per-dir helper ----------
 
 # Echoes comma-separated ecosystem tags detected in $1, empty if none.
 detect_eco() {
@@ -140,14 +115,12 @@ detect_eco() {
             *,@angular/core,*) tags="${tags}angular," ;;
         esac
     fi
-    # Laravel hint
     if [[ -f "$d/composer.json" ]] && has jq; then
         grep -q 'laravel/framework' "$d/composer.json" 2>/dev/null && tags="${tags}laravel,"
     fi
     echo "${tags%,}"
 }
 
-# Extract package name from whatever manifest is in $1.
 name_of() {
     local d="$1"
     if [[ -f "$d/package.json" ]] && has jq; then
@@ -170,8 +143,6 @@ name_of() {
     fi
     echo ""
 }
-
-# ---------- top-level packages (monorepo containers) ----------
 
 section "Top-level packages (monorepo containers)"
 
@@ -196,8 +167,6 @@ else
         printf '| `%s` | %s | %s |\n' "$d" "$n" "$eco"
     done
 fi
-
-# ---------- sub-projects (multi-repo workspace) ----------
 
 section "Sub-projects (direct children with ecosystem markers)"
 
@@ -224,15 +193,12 @@ else
         n=$(name_of "$d"); [[ -z "$n" ]] && n="(unknown)"
         eco=$(detect_eco "$d"); [[ -z "$eco" ]] && eco="(unknown)"
         nfiles=$(find "$d" -type f -not -path '*/node_modules/*' -not -path '*/vendor/*' -not -path '*/.git/*' -not -path '*/dist/*' -not -path '*/build/*' -not -path '*/target/*' 2>/dev/null | wc -l)
-        # Key subdirs: first few level-1 dirs that suggest structure
         keys=$(find "$d" -mindepth 1 -maxdepth 1 -type d 2>/dev/null \
             | grep -vE '/(\.|node_modules|vendor|dist|build|target|coverage|\.idea|\.github)$' \
             | sed "s|^$d/||" | sort | head -6 | tr '\n' ' ')
         printf '| `%s` | %s | %s | %s | %s |\n' "$d" "$n" "$eco" "$nfiles" "$keys"
     done
 fi
-
-# ---------- entry points ----------
 
 section "Entry points"
 
@@ -249,24 +215,19 @@ fi
 [[ -f go.mod ]]        && kv "go module" "$(head -1 go.mod | awk '{print $2}')"
 [[ -f pyproject.toml ]] && kv "python project" "$(grep -m1 '^name' pyproject.toml | sed 's/.*=\s*"\(.*\)".*/\1/')"
 
-# Dockerfile / compose
 [[ -f Dockerfile ]]          && kv "Dockerfile" "yes"
 [[ -f docker-compose.yml ]] || [[ -f compose.yml ]] && kv "docker-compose" "yes"
 
-# CI
 ci=""
 [[ -d .github/workflows ]] && ci="${ci}github-actions "
 [[ -f .gitlab-ci.yml ]]    && ci="${ci}gitlab-ci "
 [[ -f .circleci/config.yml ]] && ci="${ci}circleci "
 [[ -n "$ci" ]] && kv "CI" "$ci"
 
-# Tests
 tests=""
 [[ -d tests ]] || [[ -d test ]] && tests="${tests}tests/ "
 find . -maxdepth 4 -type d \( -name __tests__ -o -name spec \) 2>/dev/null | head -1 | grep -q . && tests="${tests}spec/_tests_/ "
 [[ -n "$tests" ]] && kv "Tests" "$tests"
-
-# ---------- directory tree ----------
 
 section "Directory tree (depth $DEPTH)"
 
@@ -280,8 +241,6 @@ find . -maxdepth "$DEPTH" -type d 2>/dev/null \
     | head -80
 endfence
 
-# ---------- file counts by extension ----------
-
 section "File counts (top 15 extensions)"
 
 fence
@@ -292,13 +251,10 @@ find . -type f 2>/dev/null \
     | awk '{printf "%6d  .%s\n", $1, $2}'
 endfence
 
-# ---------- candidate fulcri ----------
-
 section "Candidate fulcri (heuristic)"
 
 printf '_Pure euristica da nomi di directory — l'"'"'utente conferma/corregge in interview._\n\n'
 
-# Servizi candidati: top-level dirs con nomi che suggeriscono servizi
 printf '### Services (dir patterns)\n'
 find . -maxdepth 3 -type d 2>/dev/null \
     | grep -Ev "$EXCLUDE_RE" \
@@ -324,8 +280,6 @@ for srcdir in src lib app packages; do
     fi
 done | head -30
 
-# ---------- doc status ----------
-
 section "Existing documentation"
 
 DOC_FILES=0
@@ -338,7 +292,5 @@ if [[ -f .claude/loom-works.json ]]; then
 else
     kv ".claude/loom-works.json" "(absent — run /loom-works:init first)"
 fi
-
-# ---------- end ----------
 
 printf '\n---\n_End of scan._\n'

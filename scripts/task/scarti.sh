@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# scarti.sh — l'unico script che sa scrivere e interrogare il registro degli scarti
+# L'unico script che sa scrivere e interrogare il registro degli scarti.
 # Usage:
 #   scarti.sh scarta --slug <slug> --chi umano|agente|delega --segnalazione <testo>
 #                    --ancora <path> [--ancora <path>]... [--delega <testo>]
@@ -9,7 +8,6 @@
 #                    [< il perché su stdin, in alternativa a --perche]
 #   scarti.sh cerca  <ancora> [--superate]
 #   scarti.sh migra
-# =============================================================================
 #
 # Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage si segnala lì, non si apre una task qui.
 #
@@ -78,7 +76,6 @@
 #   LOOM_SCARTI_NOW — epoch che sostituisce `now` (solo banco di test: id e
 #                     campo Data devono essere deterministici per asserire su
 #                     un path)
-# =============================================================================
 
 set -uo pipefail
 
@@ -124,9 +121,6 @@ avvisa_non_migrati() {
     echo "[scarti] AVVISO: ${n} scarti sono ancora in ${VECCHIA_REL}/, fuori dal registro — la ricerca non li vede. Spostali con: ${SCRIPT_DIR}/scarti.sh migra" >&2
 }
 
-# =============================================================================
-# scarta
-# =============================================================================
 cmd_scarta() {
     local slug="" chi="" segnalazione="" perche="" delega="" delega_flag=0 no_commit=0
     local -a ancore_raw=() supera_raw=()
@@ -147,12 +141,10 @@ cmd_scarta() {
         esac
     done
 
-    # --- slug -----------------------------------------------------------------
     [[ -n "$slug" ]] || fail 1 "--slug obbligatorio — lo slug lo da' chi scrive, non si deriva dal testo: uno slug derivato non sarebbe prevedibile per chi deve citare il record in Supera"
     [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] \
         || fail 1 "slug fuori formato: '${slug}' (atteso [a-z0-9-], iniziale alfanumerica)"
 
-    # --- chi ------------------------------------------------------------------
     # Senza default di proposito: lo scarto deciso da un agente e' esattamente
     # cio' che l'umano vuole poter rileggere a campione, e un default renderebbe
     # i due indistinguibili. Lo stesso vale per lo scarto deciso su delega.
@@ -162,7 +154,6 @@ cmd_scarta() {
         *)  fail 1 "--chi deve essere umano|agente|delega (ricevuto: '${chi}')" ;;
     esac
 
-    # --- delega: le parole dell'utente, solo con l'autore delega --------------
     if [[ "$chi" == delega ]]; then
         [[ -n "${delega//[[:space:]]/}" ]] \
             || fail 1 "--chi delega vuole --delega <le parole con cui l'utente ha dato la delega, alla lettera> — un record non si riscrive, e senza quelle parole lo scarto non e' riconducibile all'umano che l'ha affidato"
@@ -172,12 +163,10 @@ cmd_scarta() {
         fail 1 "--delega vale solo con --chi delega: il record di '${chi}' non ha dove scriverla"
     fi
 
-    # --- segnalazione ---------------------------------------------------------
     [[ -n "$segnalazione" ]] || fail 1 "--segnalazione obbligatoria"
     [[ "$segnalazione" == *$'\n'* ]] \
         && fail 1 "la segnalazione sta su UNA riga: e' cio' che l'agente confronta con quello che sta per risollevare"
 
-    # --- perché: flag o stdin -------------------------------------------------
     if [[ -z "$perche" && ! -t 0 ]]; then
         perche="$(cat)"
     fi
@@ -188,7 +177,6 @@ cmd_scarta() {
     [[ -n "$perche" ]] \
         || fail 1 "il perché e' obbligatorio: passalo con --perche o su stdin — uno scarto senza motivo non e' uno scarto, e' un rinvio"
 
-    # --- ancore ---------------------------------------------------------------
     # La normalizzazione e' lw_norm_ancora di lib.sh, la stessa dello scenario
     # ignora di triage.sh: lo stesso file produce la stessa stringa nei due registri.
     [[ ${#ancore_raw[@]} -gt 0 ]] || fail 1 "--ancora obbligatoria (almeno una): senza un path il record non e' raggiungibile da chi cerca"
@@ -203,7 +191,6 @@ cmd_scarta() {
         esac
     done
 
-    # --- supera ---------------------------------------------------------------
     # Ogni <id> deve esistere in scarti/: un Supera verso un id inesistente e' un
     # refuso che nasconderebbe niente per sempre, in silenzio. Il frammento dopo
     # '#' NON si valida — il registro non ha ancora un parser di voci, e un
@@ -222,7 +209,6 @@ cmd_scarta() {
         done < <(tr ',' '\n' <<< "$s")
     done
 
-    # --- id e path ------------------------------------------------------------
     local now="${LOOM_SCARTI_NOW:-$(date +%s)}"
     local rec_id rec_data rec_file rec_rel
     rec_id="$(date -d "@${now}" '+%Y-%m-%d-%H%M' 2>/dev/null)" \
@@ -237,7 +223,6 @@ cmd_scarta() {
 
     mkdir -p "$SCARTI_DIR" || fail 1 "non riesco a creare ${SCARTI_REL}"
 
-    # --- scrittura ------------------------------------------------------------
     # Il join si fa a mano e non con IFS + ${arr[*]}: un separatore di campo
     # globale riscriverebbe anche un path che contiene una virgola.
     local campo_ancore="" campo_supera="" x
@@ -257,7 +242,6 @@ cmd_scarta() {
 
     echo "-> record scritto: ${rec_rel}"
 
-    # --- commit ---------------------------------------------------------------
     # Committa da se', con pathspec e senza push: il chiamante tipico e' il
     # modello in chat, in una sessione detached dove nessun altro commit
     # nominera' quel file — un record non committato e' uno scarto che puo'
@@ -278,10 +262,6 @@ cmd_scarta() {
     return 0
 }
 
-# =============================================================================
-# cerca
-# =============================================================================
-#
 # Match TESTUALE sul record intero — segnalazione, header e perché. Una regola
 # sola copre path, keyword e id task, che stanno gia' dentro il testo: un campo
 # ancora tipizzato in piu' sarebbe una seconda sorgente per la stessa ricerca, e
@@ -318,7 +298,6 @@ cmd_cerca() {
         return 2
     fi
 
-    # --- mappa della supersessione -------------------------------------------
     # Si costruisce sul registro INTERO, non sui soli match: un record superato
     # da uno che la query non trova resta superato.
     local -A sup_intero=() sup_voci=()
@@ -340,7 +319,6 @@ cmd_cerca() {
         done < <(tr ',' '\n' <<< "$campo")
     done
 
-    # --- selezione ------------------------------------------------------------
     local -a grep_opts
     if [[ "$query" =~ ^T[0-9]+$ ]]; then
         grep_opts=(-q -w -F --)
@@ -393,10 +371,6 @@ cmd_cerca() {
     return 0
 }
 
-# =============================================================================
-# migra
-# =============================================================================
-#
 # Sposta nel registro gli scarti rimasti nella sede di prima, sul SOLO progetto
 # della cartella corrente, come `cerca` e `scarta`. Non percorre il registry dei
 # progetti: quello e' un fatto di questa macchina, e il comando deve girare anche
@@ -453,7 +427,6 @@ cmd_migra() {
         return 2
     fi
 
-    # --- controlli, prima del primo spostamento -------------------------------
     local -a problemi=()
     local vecchio nuovo
     for f in "${da_spostare[@]}"; do
@@ -473,7 +446,6 @@ cmd_migra() {
         fail 1 "migrazione rifiutata, ${#problemi[@]} record non spostabili — nessun record spostato"
     fi
 
-    # --- spostamento, tutto o niente ------------------------------------------
     local -a fatti=() paths=()
     # Rimette in adr/ i record gia' spostati: indice e worktree tornano quelli di
     # prima del giro. scarti/ si toglie solo se e' rimasta vuota — l'ha creata
@@ -522,7 +494,6 @@ cmd_migra() {
         done
     fi
 
-    # --- chi cita un record spostato per path ---------------------------------
     local -a pattern=()
     for nome in "${fatti[@]}"; do pattern+=(-e "adr/${nome%.md}"); done
     local citanti
@@ -534,9 +505,6 @@ cmd_migra() {
     return 0
 }
 
-# =============================================================================
-# dispatch
-# =============================================================================
 [[ $# -gt 0 ]] || fail 1 "sottocomando richiesto: scarta | cerca | migra"
 SUB="$1"; shift
 case "$SUB" in

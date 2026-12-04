@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check-injection-budget.sh — guard T40: misura le hook entry contro la soglia operativa.
-#
 # Claude Code cappa lo stdout di OGNI comando hook a 10.000 CHAR (non byte); oltre
 # soglia l'output viene SOSTITUITO da anteprima ~2KB + path -> il contesto del modello
 # riceve un payload mutilato SENZA errori visibili. Questo guard misura ogni entry di
@@ -29,9 +27,9 @@ THRESHOLD=9800
 # Tetto proprio del restamp, piu' stretto di quello di piattaforma. `UserPromptSubmit`
 # gira a OGNI TURNO, mentre ogni entry `SessionStart` si paga una volta per sessione:
 # e' l'unica entry a costo moltiplicativo, e a 9.800 char sarebbe il canale piu' caro
-# del sistema. Il tetto stava scritto DENTRO il file, per essere letto da chi lo allarga
-# — ma quella riga si pagava a ogni turno anch'essa, ed era cornice per chi esegue il
-# contratto invece di editarlo. Qui e' una guardia che fallisce, non una riga da leggere.
+# del sistema. Il tetto non sta DENTRO il file del restamp: la' una riga si pagherebbe a ogni turno
+# anch'essa, e sarebbe cornice per chi esegue il contratto invece di editarlo. Qui e'
+# una guardia che fallisce, non una riga da leggere.
 RESTAMP_THRESHOLD=4500
 
 PROJECT="$PWD"
@@ -49,7 +47,7 @@ HOOKS="$ROOT/hooks/hooks.json"
 [ -f "$HOOKS" ] || { echo "hooks.json non trovato: $HOOKS" >&2; exit 2; }
 command -v jq >/dev/null || { echo "jq richiesto" >&2; exit 2; }
 
-# T220 — l'id del perimetro orchestrabile con cui si misura la riga dell'organigramma: sei cifre sono
+# L'id del perimetro orchestrabile con cui si misura la riga dell'organigramma: sei cifre sono
 # oltre ogni contatore di task di un progetto.
 ORCHESTRATOR_PROBE="T999999"
 
@@ -64,10 +62,8 @@ printf '%-18s %-52s %8s  %s\n' "EVENT" "ENTRY" "CHAR" "STATUS"
 # accentati e frecce contati due o tre volte.
 count_chars() { LC_ALL=C tr -d '\200-\277' | wc -c; }
 
-check() { # $1=event $2=label $3=chars
+check() {
   local status="OK" limit="$THRESHOLD"
-  # Il restamp risponde al proprio tetto, non a quello di piattaforma: e' l'entry
-  # che si paga per turno invece che per sessione.
   case "$2" in *restamp*) limit="$RESTAMP_THRESHOLD" ;; esac
   [ "$3" -gt "$limit" ] && { status="OVER ($limit)"; fail=1; }
   printf '%-18s %-52s %8s  %s\n' "$1" "$2" "$3" "$status"
@@ -81,7 +77,6 @@ while IFS=$'\t' read -r ev cmd; do
   label="${cmd##*/}"; label="${label%\"}"
 
   if [[ "$cmd" == *inject-task.sh* ]]; then
-    # entry dinamica: sweep su tutti i task file del progetto
     found=0; max=0; maxid="-"
     for tf in "$PROJECT"/runtime/tasks/[TD][0-9]*.md "$PROJECT"/docs/tasks/[TD][0-9]*.md; do
       [ -f "$tf" ] || continue

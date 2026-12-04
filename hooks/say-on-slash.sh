@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # UserPromptSubmit hook: TTS ping on specific built-in slash commands.
-# Fires only for /goal, /review, /security-review — no other prompts.
 
 set -euo pipefail
 

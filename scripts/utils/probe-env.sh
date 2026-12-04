@@ -1,9 +1,5 @@
 #!/bin/bash
 
-# =============================================================================
-# probe-env.sh - Stampa env var rilevanti per diagnostica plugin
-# =============================================================================
-
 echo "=== CLAUDE_PLUGIN_* ==="
 env | grep -E '^CLAUDE_PLUGIN(_|$)' | sort || echo "(nessuna)"
 

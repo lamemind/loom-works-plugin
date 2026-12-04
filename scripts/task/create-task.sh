@@ -1,10 +1,7 @@
 #!/bin/bash
 
-# =============================================================================
-# create-task.sh - Aggiunge task alla tabella tasks.md e committa
 # Usage: create-task.sh <task-id> <task-name> <task-desc> <priority>
 # Env:   PROJECT_ROOT (default: $PWD)
-# =============================================================================
 
 while [[ $# -gt 0 ]]; do
     case "$1" in

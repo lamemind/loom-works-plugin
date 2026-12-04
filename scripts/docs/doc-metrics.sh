@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# doc-metrics.sh — la coda dei file inbox di progetto
 # Usage: doc-metrics.sh --docs-root <name> --inbox
 #                       [--natura nozioni|derivazione|sweep] [--drainable]
 #                       [--format text|tsv]
-# =============================================================================
 #
 # Famiglia MISURA: exit 0 sempre sull'esito della misura, anche a risultato
 # vuoto · exit 2 SOLO quando la misura non e' stata fatta perche' l'invocazione
@@ -20,7 +17,7 @@
 #   PATH · NATURA · INDEXED · DRAINABLE · BRANCH · NOZIONI · APERTE · CHAR ·
 #   CREATED · AGE_DAYS · CAPPELLO
 # Le colonne di stato vengono da `inbox.sh parse`, invocato una volta per file:
-# doc-metrics NON conosce il formato inbox (lib-doc §2.2). Il 2 di parse su un
+# doc-metrics NON conosce il formato inbox (lib-doc.sh). Il 2 di parse su un
 # file malformato NON e' un fallimento: diventa NATURA=malformato (altre colonne
 # vuote, riga su stderr) e l'exit resta 0 — una coda che contiene un malformato
 # e' una misura riuscita. --drainable = token drainable presente E branch:
@@ -32,7 +29,6 @@
 # file per leggerlo.
 #
 # Env: PROJECT_ROOT (default: auto-detect)
-# =============================================================================
 
 set -uo pipefail
 
@@ -84,7 +80,6 @@ cappello_of() {  # <var> <basename> → <var> = ID dal nome, vuoto se il nome no
     printf -v "$1" '%s' "$_co_id"
 }
 
-# --- La coda ------------------------------------------------------------------
 INBOX_DIR="${PROJECT_ROOT}/${DOCS_ROOT}/inbox"
 NOW="$(date +%s)"
 QTMP="$(mktemp)"
@@ -145,8 +140,6 @@ if [[ -d "$INBOX_DIR" ]]; then
     done < <(find "$INBOX_DIR" -maxdepth 1 -type f -name '*.md' -print0 | sort -z)
 fi
 
-# filtro natura/drainable sui malformati: --drainable li esclude sempre
-# (nessun processo li consuma); --natura non li matcha mai
 if [[ "$FORMAT" == "tsv" ]]; then
     if [[ -s "$QTMP" ]]; then
         printf 'PATH\tNATURA\tINDEXED\tDRAINABLE\tBRANCH\tNOZIONI\tAPERTE\tCHAR\tCREATED\tAGE_DAYS\tCAPPELLO\n'

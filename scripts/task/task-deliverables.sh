@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# =============================================================================
-# task-deliverables.sh - I DLV di un task file come oggetti indirizzabili
-#
 # Usage: task-deliverables.sh [--docs-root D] <task-id> [--scope <spec>]
 #        task-deliverables.sh [--docs-root D] <task-id> --check <n>
 #        task-deliverables.sh [--docs-root D] <task-id> --show <n>
@@ -21,7 +18,7 @@
 #
 # NUMERAZIONE — posizionale 1-based sulle sole checkbox a COLONNA ZERO dentro
 # `## Deliverables Checklist`. Le righe indentate sono prosa di una voce, non
-# voci: DLV4 di T125 porta sei sotto-bullet, contarli sposterebbe di sei la
+# voci: contare i sei sotto-bullet di una voce sposterebbe di sei la
 # numerazione di tutto cio' che segue. La posizione non e' scritta da nessuna
 # parte nel file — si conta, e chi conta deve contare uguale.
 #
@@ -52,7 +49,6 @@
 #   SCOPE_COUNT=3
 #
 # Exit: 0 = ok · 1 = perimetro eseguibile o sezione non risolvibili · 2 = task non risolvibile
-# =============================================================================
 
 SCOPE_SPEC=""
 CHECK_N=""
@@ -84,7 +80,6 @@ source "${SCRIPT_DIR}/../utils/lib.sh"
 RESOLVED="$(lw_resolve_task "$TASK_ID_ARG")" || exit 2
 eval "$RESOLVED"
 
-# --- Parsing: una riga per DLV top-level, `lineno|state|text` -----------------
 mapfile -t RAW < <(awk '
     /^## / {
         insec = ($0 ~ /^## Deliverables Checklist/)
@@ -115,7 +110,6 @@ dlv_field() {  # <indice 1-based> <1=lineno|2=state|3=text>
     esac
 }
 
-# --- Modo --show: legge una voce, qualunque stato ----------------------------
 if [[ -n "$SHOW_N" ]]; then
     if [[ ! "$SHOW_N" =~ ^[0-9]+$ ]] || (( SHOW_N < 1 || SHOW_N > TOTAL )); then
         echo "ERROR: --show ${SHOW_N} fuori range: ${TASK_ID} ha ${TOTAL} deliverable (1-${TOTAL})" >&2
@@ -125,7 +119,6 @@ if [[ -n "$SHOW_N" ]]; then
     exit 0
 fi
 
-# --- Modo --check: spunta una voce -------------------------------------------
 if [[ -n "$CHECK_N" ]]; then
     if [[ ! "$CHECK_N" =~ ^[0-9]+$ ]] || (( CHECK_N < 1 || CHECK_N > TOTAL )); then
         echo "ERROR: --check ${CHECK_N} fuori range: ${TASK_ID} ha ${TOTAL} deliverable (1-${TOTAL})" >&2
@@ -144,7 +137,6 @@ if [[ -n "$CHECK_N" ]]; then
     exit 0
 fi
 
-# --- Modo perimetro eseguibile: risoluzione e validazione ----------------------
 declare -A IN_SCOPE=()
 SCOPE_LIST=()
 

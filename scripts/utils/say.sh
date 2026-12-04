@@ -28,14 +28,11 @@ say_it() {
 }
 
 say_it_en() {
-    # Override model via SAY_IT_MODEL_EN env var (e.g. en_US-amy-medium.onnx).
     # Degrades silently if model file is absent — no EN fallback to IT.
     local model="${SAY_IT_MODEL_EN:-$HOME/.local/share/piper-voices/en_US-amy-medium.onnx}"
     _say_core "$model" "$1"
 }
 
-# Dispatches to say_it or say_it_en based on heuristic:
-# if at least 3 words end with a vowel → Italian, otherwise → English.
 say_auto() {
     local text="$1"
     local word vowel_end=0

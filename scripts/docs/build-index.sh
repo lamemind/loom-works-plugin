@@ -1,10 +1,7 @@
 #!/bin/bash
 
-# =============================================================================
-# build-index.sh — rigenera INDEX.md dai TLDR di reference/ + sezioni inbox (v2)
 # Usage: build-index.sh [--dir <path>] [--inbox <path>] [--docs-root <name>]
 #                       [--output <path>] [--title <title>] [--exclude <dir1,dir2>]
-# =============================================================================
 #
 # Stato e requisiti rinviati: factory · T25 §Custodia — un limite di queste tubature si segnala lì, non si apre una task qui.
 #
@@ -16,7 +13,7 @@
 # TLDR arricchisce la riga d'indice, non decide se il file c'e'. Senza H1 ne'
 # TLDR la riga porta il solo nome del file.
 #
-# Sezioni inbox (v2):
+# Sezioni inbox:
 #   - L'indicizzazione la decide il MARKER `indexed`, non la presenza del TLDR:
 #     un `nozioni` con `indexed` senza TLDR entra col SOLO TITOLO, in corsivo —
 #     chi sceglie dove cercare deve poter vedere che quella voce gli offre meno.
@@ -38,14 +35,11 @@
 #   - Le sezioni si emettono SOLO se contengono almeno un file indicizzabile:
 #     una regola di precedenza che sopravvive a un'inbox vuota drifterebbe da sola.
 #
-# La lunghezza del TLDR non si misura: l'indice lo copia com'e'.
-#
 # Exit:
 #   0  indice scritto
 #   1  errore duro: indice NON scritto (dir inesistente, argomento ignoto)
 #
 # Env: PROJECT_ROOT (default: auto-detect)
-# =============================================================================
 
 set -euo pipefail
 
@@ -100,10 +94,9 @@ should_exclude() {
     return 1
 }
 
-# --- Raccolta reference/ --------------------------------------------------------
 # Temp: "<reldir>|<filename>|<h1>|<tldr>"
 TMP="$(mktemp)"
-INBOX_TMP="$(mktemp)"       # "<branch>|<filename>|<voce>" — branch vuoto = prod
+INBOX_TMP="$(mktemp)"       # "<tipo>|<branch>|<filename>|<tid>|<voce>" — branch vuoto = prod
 trap 'rm -f "$TMP" "$INBOX_TMP"' EXIT
 
 # Dentro i due cicli sui file l'unico processo e' `inbox.sh parse`, uno per file
@@ -137,16 +130,12 @@ while IFS= read -r -d '' file; do
     fi
     h1="${h1//|/ }"
 
-    # TLDR vuoto = file senza riga 3: entra col titolo, nessun avviso.
     # Nessun escape di `|` sul TLDR: l'output e' a liste, e `read` assegna
     # all'ultima variabile il resto della riga separatori inclusi → arriva
     # intatto. L'H1 invece sta in mezzo, quindi la sua `|` va neutralizzata.
     echo "${reldir}|${fname}|${h1}|${tldr}" >> "$TMP"
 done < <(find "$SCAN_DIR" -type f -name '*.md' -print0 | sort -z)
 
-# --- Raccolta inbox (via inbox.sh parse) ----------------------------------------
-# Indicizzabile = natura nozioni + token indexed. Voce = TLDR se c'e', altrimenti
-# il titolo in corsivo. Il branch decide la sezione.
 if [[ -d "$INBOX_SCAN_DIR" && "$INBOX_SCAN_DIR" != "$SCAN_DIR" ]]; then
     while IFS= read -r -d '' file; do
         parse_out="$("${SCRIPT_DIR}/inbox.sh" parse --file "$file" --format tsv 2>/dev/null)" && parse_rc=0 || parse_rc=$?
@@ -190,7 +179,6 @@ if [[ -d "$INBOX_SCAN_DIR" && "$INBOX_SCAN_DIR" != "$SCAN_DIR" ]]; then
     done < <(find "$INBOX_SCAN_DIR" -maxdepth 1 -type f -name '*.md' -print0 | sort -z)
 fi
 
-# --- Genera output --------------------------------------------------------------
 {
     echo "# ${TITLE}"
     echo ""

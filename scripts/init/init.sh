@@ -1,9 +1,6 @@
 #!/bin/bash
 
-# =============================================================================
-# init.sh - Bootstrap minimale struttura loom-works su un progetto
 # Usage: init.sh [--force] [--docs-root <name>]
-# =============================================================================
 #
 # Crea (solo se assenti):
 #   {docs_root}/tasks.md              (da templates/tasks-skeleton.md)
@@ -27,7 +24,6 @@
 # Env:
 #   PROJECT_ROOT (default: $PWD) — root del progetto target
 #   CLAUDE_PLUGIN_ROOT           — root del plugin (per trovare i template)
-# =============================================================================
 
 set -euo pipefail
 
@@ -81,9 +77,6 @@ copy_template() {
     log "wrote: $label"
 }
 
-# =============================================================================
-# Regola di permesso sulla cache del plugin
-# =============================================================================
 # Gli agent del sistema doc aprono da sé i propri contratti sotto
 # ${CLAUDE_PLUGIN_ROOT}/docs/. Quel path sta
 # nella cache del plugin, cioè FUORI dalla working directory del progetto: senza una
@@ -147,8 +140,5 @@ ensure_cache_permission
 
 grep -qxF '.claude/loom/headless/' "${PROJECT_ROOT}/.gitignore" 2>/dev/null \
     || echo '.claude/loom/headless/' >> "${PROJECT_ROOT}/.gitignore"
-
-# Identità di progetto + marker root: .claude/loom-works.json, creato dallo
-# step 1b della skill (bootstrap interattivo owner/emoji/surfaces). Non qui.
 
 log "done."

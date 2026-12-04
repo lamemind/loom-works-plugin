@@ -1,16 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-# =============================================================================
-# register.sh - Registra il progetto CWD nel registry dconf (file → dconf)
 # Usage: register.sh [<project-dir>]     (default: $PWD)
-# =============================================================================
 #
 # Legge <project-dir>/.claude/loom-works.json, valida, scrive l'identità nel
-# registry /org/lamemind/loom/projects/<id>/ (emoji, owner, name, dir, surfaces).
+# registry /org/lamemind/loom/projects/<id>/.
 # One-shot additivo a `loom-works init`. Idempotente (riscrive le stesse chiavi).
 # Noop silenzioso se dconf assente.
-# =============================================================================
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null

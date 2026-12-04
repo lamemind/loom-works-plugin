@@ -1,9 +1,6 @@
 #!/bin/bash
 
-# =============================================================================
-# bump-gitlink.sh — allinea il gitlink dei submodule del cappello
 # Usage: bump-gitlink.sh [--dry-run] [<path>...]
-# =============================================================================
 #
 # Un repo cappello pinna ogni membro a un commit fisso (gitlink, mode 160000).
 # Quando un submodule avanza — un commit nel deck, nel plugin, in compass — il
@@ -70,7 +67,6 @@
 # sta sull'AZIONE, e un contatore non e' un'autorizzazione.
 #
 # Exit: 0 = classificato (con o senza bump) · 1 = errore git o commit fallito
-# =============================================================================
 
 set -uo pipefail
 
@@ -120,8 +116,6 @@ row() {  # <path> <stato> <dettaglio>
 short() {  # <sub-abs> <sha>
     git -C "$1" rev-parse --short "$2" 2>/dev/null || printf '%s' "${2:0:7}"
 }
-
-# ---- Classificazione ---------------------------------------------------------
 
 if [[ ${#FILTER[@]} -gt 0 ]]; then
     status_out="$(git -C "$ROOT" submodule status -- "${FILTER[@]}" 2>&1)"
@@ -252,8 +246,6 @@ while IFS= read -r line; do
     fi
 done <<< "$status_out"
 
-# ---- Il commit ---------------------------------------------------------------
-#
 # Uno solo, con pathspec sui SOLI membri idonei: il working tree del cappello e'
 # un cantiere vivo e un `git add -A` ci rastrellerebbe dentro il lavoro di altre
 # sessioni. Il messaggio eredita le due grafie gia' in uso nella storia del

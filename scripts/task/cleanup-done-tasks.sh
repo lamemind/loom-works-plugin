@@ -1,7 +1,5 @@
 #!/bin/bash
 
-# =============================================================================
-# cleanup-done-tasks.sh - Pota task Done oltre soglia giorni
 # Usage: cleanup-done-tasks.sh [--docs-root <path>]
 #                               [--days N] [--apply] [--ignored-files keep|purge|skip]
 #                               [task-id ...]
@@ -23,13 +21,12 @@
 # resterebbe vivo solo come riga e verrebbe riusato dall'allocatore -> collisione.
 #
 # Filtro opzionale: se passati task-id come argomenti, opera solo su quelli.
-# =============================================================================
 
 set -euo pipefail
 
 DAYS=60
 APPLY=0
-IGNORED_MODE=""   # "" | keep | purge | skip — come gestire i file ignored/untracked in una task folder
+IGNORED_MODE=""
 TASK_FILTER=()
 
 while [[ $# -gt 0 ]]; do
@@ -56,9 +53,9 @@ source "${SCRIPT_DIR}/../utils/lib.sh"
 # `set -euo pipefail`, where a bare `grep` no-match (exit 1) would abort.
 # Returns ONLY the first whitespace-delimited token of the value (path / SHA):
 # an inline annotation after it — e.g. `Folder: .26-06-16-cat (condivisa con T19)`
-# — is dropped. The old `tr -d '[:space:]'` collapsed such a note INTO the path
+# — is dropped. A `tr -d '[:space:]'` would collapse such a note INTO the path
 # (`.26-06-16-cat(condivisaconT19)`) → nonexistent dir → folder silently skipped
-# → orphaned folder with no warning. First-token extraction fixes that.
+# → orphaned folder with no warning.
 read_field() {  # read_field <file> <label>
     grep -m1 "^- \*\*$2\*\*:" "$1" 2>/dev/null | sed 's/^[^:]*: *//' | awk '{print $1; exit}' || true
 }
@@ -93,8 +90,6 @@ remove_task_from_tasksmd() {  # <task_id>
     git -C "$PROJECT_ROOT" add "$TASKS_FILE"
 }
 
-# ---- Collect Done task IDs from tasks.md ------------------------------------
-
 mapfile -t DONE_IDS < <(
     awk '/^## Tasks Overview/{in_s=1; next} /^## /{if(in_s) in_s=0} in_s && /✔️/' "$TASKS_FILE" \
     | grep -oP '^\|\s*\K[A-Z0-9]+(?=\s*\|)'
@@ -105,7 +100,6 @@ if [[ ${#DONE_IDS[@]} -eq 0 ]]; then
     exit 0
 fi
 
-# Apply filter if specified
 if [[ ${#TASK_FILTER[@]} -gt 0 ]]; then
     FILTERED=()
     for id in "${DONE_IDS[@]}"; do
@@ -118,8 +112,6 @@ if [[ ${#TASK_FILTER[@]} -gt 0 ]]; then
     done
     DONE_IDS=("${FILTERED[@]}")
 fi
-
-# ---- Determine age for each Done task ----------------------------------------
 
 NOW_EPOCH=$(date +%s)
 
@@ -144,7 +136,6 @@ for task_id in "${DONE_IDS[@]}"; do
         done_date=$(echo "$progress_line" | grep -oP 'Done at \K\d{4}-\d{2}-\d{2}' || true)
     fi
 
-    # Fallback: last commit touching the task file
     if [[ -z "$done_date" ]]; then
         rel_path="${DOCS_ROOT}/tasks/$(basename "$task_file")"
         done_date=$(git -C "$PROJECT_ROOT" log -1 --format=%cI -- "$rel_path" 2>/dev/null || true)
@@ -167,7 +158,6 @@ for task_id in "${DONE_IDS[@]}"; do
         continue
     fi
 
-    # Read folder field — root-relative, like ./.26-06-03-slug
     folder_field=$(read_field "$task_file" "Folder")
     rel_folder=""
     if [[ -n "$folder_field" ]]; then
@@ -185,7 +175,6 @@ for task_id in "${DONE_IDS[@]}"; do
     CANDIDATES+=("${task_id}|${age_days}|${task_file}|${rel_folder}")
 done
 
-# ---- Folder lasciate sul disco da un purge precedente ------------------------
 # Una folder rimasta perche' una task che restava la usava parte col purge
 # dell'ultima task che la usa. Quella task la nomina nel testo (lw_folder_cited),
 # e la folder parte con lei solo se un commit di purge l'ha registrata in
@@ -215,7 +204,6 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     fi
 fi
 
-# ---- Materiale 💎: la task che lo porta non parte ----------------------------
 # Una voce di `## Materiale` con 💎 marca un oggetto da portare fuori dalla
 # folder prima della chiusura, e checkpoint-task non chiude la task finche'
 # l'oggetto resta li'. Qui il controllo e' la rete per le task chiuse prima di
@@ -240,7 +228,6 @@ if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     done
 fi
 
-# ---- Folder usate da una task che resta --------------------------------------
 # Una folder e' usata da ogni task che la dichiara nel campo Folder o che ne cita
 # il nome nel testo. Una folder usata da una task che resta (fuori da questa
 # invocazione, o rifiutata per 💎) resta sul disco e in git: parte la task, non il
@@ -302,7 +289,6 @@ assign_folders() {
 }
 assign_folders
 
-# ---- --ignored-files skip: la task con file non tracciati resta intera -------
 # Una task che porterebbe via una folder con file che `git rm` non rimuove
 # resta intera, come una rifiutata per 💎, e le altre partono. La decisione sui
 # file, keep o purge, resta a chi lancia la potatura a mano. Una task che resta
@@ -329,14 +315,11 @@ if [[ "$IGNORED_MODE" == "skip" ]]; then
     done
 fi
 
-# ` [⚠ N ignored/untracked]` quando la folder lascerebbe file che git rm non toglie.
 survivors_note() {  # <rel_folder>
     local surv
     surv="$(lw_folder_survivors "$1")"
     [[ -z "$surv" ]] || printf ' [⚠ %s ignored/untracked]' "$(printf '%s\n' "$surv" | grep -c .)"
 }
-
-# ---- Report ------------------------------------------------------------------
 
 if [[ ${#SKIPPED[@]} -gt 0 ]]; then
     echo "⚠️  Skip (dati mancanti):"
@@ -393,9 +376,6 @@ if [[ $APPLY -eq 0 ]]; then
     exit 0
 fi
 
-# ---- Apply: delete + commit per task -----------------------------------------
-
-# ---- Gate: task folder con file ignored/untracked ----------------------------
 # `git rm -rf` non rimuove i file ignorati/untracked di una folder: sopravvivono
 # su disco (il .gitignore che li nascondeva sparisce → "riemergono"). Se il
 # chiamante non ha indicato come gestirli, fallisci PRIMA di qualsiasi modifica.
@@ -424,8 +404,6 @@ if [[ -z "$IGNORED_MODE" ]]; then
         exit 2
     fi
 fi
-
-# ---- Reconcile orphan rows (file already absent: drop the dangling row) ------
 
 for id in "${ORPHANS[@]}"; do
     echo ""
@@ -479,7 +457,6 @@ for c in "${CANDIDATES[@]}"; do
         done
     fi
 
-    # Remove task file
     rel_tf="${DOCS_ROOT}/tasks/$(basename "$tf")"
     git -C "$PROJECT_ROOT" rm -f "$rel_tf"
     echo "-> rimosso: ${rel_tf}"
@@ -510,11 +487,9 @@ for c in "${CANDIDATES[@]}"; do
         if [[ -n "$tracked" ]]; then purged+=("$f"); fi
     done
 
-    # Remove the Overview row from tasks.md
     remove_task_from_tasksmd "$id"
     echo "-> rimossa riga tasks.md: ${id}"
 
-    # Commit
     COMMIT_BODY="Purged (restore: git checkout <this-commit>~1 -- <path>):
   - ${rel_tf}"
     for f in ${purged[@]+"${purged[@]}"}; do COMMIT_BODY+=$'\n'"  - ${f}/"; done

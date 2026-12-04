@@ -1,7 +1,5 @@
 #!/bin/bash
 
-# =============================================================================
-# checkpoint-task-commit.sh - Commit e push per checkpoint-task
 # Usage: checkpoint-task-commit.sh [--task <id>] [--doc-message "<msg>"] "commit message" -- <path>...
 # Env:   PROJECT_ROOT (default: $PWD)
 #
@@ -23,7 +21,6 @@
 # Chiusura (Progress ✔️ nel task file, non in HEAD) con un oggetto 💎 di
 # `## Materiale` ancora nella task folder: exit 3, nessun commit, campo Progress
 # riportato a quello di HEAD.
-# =============================================================================
 
 TASK_ID_ARG=""
 DOC_MESSAGE=""
@@ -111,7 +108,7 @@ CURRENT_SHA=$(lw_current_sha)
 
 # Normalizza drift Progress: il modello a volte chiude la task con "✔️ 100%"
 # invece di "✔️ Done" (idioma percentuale del campo Progress). Replace secco
-# prima del commit: file committato corretto + gate TASK_DONE (più sotto) matcha.
+# prima del commit: il file viene committato corretto.
 if [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]]; then
     sed -i '0,/^- \*\*Progress\*\*:/s|^\(- \*\*Progress\*\*:\) ✔️ 100%|\1 ✔️ Done|' "$TASK_FILE"
     DONE_DATE=$(date +%Y-%m-%d)
@@ -127,7 +124,6 @@ fi
 
 cd "$PROJECT_ROOT" || exit 1
 
-# --- Perimetro: lista di path root-relative, deduplicata -----------------------
 declare -A SEEN=()
 SCOPE=()
 add_scope() {  # <path>
@@ -150,9 +146,6 @@ if [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]]; then
 fi
 echo "-> perimetro dichiarato: ${#SCOPE[@]} path (l'indice altrui resta in stage)"
 
-# --- Partizione: doc-nozione vs codice+tracking --------------------------------
-# Doc-nozione = sotto <docs-root>/ ma NON tasks.md e NON tasks/ (quelli sono
-# tracking, restano col codice nel commit 1).
 DOCS_ROOT="$(lw_docs_root)"
 DOC_FILES=()
 CODE_FILES=()
@@ -166,7 +159,6 @@ for f in "${SCOPE[@]}"; do
     fi
 done
 
-# --- Commit 1: codice + tracking (task file, tasks.md) -----------------------
 COMMIT1_DONE=0
 if [[ ${#CODE_FILES[@]} -gt 0 ]]; then
     lw_git_add_n_commit "$COMMIT_MESSAGE" "${CODE_FILES[@]}"
@@ -179,7 +171,6 @@ else
     echo "-> nessun file codice/tracking nel perimetro"
 fi
 
-# --- Commit 2: doc-nozione (reference/*.md, overview.md, ...) -----------------
 COMMIT2_DONE=0
 if [[ ${#DOC_FILES[@]} -gt 0 ]]; then
     DOC_MESSAGE="${DOC_MESSAGE:-docs(${TASK_ID:-task}): capture nozioni documentali}"

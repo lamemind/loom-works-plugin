@@ -1,9 +1,6 @@
 #!/bin/bash
 
-# =============================================================================
-# lib-config.sh - Primitive config progetto (file + registry dconf)
 # Sourced da register.sh / refresh.sh / project-config.sh
-# =============================================================================
 #
 # Modello: runtime/project/project-config-architecture.md
 #   - File config .claude/loom-works.json  = source of truth CONFIG (portabile)
@@ -13,33 +10,20 @@
 #   - nessun profilo Ptyxis: chi apre una tab del progetto la lancia sul profilo
 #     di default, e la chiave del canale stato è l'`id` del progetto
 #
-# Modello surface (ridisegno T32-reopen):
+# Modello surface:
 #   - TRACKED (rigide): claude, deck → mappa `surfaces` bool. Match finestra + stato.
 #   - LAUNCH (custom): lista `launch` di voci {emoji, label?, command?, windows?}.
 #     Comando shell arbitrario con cwd=project root; fire-once, niente match/stato.
 #     `command` è il comando di Linux, `windows` quello di Windows (letto dal solo
-#     deck): una voce ne porta almeno uno. Rimpiazza il vecchio enum bool
-#     codium/idea (non più hardcoded).
-#
-# Fornisce:
-#   File:      cfg_file_path, cfg_validate, cfg_field, cfg_enabled_surfaces,
-#              cfg_launch_count, cfg_label
-#   Blocchi:   cfg_validate_blocks (taskFields, hooks), cfg_reserved_task_keys
-#   GVariant:  gv_str (quote), gv_unwrap (unwrap)
-#   Registry:  reg_available, reg_project_path, reg_set, reg_get, reg_list_projects,
-#              reg_write_surfaces, reg_write_launch, reg_pull
-# =============================================================================
+#     deck): una voce ne porta almeno uno.
 
 _LIBCFG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# lib.sh: die(), git wrappers, project-root detection
 # shellcheck source=/dev/null
 source "${_LIBCFG_DIR}/../utils/lib.sh"
 
 REG_ROOT="/org/lamemind/loom"
 REG_PROJECTS="${REG_ROOT}/projects"
 
-# ---- GVariant string helpers -------------------------------------------------
-#
 # Un valore stringa dconf è un GVariant single/double-quoted. Emoji/owner/name
 # non contengono apici in condizioni normali → single-quote. Se il valore
 # contiene un apice singolo (es. un command di `launch[]` con un argomento
@@ -72,8 +56,6 @@ gv_unwrap() {  # <dconf-read-output> → raw string (inverso esatto di gv_str)
     printf '%s' "$v"
 }
 
-# ---- File config .claude/loom-works.json ------------------------------------
-
 cfg_file_path() {  # <project-dir> → path del file config
     echo "${1%/}/.claude/loom-works.json"
 }
@@ -82,9 +64,6 @@ cfg_validate() {  # <json-file> → 0 valido, 1 invalido (messaggio su stderr)
     local f="$1"
     [[ -f "$f" ]] || { echo "config non trovato: $f" >&2; return 1; }
     command -v jq >/dev/null 2>&1 || { echo "jq assente (validazione impossibile)" >&2; return 1; }
-    # surfaces = mappa TRACKED (claude/deck) → bool. launch (opzionale) = array di
-    # voci custom {emoji(req), label(opt), command(opt), windows(opt)}. label
-    # opzionale: fallback=command. command, se c'è, è una stringa non vuota.
     jq -e '
         (.id|type)=="string" and ((.id|length)>0) and
         (.emoji|type)=="string" and
@@ -132,12 +111,9 @@ cfg_validate() {  # <json-file> → 0 valido, 1 invalido (messaggio su stderr)
     if ! jq -e '(.purgeDays == null) or ((.purgeDays|type)=="number" and (.purgeDays == (.purgeDays|floor)) and (.purgeDays >= 1))' "$f" >/dev/null 2>&1; then
         echo "config invalido: purgeDays=$(jq -c '.purgeDays' "$f") non è un intero >= 1: $f" >&2; return 1
     fi
-    # taskFields e hooks (opzionali): stessi controlli del lettore delle skill.
     cfg_validate_blocks "$f" || return 1
 }
 
-# ---- Blocchi taskFields e hooks ----------------------------------------------
-#
 # Due chiamanti, una sola funzione: `cfg_validate` (init e refresh) e il lettore
 # delle skill `scripts/config/project-config.sh` (ogni create-task, run-task,
 # checkpoint-task). La guardia sta anche nel lettore perché `cfg_validate` da
@@ -169,8 +145,8 @@ cfg_reserved_task_keys() {  # → chiavi fisse dell'header del template, separat
         echo "template del task file non trovato: ${_CFG_TASK_TEMPLATE} (chiavi riservate non derivabili)" >&2
         return 1
     }
-    # Ciclo bash e non sed: su Windows ogni sottoprocesso costa ~150 ms, e questa
-    # funzione gira a ogni invocazione del lettore. L'header finisce al primo `## `.
+    # Ciclo bash e non sed: su Windows ogni sottoprocesso costa caro, e questa
+    # funzione gira a ogni invocazione del lettore.
     while IFS= read -r line || [[ -n "$line" ]]; do
         line="${line%$'\r'}"
         [[ "$line" == '## '* ]] && break
@@ -261,8 +237,6 @@ cfg_label() {  # <emoji> <name> → label derivata
     printf '%s %s' "$1" "$2"
 }
 
-# ---- Registry dconf /org/lamemind/loom/ -------------------------------------
-
 reg_available() { command -v dconf >/dev/null 2>&1; }
 
 reg_project_path() { echo "${REG_PROJECTS}/$1"; }
@@ -297,7 +271,6 @@ reg_write_surfaces() {  # <id> <kind...> → scrive array GVariant 'as' delle su
 
 # Scrive le surface LAUNCH nel registry come sottoalbero indicizzato launch/<j>/{emoji,label,command}.
 # Reset del sottoalbero prima di riscrivere → nessuna entry stale se il numero di voci cala.
-# label: fallback a command se assente nel file (default: la voce si chiama come il comando).
 # Una voce senza `command` (solo `windows`) non entra: compass lancia `command` su
 # Linux e non conosce `windows`. Gli indici <j> restano contigui, perché contano le
 # sole voci scritte: compass ordina per indice e non deve vedere buchi.

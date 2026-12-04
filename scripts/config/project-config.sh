@@ -1,21 +1,19 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# project-config.sh — i blocchi di progetto che le skill leggono da
-#                     .claude/loom-works.json: taskFields e hooks
+# I blocchi di progetto che le skill leggono da .claude/loom-works.json:
+# taskFields e hooks
 # Usage: project-config.sh fields
 #        project-config.sh hooks <deliverableDone|taskDone>
 #                                [--task <id> --sha <sha> [--dlv <n>]]
 #        project-config.sh match <key> <valore>
 #        project-config.sh inherit <parentTaskId>
-# =============================================================================
 #
 # Gemello di scripts/utils/docs-root.sh: serve al markdown delle skill, che può
 # invocare un comando ma non sourcare una libreria bash. Legge il file del
 # progetto in cui gira (PROJECT_ROOT, poi la risalita di lw_find_project_root),
 # quindi non dipende da nessuna preferenza globale.
 #
-# ── Output ──────────────────────────────────────────────────────────────────
+# Output:
 #   fields   una riga per campo, nell'ordine di dichiarazione:
 #              FIELD|<key>|<inherit|->|<ask>
 #            seguita, se il campo ha un pattern, da:
@@ -60,7 +58,6 @@
 # Blocco assente (o file assente) → nessuna riga, exit 0: un progetto che non
 # dichiara niente ha l'header e il ciclo di vita di sempre.
 #
-# ── Validazione ─────────────────────────────────────────────────────────────
 # Prima di stampare qualunque cosa il lettore valida ENTRAMBI i blocchi con
 # cfg_validate_blocks (lib-config.sh), la stessa funzione di cfg_validate.
 # Non basta che lo faccia cfg_validate: gira solo a init (register.sh) e al
@@ -69,7 +66,6 @@
 # nomina il valore: create-task scrive l'header senza campi, run-task e
 # checkpoint-task non invocano hook e lo dicono.
 #
-# ── jq ──────────────────────────────────────────────────────────────────────
 # I due blocchi sono annidati (taskFields è una lista di oggetti), e la regex
 # con cui lw_docs_root ripiega senza jq legge solo un campo piatto. Senza jq:
 #   - il file non nomina "taskFields" né "hooks" → nessuna riga, exit 0
@@ -83,7 +79,6 @@
 # Exit: 0 ok · 1 config illeggibile, invalida, o jq assente con blocchi
 #       dichiarati; argomenti di un hook non componibili (task, sha o DLV) ·
 #       2 uso sbagliato, o `match` su una key non dichiarata
-# =============================================================================
 
 set -uo pipefail
 
@@ -114,8 +109,6 @@ case "$CMD" in
             esac
             shift 2
         done
-        # Gli argomenti dell'hook vanno chiesti interi o per niente: --sha o --dlv
-        # senza --task non hanno una task a cui riferirsi.
         if [[ -n "$HOOK_TASK" ]]; then
             [[ -n "$HOOK_SHA" ]] || { echo "ERROR: --task senza --sha: l'hook riceve il commit che porta l'evento" >&2; exit 2; }
             if [[ "$EVENT" == deliverableDone ]]; then
@@ -136,7 +129,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./lib-config.sh
 source "${SCRIPT_DIR}/lib-config.sh"
 
-undeclared() {  # <key>
+undeclared() {
     echo "ERROR: campo non dichiarato in taskFields: $1" >&2
     exit 2
 }
@@ -243,7 +236,6 @@ case "$CMD" in
             exit 0
         fi
         eval "$RESOLVED"
-        # Header del parent: le righe `- **<k>**: <v>` prima del primo `## `.
         declare -A PARENT=()
         RE_FIELD='^-[[:space:]]*\*\*([^*]+)\*\*:[[:space:]]*(.*)$'
         while IFS= read -r LINE || [[ -n "$LINE" ]]; do

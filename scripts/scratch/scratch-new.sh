@@ -1,16 +1,12 @@
 #!/bin/bash
 
-# =============================================================================
-# scratch-new.sh - Crea uno scratch in project root
 # Usage: scratch-new.sh <slug>
 # Env:   PROJECT_ROOT (default: $PWD)
-# =============================================================================
 #
 # Crea: {PROJECT_ROOT}/.YY-MM-DD-{slug}/
 #
 # Fail se folder esiste (collisione stesso giorno + stesso slug).
-# Slug atteso kebab-case [a-z0-9-]+, validato dalla skill.
-# =============================================================================
+# Slug atteso kebab-case [a-z0-9-]+.
 
 set -euo pipefail
 

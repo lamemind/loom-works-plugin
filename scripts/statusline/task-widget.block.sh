@@ -6,7 +6,6 @@ LW_task=""
 LW_file=""
 LW_name=""
 if [ -n "${LOOM_TASK:-}" ]; then
-    # risolvi l'ID (Txx) al filename completo (Txx-slug); fallback all'ID grezzo
     for LW_td in "$LW_proj/runtime/tasks" "$LW_proj/docs/tasks"; do
         LW_file=$(ls "$LW_td/${LOOM_TASK}"-*.md 2>/dev/null | head -1)
         [ -n "$LW_file" ] && break

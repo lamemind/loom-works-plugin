@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# triage-altrove.sh — un'uscita di triage eseguita in un altro progetto:
-#                     da quale cartella parte la sessione figlia, il suo lancio, e il gate sul suo ritorno
 # Usage:
 #   triage-altrove.sh risolvi  <nome>
 #   triage-altrove.sh prima    --dest <dir> --atteso commit|task
 #   triage-altrove.sh lancia   --dest <dir> --prompt <file> --out <file>
 #   triage-altrove.sh verifica --dest <dir> --prima <sha> --atteso commit|task
 #                              [--hash <sha>]...
-# =============================================================================
 #
 # Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage si segnala lì, non si apre una task qui.
 #
@@ -69,7 +65,6 @@
 # Env letto:
 #   LOOM_TRIAGE_REGISTRY — file `id<TAB>dir`, una riga per progetto, al posto di
 #                          dconf (solo banco di test)
-# =============================================================================
 
 set -uo pipefail
 
@@ -132,7 +127,6 @@ dest_docs_root() {  # <dir>
     ( unset LOOM_DOCS_ROOT; PROJECT_ROOT="$1" lw_docs_root )
 }
 
-# --dest: una cartella che e' la radice di un repo git con almeno un commit.
 check_dest() {  # <dir>
     local dest="$1" top
     [[ -n "$dest" ]] || fail 1 "--dest obbligatorio: la cartella del progetto destinazione"
@@ -153,12 +147,10 @@ check_atteso() {  # <atteso>
     esac
 }
 
-# =============================================================================
 cmd_risolvi() {
     [[ $# -eq 1 && -n "$1" ]] || fail 1 "uso: risolvi <nome> — l'id del progetto o il nome della sua cartella"
     local nome="$1" righe trovati
     righe="$(registry)" || exit $?
-    # Prima l'id; solo se nessun id combacia, il nome della cartella.
     trovati="$(awk -F'\t' -v n="$nome" '$1 == n { print $2 }' <<< "$righe")"
     if [[ -z "$trovati" ]]; then
         trovati="$(awk -F'\t' -v n="$nome" '{ k = $2; sub(/\/+$/, "", k); sub(/.*\//, "", k) } k == n { print $2 }' <<< "$righe")"
@@ -179,7 +171,6 @@ cmd_risolvi() {
     echo "$trovati"
 }
 
-# =============================================================================
 cmd_prima() {
     local dest="" atteso=""
     while [[ $# -gt 0 ]]; do
@@ -199,7 +190,6 @@ cmd_prima() {
     git -C "$dest" rev-parse HEAD
 }
 
-# =============================================================================
 cmd_lancia() {
     local dest="" prompt="" out=""
     while [[ $# -gt 0 ]]; do
@@ -232,7 +222,6 @@ cmd_lancia() {
     exec claude -p --permission-mode auto --output-format text < "$prompt" > "$out" 2>&1
 }
 
-# =============================================================================
 cmd_verifica() {
     local dest="" prima="" atteso=""
     local -a dichiarati=()
@@ -301,7 +290,6 @@ cmd_verifica() {
     echo "VERDE"
 }
 
-# =============================================================================
 [[ $# -gt 0 ]] || fail 1 "sottocomando richiesto: risolvi | prima | lancia | verifica"
 SUB="$1"; shift
 case "$SUB" in

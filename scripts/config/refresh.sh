@@ -1,19 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-# =============================================================================
-# refresh.sh - Ri-pulla la config di TUTTI i progetti registrati (file → dconf)
 # Usage: refresh.sh
-# =============================================================================
 #
 # Per ogni progetto in /org/lamemind/loom/projects/: rilegge la sua `dir` dal
 # registry, poi rilegge dir/.claude/loom-works.json e aggiorna la config nel
 # registry. Ripetibile, additiva. Progetti con file assente/invalido → skip.
 # Noop silenzioso se dconf assente.
-#
-# NB: è il refresh PLUGIN-SIDE. Il refresh che compass fa al proprio avvio è
-# codice embedded di compass (legge lo stesso registry dconf), non questo script.
-# =============================================================================
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null

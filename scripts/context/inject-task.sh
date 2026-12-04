@@ -9,7 +9,7 @@
 # stdout -> additionalContext: SessionStart inietta lo stdout dell'hook nel prompt 1x
 # alla nascita della sessione. E' l'UNICO iniettore della task.
 #
-# Budget (T40): Claude Code ha un cap di 10.000 CHAR (non byte) per comando hook;
+# Budget: Claude Code ha un cap di 10.000 CHAR (non byte) per comando hook;
 # oltre soglia l'output viene SOSTITUITO da anteprima ~2KB + path -> mutilazione
 # silenziosa. Fill greedy per priorita', stop al primo che non entra:
 #   - cappello + filepath + Description: sempre presenti. Una Description che da
@@ -23,7 +23,7 @@
 #
 # Robustezza: nessun set -e (un task mancante NON deve rompere la sessione); sempre exit 0.
 
-BUDGET=9800    # soglia operativa (T40/D4), sotto il cap reale 10k
+BUDGET=9800    # soglia operativa, sotto il cap reale 10k
 RESERVE=400    # quota del budget riservata al marcatore di omissione
 
 proj="${CLAUDE_PROJECT_DIR:-$PWD}"
@@ -56,7 +56,6 @@ if [ -n "$f" ] && [ -f "$f" ]; then
     if (n ~ /^progress log/)        return "Progress Log"
     return ""
   }
-  # Il marcatore finale: cosa manca, e dove leggerlo per intero.
   function marker(om, trunc) {
     if (trunc)
       return sprintf("\n_[budget di iniezione: %d caratteri] Description troncata%s. Il contenuto integrale si trova nel file indicato sopra e va letto con Read quando serve._\n", budget, (om != "" ? "; sezioni omesse: " om : ""))
@@ -83,7 +82,6 @@ if [ -n "$f" ] && [ -f "$f" ]; then
     out = out "_File completo: " path "_\n\n"
     out = out header
 
-    # Description: imprescindibile, entra sempre per prima
     desc = 0
     for (i = 1; i <= nsec; i++)
       if (canon(name[i]) == "Description") {
@@ -109,7 +107,6 @@ if [ -n "$f" ] && [ -f "$f" ]; then
       exit
     }
 
-    # greedy per priorita, stop al primo che non entra
     stopped = 0
     for (p = 1; p <= nprio && !stopped; p++) {
       for (i = 1; i <= nsec; i++) {
@@ -124,7 +121,6 @@ if [ -n "$f" ] && [ -f "$f" ]; then
       }
     }
 
-    # omissioni = canoniche non entrate + non canoniche (mai iniettate)
     om = ""
     for (i = 1; i <= nsec; i++)
       if (!used[i]) om = om (om == "" ? "" : ", ") name[i]

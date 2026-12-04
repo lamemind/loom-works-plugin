@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# announce-state.sh — annuncia lo stato del turno: alla conversazione, e a compass.
-#
 # Wrapper degli hook di stato (UserPromptSubmit → running, Notification → ask,
 # Stop → done, SessionEnd → end). Due consumatori indipendenti, in quest'ordine:
 #
@@ -12,8 +10,7 @@
 #   2. il BRIDGE `compass` — badge, pallino e suono di progetto. Il lavoro vero
 #      non vive nel plugin: parla D-Bus, GNOME e Ptyxis, cioè coupling di OS e
 #      terminale, che si isola nei consumer invece di entrare nel contratto di
-#      famiglia. Qui sta solo il wiring, che prima era ricopiato a mano in
-#      ~/.claude/settings.json su ogni macchina.
+#      famiglia. Qui sta solo il wiring.
 #
 # ORDINE VINCOLANTE: la conversazione prima del bridge. `compass ask` poll-a fino
 # a 1,5 s il registro dei processi vivi per confermare l'attesa, e il banner
@@ -61,8 +58,6 @@ _headless() {
 # sull'incertezza toglierebbe `ask` del tutto a chi ha quella versione.
 IDLE_TYPES=' idle_prompt auth_success agent_completed '
 
-# ── Marca di priorità: il sidecar per-conversazione ──────────────────────────
-#
 # `<project-root>/.claude/loom/session-tasks.jsonl`, lo stesso file JSONL
 # append-only con cui il deck lega una conversazione a una task. Qui si legge un
 # solo campo, `priority` (booleano), con la stessa semantica di lettura del deck:
@@ -87,8 +82,6 @@ _sidecar_priority() {
         | tail -1 \
         | grep -qE "\"priority\"[[:space:]]*:[[:space:]]*true"
 }
-
-# ── Titolo del banner ────────────────────────────────────────────────────────
 
 # Titolo della tab di questa conversazione, dal registro dei processi vivi.
 #
@@ -133,12 +126,9 @@ _project_label() {
     printf '%s' "${emoji:+${emoji} }${name}"
 }
 
-# ── Payload dell'hook (stdin) ────────────────────────────────────────────────
-
 # Lo stdin dell'hook, letto UNA volta sola e con un tetto di attesa.
 #
-# Prima di T158 questo script non leggeva affatto lo stdin, quindi non poteva
-# bloccarsi: la `read` lo reintroduce come rischio, e il tetto lo chiude. `-t 1`
+# La `read` puo' bloccare lo script, e il tetto lo impedisce. `-t 1`
 # fa cadere l'attesa dopo un secondo conservando l'input parziale già letto, e
 # resta largamente dentro il timeout di 5 s con cui gli hook invocano lo script.
 # `-d ''` legge fino a EOF invece che fino al primo newline: il payload è un JSON
@@ -165,8 +155,6 @@ _notification_type() {
         | head -1 | sed 's/.*"\([^"]*\)"$/\1/'
 }
 
-# ── Suono ────────────────────────────────────────────────────────────────────
-
 # Stessa cascata di compass (canberra, poi `paplay` sui file del tema
 # freedesktop): sulla conversazione marcata questo ding PRENDE IL POSTO di quello
 # di compass, quindi deve suonare identico.
@@ -184,8 +172,6 @@ _play() {
         ( paplay "$oga" >/dev/null 2>&1 & ) </dev/null
     fi
 }
-
-# ── Notifica per-conversazione ───────────────────────────────────────────────
 
 # Banner e ding della conversazione marcata, sui soli stati notevoli.
 #
@@ -238,8 +224,6 @@ _notify_priority() {
     fi
     _play "$sound"
 }
-
-# ── Esecuzione ───────────────────────────────────────────────────────────────
 
 _notify_priority "$state"
 

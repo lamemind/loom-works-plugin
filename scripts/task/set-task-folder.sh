@@ -1,10 +1,7 @@
 #!/bin/bash
 
-# =============================================================================
-# set-task-folder.sh - Assegna il folder canonico a una task esistente
 # Usage: set-task-folder.sh [<task-id>] [--slug <slug>] [--docs-root <path>]
 # Env:   PROJECT_ROOT (default: $PWD), LOOM_TASK
-# =============================================================================
 #
 # Naming canonico: .YY-MM-DD-{slug}
 #
@@ -20,7 +17,6 @@
 # Stampa il folder name (relativo a PROJECT_ROOT).
 #
 # task-id omesso -> $LOOM_TASK (lw_resolve_task); senza nessuno dei due, exit 1.
-# =============================================================================
 
 set -euo pipefail
 
@@ -57,7 +53,6 @@ PROJECT_ROOT="$(lw_find_project_root)"
 RESOLVED="$(lw_resolve_task "$TASK_ID")" || exit 1
 eval "$RESOLVED"
 
-# Ricava slug dal task file se non override
 if [[ -n "$SLUG_OVERRIDE" ]]; then
     SLUG="$SLUG_OVERRIDE"
 else
@@ -72,12 +67,9 @@ FOLDER_PATH="${PROJECT_ROOT}/${FOLDER_NAME}"
 # parent explicit (project root) so readers never re-derive it as docs/tasks/.
 FOLDER_FIELD="./${FOLDER_NAME}"
 
-# Lazy: the directory is NOT created here. Only an already-existing folder (a
-# rerun, or one filled by hand) is reused and staged below.
 FOLDER_EXISTS=no
 [[ -d "$FOLDER_PATH" ]] && FOLDER_EXISTS=yes
 
-# Update **Folder** field in task file (unconditional replace).
 if ! grep -q '^- \*\*Folder\*\*:' "$TASK_FILE"; then
     echo "ERROR: campo '- **Folder**:' mancante in ${TASK_FILE}" >&2
     exit 1
@@ -85,7 +77,6 @@ fi
 sed -i "s|^- \*\*Folder\*\*:.*\$|- **Folder**: ${FOLDER_FIELD}|" "$TASK_FILE"
 echo "-> updated **Folder** field in $(basename "$TASK_FILE")"
 
-# Stage the task file, plus the folder when it is already on disk with content.
 [[ "$FOLDER_EXISTS" == yes ]] && lw_git_add "$FOLDER_PATH"
 lw_git_add "$TASK_FILE"
 

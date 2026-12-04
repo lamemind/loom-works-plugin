@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# lib-doc.sh — grammatica e soglia del sistema doc v2
 # Usage: source "${SCRIPT_DIR}/lib-doc.sh"   (mai invocata direttamente)
-# =============================================================================
 #
 # Proprietario UNICO di:
 #   - la soglia di avviso sulle nozioni di un inbox (readonly, niente override
@@ -21,10 +18,7 @@
 # Soglia: niente override da CLI. Resta un solo canale, per il banco di test:
 # LOOM_DOC_THRESHOLDS_OVERRIDE ("inbox=N"). Una chiave diversa da `inbox` non
 # cambia niente e lo dice su stderr.
-# =============================================================================
 
-# ---- Soglia ------------------------------------------------------------------
-#
 # Governa un avviso di checkpoint su un file inbox: sopra soglia il checkpoint
 # stampa conteggio e soglia nella stessa riga, e prosegue.
 
@@ -44,10 +38,8 @@ fi
 
 readonly LW_DOC_INBOX_NOZIONI
 
-# ---- TLDR --------------------------------------------------------------------
-#
 # L'unica implementazione dell'estrazione TLDR. La riga e' un parametro perche'
-# le due sedi divergono in v2 — 3 per reference/, 4 per l'inbox — ed e' la
+# le due sedi divergono — 3 per reference/, 4 per l'inbox — ed e' la
 # ragione per cui la funzione deve essere una sola: due copie con due costanti
 # diverse driftano al primo ritocco. Chiamanti: inbox.sh sulla riga 4, i lettori
 # di reference/ sulla riga 3.
@@ -148,8 +140,6 @@ doc_file_chars_var() {  # <var> <file> → <var> = caratteri (code point UTF-8) 
     _dfc_t="${_dfc_t//$_LW_DOC_UTF8_CONT/}"
     printf -v "$1" '%s' "${#_dfc_t}"
 }
-
-# ---- Formato inbox (usate solo da inbox.sh) ----------------------------------
 
 readonly LW_DOC_RE_MARKER='^> \*\*INBOX\*\*: (.+)$'
 readonly LW_DOC_RE_NOZIONE='^- \*\*(n[0-9]+)\*\* — (.*)$'

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# loom-works — inietta la riga dell'ORGANIGRAMMA nel contesto di una conversazione
+# Inietta la riga dell'ORGANIGRAMMA nel contesto di una conversazione
 # aperta da un orchestrator (hook SessionStart).
 #
 # stdout -> additionalContext, come ogni entry SessionStart.
@@ -18,7 +18,7 @@
 # nessun figlio la eredita dal processo padre. Senza la variabile lo script non
 # stampa niente: una conversazione aperta a mano non riceve nessuna riga.
 #
-# IL VALORE E' L'ID DEL PERIMETRO ORCHESTRABILE E BASTA (`T197`), non la sessione
+# IL VALORE E' L'ID DEL PERIMETRO ORCHESTRABILE E BASTA (`T<numero>`), non la sessione
 # dell'orchestrator: la sessione che fa da orchestrator cambia a un passaggio di
 # consegne, l'id no. Un
 # valore fuori dalla forma `T<numero>` non stampa niente: il testo entra nel
@@ -39,8 +39,8 @@
 # arrivare intera anche quando la task arriva troncata.
 #
 # NESSUN SOTTOPROCESSO: in un turno headless SessionStart scatta a ogni `--resume`,
-# cioe' a ogni risposta dell'orchestrator, e in Git Bash su Windows ogni sottoprocesso
-# costa circa 150 ms. Il controllo della forma e la stampa sono builtin di bash.
+# cioe' a ogni risposta dell'orchestrator, e in Git Bash su Windows l'avvio di un
+# sottoprocesso e' lento. Il controllo della forma e la stampa sono builtin di bash.
 #
 # Robustezza: nessun set -e, sempre exit 0 — una riga che non arriva non deve
 # rompere la sessione.

@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# docs-root.sh — quale sottocartella tiene la doc di QUESTO progetto
 # Usage: docs-root.sh [--abs]
-# =============================================================================
 #
 # Wrapper CLI sottile su `lw_docs_root` (scripts/utils/lib.sh): la logica di
 # precedenza sta li', qui c'e' solo il parsing degli argomenti. Serve al markdown
@@ -17,11 +14,10 @@
 # Perche' esiste. La docs-root e' un fatto PER-PROGETTO (loom-works usa runtime/,
 # il default e' docs/) e le skill devono nominarla in path che non passano da uno
 # script: `{docs_root}/tasks.md`, `{docs_root}/reference/INDEX.md`, `{docs_root}/inbox/`.
-# Prima veniva interpolata da `${user_config.doc_folder_name}`,
-# che e' una preferenza utente GLOBALE: su un progetto non-default risolveva al
-# valore di un altro progetto e la skill operava su una dir inesistente, in
-# silenzio. Un comando non ha quel difetto — legge il file del progetto in cui
-# gira.
+# Un'interpolazione `${user_config.…}` non la puo' portare: e' una preferenza utente
+# GLOBALE, e su un progetto non-default risolverebbe al valore di un altro progetto,
+# con la skill che opera su una dir inesistente, in silenzio. Un comando non ha quel
+# difetto — legge il file del progetto in cui gira.
 #
 # Stampa una riga sola, senza newline finale superflua, cosi' e' catturabile:
 #   DOCS_ROOT=$(docs-root.sh)          -> runtime
@@ -33,7 +29,6 @@
 #
 # Env: PROJECT_ROOT (default: $PWD), LOOM_DOCS_ROOT
 # Exit: 0 sempre — la docs-root ha un default, non puo' mancare
-# =============================================================================
 
 set -uo pipefail
 

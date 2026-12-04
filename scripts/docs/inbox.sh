@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-# =============================================================================
-# inbox.sh — l'unico script che sa scrivere e leggere un file inbox
+# L'unico script che sa scrivere e leggere un file inbox.
 # Usage:
 #   inbox.sh new      --docs-root <name> --slug <slug> --natura nozioni|derivazione|sweep
 #                     [--cappello <id>] [--titolo <t>] [--tldr <t>]
@@ -11,14 +10,13 @@
 #   inbox.sh parse    --file <path> [--format text|tsv]
 #   inbox.sh marker   --file <path> [--set <token>]... [--unset <token>]...
 #   inbox.sh registro --file <path> --attore router|writer   < envelope JSON
-# =============================================================================
 #
 # Stato e requisiti rinviati: factory · T25 §Custodia — un limite di queste tubature si segnala lì, non si apre una task qui.
 #
 # Quattro sottocomandi in un file solo: quattro script separati condividerebbero
 # comunque le stesse regex, e un path solo e' cio' che i prompt devono ricordare.
-# Grammatica: marker-formato-inbox-v2 (riga marker in riga 3, TLDR riga 4,
-# nozioni `- **nN** — `, registro a sub-bullet).
+# Grammatica: riga marker in riga 3, TLDR riga 4,
+# nozioni `- **nN** — `, registro a sub-bullet.
 #
 # Exit code per sottocomando:
 #   new       0 fatto · 1 errore duro (input mancante/incoerente, NESSUN file creato)
@@ -49,7 +47,6 @@
 # aperte: e' cio' che rende ripartibile un drain morto a meta' — una aperta con
 # `router →` va dritta al writer, una nuda al router. Campi solo sulle chiuse
 # renderebbero i due stati indistinguibili.
-# =============================================================================
 
 set -uo pipefail
 
@@ -69,7 +66,6 @@ die() { echo "[inbox] ERROR: $*" >&2; exit 1; }
 # sotto girano tre volte per sub-bullet, e ogni sostituzione di comando e' un
 # processo (lib-doc.sh §Lettura senza sottoprocessi).
 
-# --- Classificazione di un sub-bullet -----------------------------------------
 # Ritorna via variabili globali: SUB_ATTORE, SUB_VERDETTO, SUB_TARGET, SUB_RESA
 # Return: 0 valido · 1 coppia attore-glifo fuori dalle quattro producibili
 classify_sub() {  # <contenuto dopo "  - ">
@@ -105,7 +101,6 @@ sub_is_chiusura() {  # <contenuto dopo "  - "> → 0 se chiude la nozione
     [[ "$s" == "router ✖ "* || "$s" == "writer ✔ "* || "$s" == "writer ✖ "* ]]
 }
 
-# --- Validazione della riga marker --------------------------------------------
 # Ritorna via globali: MK_NATURA, MK_INDEXED (0/1), MK_DRAINABLE (0/1), MK_BRANCH
 # Su errore: MK_REASON valorizzata, return 1.
 read_marker() {  # <file>
@@ -147,9 +142,6 @@ marker_line() {  # <natura> <indexed 0/1> <drainable 0/1> <branch> → riga cano
     printf '%s\n' "$out"
 }
 
-# =============================================================================
-# new
-# =============================================================================
 cmd_new() {
     local docs_root="" slug="" natura="" cappello="" titolo="" tldr=""
     local indexed=0 drainable=0 branch=""
@@ -196,7 +188,6 @@ cmd_new() {
         die "una derivazione richiede l'ancora range: — senza un diff non c'e' niente da derivare, il caso e' uno sweep"
     fi
 
-    # Contenuto da stdin
     local -a body=()
     local line
     while IFS= read -r line || [[ -n "$line" ]]; do
@@ -222,8 +213,7 @@ cmd_new() {
         if [[ -n "$cappello" ]]; then titolo="${cappello} — ${spaced}"; else titolo="$spaced"; fi
     fi
 
-    # Nome file: <cappello>-<slug>.md quando c'e', <slug>.md quando manca;
-    # collisione → suffisso progressivo (un cappello che trasloca piu' volte
+    # Collisione → suffisso progressivo (un cappello che trasloca piu' volte
     # produce piu' file per costruzione)
     local project_root inbox_dir base name path n
     project_root="$(lw_find_project_root)"
@@ -262,9 +252,6 @@ cmd_new() {
     exit 0
 }
 
-# =============================================================================
-# parse
-# =============================================================================
 cmd_parse() {
     local file="" format="text"
     while [[ $# -gt 0 ]]; do
@@ -286,9 +273,8 @@ cmd_parse() {
     local titolo tldr="" tldr_len=0
     doc_line titolo "$file" 1; titolo="${titolo#\# }"
     doc_tldr_var tldr "$file" 4
-    # La lunghezza che entrambi i formati stampano, e che build-index.sh confronta
-    # col cap: code point, non `${#tldr}`, che in Git Bash conta byte (lib-doc.sh
-    # §Conteggio dei caratteri).
+    # La lunghezza che entrambi i formati stampano: code point, non `${#tldr}`, che
+    # in Git Bash conta byte (lib-doc.sh §Conteggio dei caratteri).
     doc_chars_var tldr_len "$tldr"
 
     # Prima passata: valida i sub-bullet (un malformato non emette NESSUNA riga
@@ -298,8 +284,8 @@ cmd_parse() {
     # ha uno. Si prende l'ULTIMA occorrenza dopo la riga 3: le ancore stanno
     # sempre in coda al file, quindi un `---` che compare prima appartiene alla
     # prosa e non apre il blocco. Conta solo su derivazione e sweep. Il confronto
-    # ignora un `\r` in coda, come l'awk di Git Bash che lo cercava prima: in un
-    # file CRLF il separatore e' `---\r` (lib-doc.sh, doc_line).
+    # ignora un `\r` in coda: in un file CRLF il separatore e' `---\r`
+    # (lib-doc.sh, doc_line).
     local line in_nozione=0 lineno=0 sep_line=0
     while IFS= read -r line; do
         lineno=$((lineno+1))
@@ -322,7 +308,6 @@ cmd_parse() {
     (( lineno + 1 > 3 )) && [[ "${line%$'\r'}" == "$LW_DOC_ANCORE_SEP" ]] && sep_line=$((lineno+1))
     [[ "$MK_NATURA" == "nozioni" ]] && sep_line=0
 
-    # Seconda passata: raccolta dati
     local -a noz_id=() noz_stato=() noz_attore=() noz_verdetto=() noz_target=() noz_resa=()
     local -a anc_k=() anc_v=()
     local cur=-1 lineno=0
@@ -384,9 +369,6 @@ cmd_parse() {
     exit 0
 }
 
-# =============================================================================
-# marker
-# =============================================================================
 cmd_marker() {
     local file=""
     local -a sets=() unsets=()
@@ -432,9 +414,6 @@ cmd_marker() {
     exit 0
 }
 
-# =============================================================================
-# registro
-# =============================================================================
 cmd_registro() {
     local file="" attore=""
     while [[ $# -gt 0 ]]; do
@@ -454,7 +433,6 @@ cmd_registro() {
     [[ -n "$envelope" ]] || die "envelope vuoto su stdin"
     jq -e . >/dev/null 2>&1 <<< "$envelope" || die "envelope non e' JSON valido"
 
-    # Id presenti nel file
     local -A file_ids=()
     local line
     while IFS= read -r line; do
@@ -542,9 +520,6 @@ cmd_registro() {
     exit 0
 }
 
-# =============================================================================
-# dispatch
-# =============================================================================
 [[ $# -ge 1 ]] || die "sottocomando richiesto: new|parse|marker|registro"
 sub="$1"; shift
 case "$sub" in

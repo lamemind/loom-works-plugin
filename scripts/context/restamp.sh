@@ -27,7 +27,7 @@
 # restamp per un turno, ed e' accettato.
 #
 # NESSUN SOTTOPROCESSO, e la ragione e' il costo: lo script gira a ogni messaggio
-# consegnato, e in Git Bash su Windows ogni sottoprocesso costa circa 150 ms. Per
+# consegnato, e in Git Bash su Windows ogni sottoprocesso e' un fork emulato. Per
 # questo niente `jq` per il match e niente `cat`/`$(<file)` per la stampa — e
 # `$(<file)` taglierebbe anche l'a capo finale, mentre lo stdout deve essere
 # identico al file byte per byte.
