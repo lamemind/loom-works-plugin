@@ -43,11 +43,16 @@ Tocca la sola riga 3, mai le nozioni — è l'invariante che la primitiva rende 
 ## 3. Chiusura
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/docs/build-index.sh" --docs-root "{docs_root}"
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh"
-lw_git_add_n_commit "docs(pull): <N> inbox sbloccati" \
-    "{docs_root}/inbox/" "{docs_root}/reference/INDEX.md"
+paths=("{docs_root}/inbox/")
+if [[ -d "{docs_root}/reference" ]]; then
+    "${CLAUDE_PLUGIN_ROOT}/scripts/docs/build-index.sh" --docs-root "{docs_root}"
+    paths+=("{docs_root}/reference/INDEX.md")
+fi
+lw_git_add_n_commit "docs(pull): <N> inbox sbloccati" "${paths[@]}"
 lw_git_push
 ```
+
+`INDEX.md` entra nella pathspec solo se `{docs_root}/reference` esiste: in un progetto la cui doc vive in un corpus di gruppo la cartella manca, `build-index.sh` non ha niente da indicizzare, e `lw_git_add_n_commit` rifiuta con exit 4 una pathspec che nomina un path assente.
 
 Niente da committare (zero sblocchi) → nessun commit. Report: repo pullati (e quali in red flag), inbox sbloccati.

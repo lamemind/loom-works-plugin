@@ -101,6 +101,8 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
 
    Exit 3 è la chiusura rifiutata: il task file porta ✔️, HEAD no, e un oggetto 💎 è ancora nella task folder. Lo script ripete il controllo dello step 4.1 perché lo usa anche `checkpoint-perimeter`: non committa niente e riporta il campo Progress a quello di HEAD. Se allo step 4.3 hai spuntato la checkbox nel parent, togli la spunta, poi torna allo step 4.1.
 
+   Exit 1 con `path della pathspec assenti dal disco, dall'indice e da HEAD` è un path della lista che git non conosce in nessuna forma: lo script nomina ogni path assente su stderr, esce prima di ogni commit e non tocca il task file. Niente è stato committato. Correggi la pathspec e rilancia lo stesso comando: di norma è un refuso, oppure il path di partenza di un oggetto spostato fuori dalla task folder senza essere mai stato committato, che va tolto dalla lista. Un file cancellato che HEAD conosce non produce questo errore, e la cancellazione entra nel commit. Lo stesso errore vale per il commit dello step 8.
+
    **Hook `deliverableDone`** — dopo il push riuscito, per ogni DLV spuntato allo step 3.1 di questo giro, in ordine di numero:
 
    ```bash
@@ -212,8 +214,12 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
 
    Output vuoto → salta lo step. Altrimenti pathspec esplicita:
    ```bash
-   ${CLAUDE_PLUGIN_ROOT}/scripts/task/checkpoint-task-commit.sh --task ${taskId} --doc-message "docs(${taskId}): trasloco in inbox" "checkpoint(${taskId}): Prog + riesame" -- "{docs_root}/tasks.md" "{docs_root}/inbox/<ogni file inbox toccato>.md" "{docs_root}/reference/INDEX.md"
+   paths=("{docs_root}/tasks.md" "{docs_root}/inbox/<ogni file inbox toccato>.md")
+   [[ -d "{docs_root}/reference" ]] && paths+=("{docs_root}/reference/INDEX.md")
+   ${CLAUDE_PLUGIN_ROOT}/scripts/task/checkpoint-task-commit.sh --task ${taskId} --doc-message "docs(${taskId}): trasloco in inbox" "checkpoint(${taskId}): Prog + riesame" -- "${paths[@]}"
    ```
+
+   `INDEX.md` entra nella pathspec solo se `{docs_root}/reference` esiste, con la stessa guardia della rigenerazione dello step 6.2.5. In un progetto la cui doc vive in un corpus di gruppo la cartella manca e l'indice non viene generato: nominato comunque, il path assente farebbe uscire 1 lo script.
 
    La pathspec nomina **ogni file inbox toccato**, non solo quello appena creato: il riesame (6.1) riscrive il corpo di un inbox nato in un checkpoint precedente e il 6.4 ne riscrive la riga marker, e un file modificato ma fuori pathspec resta dirty nel worktree, con un riesame che nessun commit porta su main.
 
