@@ -1,0 +1,31 @@
+# The prose files in Italian of this repository that the cavemanitis cleanup of factory rewrites when the measurer
+# fails them: see factory/cavemanitis/README.md, §La coda della bonifica. The commit gate of the kit is not installed
+# here, and [gate] only selects the files of the queue.
+[gate]
+include = [
+  "skills/**/*.md",
+  "docs/*.md",
+]
+
+[rewrite]
+# the texts that the hooks inject into every session: a rewrite would reach every session at once, and the human
+# signs it after scripts/dev/check-injection-budget.sh, because a rewritten text grows and the output of a hook is
+# cut at 10,000 characters
+sign_off = [
+  "docs/task-management.md",
+  "docs/scarti.md",
+  "docs/restamp.md",
+]
+# the files that a session loads without a Read: the skills, invoked with the Skill tool or as slash commands, and
+# the texts that the hooks inject
+first = [
+  "skills/*/SKILL.md",
+  "docs/task-management.md",
+  "docs/scarti.md",
+  "docs/restamp.md",
+]
+plugin = "loom-works"
+# sessions read the docs of the plugin from the installed cache, one directory per version
+roots = ["~/.claude/plugins/cache/lamemind/loom-works/*"]
+# the terms that loom-works fixed in the texts of its hooks and in its decisions on names
+terms = ".cavemanitis-terms.md"
