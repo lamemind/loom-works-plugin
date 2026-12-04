@@ -90,6 +90,22 @@ remove_task_from_tasksmd() {  # <task_id>
     git -C "$PROJECT_ROOT" add "$TASKS_FILE"
 }
 
+# Un commit fallito ferma lo script con exit 1, qualunque codice dia la
+# primitiva. Sotto `set -e` lo script uscirebbe con quel codice, e il 2
+# («nessuna modifica») e il 4 (path assente) coinciderebbero con il gate
+# --ignored-files e con le task rimaste, che chi lancia lo script legge come
+# esiti della potatura. Anche il 2 e' un errore: dopo il `git rm` e la riga
+# tolta da tasks.md, un commit vuoto vuol dire che la pathspec non porta le
+# modifiche appena fatte.
+commit_or_fail() {  # <id> <msg> <path>...
+    local id="$1" rc=0
+    shift
+    lw_git_add_n_commit "$@" || rc=$?
+    (( rc == 0 )) && return 0
+    echo "ERROR: commit di ${id} fallito (lw_git_add_n_commit exit ${rc}): le sue modifiche restano nel worktree e nell'indice, le task successive non sono partite" >&2
+    exit 1
+}
+
 mapfile -t DONE_IDS < <(
     awk '/^## Tasks Overview/{in_s=1; next} /^## /{if(in_s) in_s=0} in_s && /✔️/' "$TASKS_FILE" \
     | grep -oP '^\|\s*\K[A-Z0-9]+(?=\s*\|)'
@@ -409,7 +425,7 @@ for id in "${ORPHANS[@]}"; do
     echo ""
     echo "--- reconcile orphan ${id} ---"
     remove_task_from_tasksmd "$id"
-    lw_git_add_n_commit "$(printf 'chore(tasks): reconcile orphan row %s (file already absent)' "$id")" "$TASKS_FILE"
+    commit_or_fail "$id" "$(printf 'chore(tasks): reconcile orphan row %s (file already absent)' "$id")" "$TASKS_FILE"
     echo "-> riga orfana rimossa + commit: ${id}"
 done
 
@@ -500,7 +516,7 @@ for c in "${CANDIDATES[@]}"; do
     # Pathspec: task file, folder rimosse con file tracciati, tasks.md. Un `git rm`
     # stagia la cancellazione, ma il commit la prende dal perimetro, non
     # dall'indice intero.
-    lw_git_add_n_commit "$(printf 'chore(tasks): purge done %s (%s) — Done >%sdays\n\n%s' "$id" "$slug" "$age" "$COMMIT_BODY")" \
+    commit_or_fail "$id" "$(printf 'chore(tasks): purge done %s (%s) — Done >%sdays\n\n%s' "$id" "$slug" "$age" "$COMMIT_BODY")" \
         "$rel_tf" "$TASKS_FILE" ${purged[@]+"${purged[@]}"}
     echo "-> commit: chore(tasks): purge done ${id}"
 done
