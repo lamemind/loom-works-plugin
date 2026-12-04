@@ -1,9 +1,11 @@
 #!/bin/bash
 
-# Usage: source "${LOOM_WORKS_ROOT}/scripts/utils/lib.sh"
+# Usage: source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh"
 #
 # Env letto:
 # - PROJECT_ROOT (default: $PWD)
+# - LOOM_TASK, il binding di sessione (lw_resolve_task)
+# - LOOM_DOCS_ROOT, sotto il file config del progetto (lw_docs_root)
 #
 # Modello: REPO SEMPRE, REMOTE OPZIONALE. Un progetto loom-works e' sempre un
 # repo git — se non lo e', `git init` e' un prerequisito, non un modo alternativo

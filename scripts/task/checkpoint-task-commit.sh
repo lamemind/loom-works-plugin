@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Usage: checkpoint-task-commit.sh [--task <id>] [--doc-message "<msg>"] "commit message" -- <path>...
+# Usage: checkpoint-task-commit.sh [--docs-root <dir>] [--task <id>] [--doc-message "<msg>"] "commit message" -- <path>...
 # Env:   PROJECT_ROOT (default: $PWD)
 #
 # Doppio commit: i file doc-nozione (sotto <docs-root>/ ma fuori da tasks.md e

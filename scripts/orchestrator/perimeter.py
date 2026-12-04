@@ -207,7 +207,7 @@ def section_lines(lines, heading):
 
 def overview_rows(tasks_md_lines):
     """id → (Prog, titolo) dalla sola tabella Tasks Overview: le tabelle che
-    seguono (lane attive, cross-deps) hanno righe della stessa forma, e lette
+    seguono (le cross-deps) hanno righe della stessa forma, e lette
     come task porterebbero Prog finte."""
     rows = {}
     for line in section_lines(tasks_md_lines, "Tasks Overview"):
@@ -388,8 +388,8 @@ def read_task(project_root, docs, task_id, overview):
 
 def next_step(task):
     """Il prossimo passo del ciclo di una task, dai soli file: preflight se
-    manca, poi run finché c'è un DLV aperto, poi checkpoint. Lane e branch
-    non entrano: dove e quando lanciare lo decide l'orchestrator, non un campo
+    manca, poi run finché c'è un DLV aperto, poi checkpoint. Il branch non
+    entra: dove e quando lanciare lo decide l'orchestrator, non un campo
     dell'header.
 
     Un preflight mancante manda a `preflight` una task 🔵 (o senza riga in

@@ -77,11 +77,11 @@ copy_template() {
     log "wrote: $label"
 }
 
-# Gli agent del sistema doc aprono da sé i propri contratti sotto
+# Le sessioni e i subagent aprono i contratti del plugin sotto
 # ${CLAUDE_PLUGIN_ROOT}/docs/. Quel path sta
 # nella cache del plugin, cioè FUORI dalla working directory del progetto: senza una
-# regola che lo copra la Read cade sotto approvazione, e l'agent NON si ferma — chiude
-# con un verdetto che si legge come legittimo, avendo giudicato senza il contratto.
+# regola che lo copra la Read cade sotto approvazione, e chi gira non presidiato NON si
+# ferma — prosegue senza il contratto, e il suo esito si legge come legittimo.
 #
 # IL PATH NON DEVE PORTARE IL NUMERO DI VERSIONE. Una regola concessa a mano da un
 # «non chiedere più» nasce version-pinned (…/loom-works/7.1.2/**) e muore al primo

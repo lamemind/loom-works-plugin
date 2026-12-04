@@ -22,7 +22,7 @@ Il contratto — righe, motivi di risveglio, ordini, uscite — è
 progetto, ignorata da git (`flow_log.py`).
 
 Uso:
-  python -I flow.py [--project-root <radice>] start <id del perimetro orchestrabile> [--nuovo] [--context-threshold <token>] [--poll-seconds <s>]
+  python -I flow.py [--project-root <radice>] start <id del perimetro orchestrabile> [--nuovo] [--context-threshold <token>] [--poll-seconds <s>] [--keepalive-minutes <min>]
   python -I flow.py [--project-root <radice>] status <id del perimetro orchestrabile>
   python -I flow.py [--project-root <radice>] wait <id del perimetro orchestrabile> --dopo <seq>
   python -I flow.py [--project-root <radice>] recap <id del perimetro orchestrabile> [--dal <seq>] [--testi]

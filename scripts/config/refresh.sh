@@ -6,7 +6,7 @@ set -euo pipefail
 # Per ogni progetto in /org/lamemind/loom/projects/: rilegge la sua `dir` dal
 # registry, poi rilegge dir/.claude/loom-works.json e aggiorna la config nel
 # registry. Ripetibile, additiva. Progetti con file assente/invalido → skip.
-# Noop silenzioso se dconf assente.
+# Senza dconf non scrive niente ed esce 0, con una riga che lo dice.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
