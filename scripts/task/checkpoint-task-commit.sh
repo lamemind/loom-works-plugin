@@ -15,6 +15,14 @@
 # chiamante. Senza pathspec esce 1 prima di toccare qualunque file: nessun
 # `git add -A`, nessun commit.
 #
+# Un path della pathspec che non sta ne' sul disco, ne' nell'indice, ne' in HEAD
+# fa uscire 1 allo stesso punto, col path nominato su stderr: nessuno dei due
+# commit parte. Il controllo copre codice e doc insieme perche' i commit sono due
+# in sequenza, e quello della primitiva fermerebbe solo il secondo, dopo il primo.
+#
+# Le righe `-> commit N (…, K path): <sha>` contano i file entrati nel commit,
+# non i path dichiarati. Lo sha sta in coda: checkpoint-task lo legge da li'.
+#
 # Ogni commit porta la propria pathspec (lw_git_add_n_commit): cio' che era in
 # stage prima e fuori perimetro resta in stage, non entra.
 #
@@ -70,6 +78,14 @@ fi
 if [[ ${#SCOPE_SPEC[@]} -eq 0 ]]; then
     echo "ERROR: pathspec assente. Il worktree ospita altre sessioni e lo script non sa quali file sono tuoi: passali dopo '--'." >&2
     echo "       es: checkpoint-task-commit.sh --task ${TASK_ID:-Txx} \"msg\" -- src/a.ts src/b.ts" >&2
+    exit 1
+fi
+
+# Prima del controllo 💎 e della timbratura `Done at`: lo script esce senza aver
+# scritto nel task file, e lo stesso refuso da' lo stesso errore anche a worktree
+# pulito, dove l'uscita `no changes to commit` lo nasconderebbe.
+if ! ABSENT="$(lw_paths_absent "${SCOPE_SPEC[@]}")"; then
+    lw_report_absent_paths "checkpoint-task-commit.sh" "$ABSENT"
     exit 1
 fi
 
@@ -192,9 +208,13 @@ if ! lw_git_push "$CURRENT_BRANCH"; then
     exit 1
 fi
 
+files_in() {  # <sha>
+    git -C "$PROJECT_ROOT" diff-tree --root --no-commit-id --name-only -r --no-renames "$1" | wc -l | tr -d ' '
+}
+
 if [[ $COMMIT1_DONE -eq 1 ]]; then
-    echo "-> commit 1 (codice+tracking, ${#CODE_FILES[@]} path): ${COMMIT1_SHA}"
+    echo "-> commit 1 (codice+tracking, $(files_in "$COMMIT1_SHA") path): ${COMMIT1_SHA}"
 fi
 if [[ $COMMIT2_DONE -eq 1 ]]; then
-    echo "-> commit 2 (doc-nozione, ${#DOC_FILES[@]} path): ${COMMIT2_SHA}"
+    echo "-> commit 2 (doc-nozione, $(files_in "$COMMIT2_SHA") path): ${COMMIT2_SHA}"
 fi

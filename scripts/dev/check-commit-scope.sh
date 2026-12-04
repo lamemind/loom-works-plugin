@@ -12,6 +12,7 @@
 #   - cio' che resta in stage dopo (i path estranei, intatti)
 #   - la timbratura "Done at" dentro il commit di checkpoint
 #   - il rifiuto del checkpoint senza pathspec: nessun commit, indice intatto
+#   - il rifiuto di una pathspec con un path assente: nessun commit, indice intatto
 #
 # Uso interno pre-publish (publish-plugin.sh lo esegue come gate):
 #   ./scripts/dev/check-commit-scope.sh [--keep]
@@ -126,26 +127,29 @@ expect_foreign_staged "wrapper"
 BEFORE="$(git rev-parse HEAD)"
 [ "$(git rev-parse HEAD)" = "$BEFORE" ] && pass "nessun commit prodotto" || fail "ha committato"
 
-# Il checkpoint di un consumer cablato a un corpus di gruppo nomina
-# {docs_root}/reference/INDEX.md, che in quel repo non c'e': il path va scartato
-# da add, diff e commit, e gli altri file devono entrare lo stesso.
-echo "1b. lw_git_add_n_commit con un path assente e non tracciato"
+# Un refuso nella pathspec accanto a un path reale: se la funzione lo scartasse,
+# committerebbe il path reale ed uscirebbe 0, e il file vero resterebbe fuori dal
+# commit senza segnale. Il rifiuto e' dell'intera pathspec, prima dello stage.
+echo "1b. lw_git_add_n_commit con un path assente dal disco, dall'indice e da HEAD"
 echo assente >> src/code.txt
-lw_git_add_n_commit "msg" src/code.txt docs/reference/assente.md >/dev/null 2>&1; rc=$?
-[ "$rc" -eq 0 ] && pass "committa il resto (exit 0)" || fail "atteso exit 0, trovato $rc"
-expect "commit = solo il path esistente" "$(committed HEAD)" src/code.txt
-expect_foreign_staged "path assente"
 BEFORE="$(git rev-parse HEAD)"
+lw_git_add_n_commit "msg" src/code.txt docs/reference/assente.md >/dev/null 2>"$REPO/.err"; rc=$?
+[ "$rc" -eq 4 ] && pass "rifiuta (exit 4)" || fail "atteso exit 4, trovato $rc"
+[ "$(git rev-parse HEAD)" = "$BEFORE" ] && pass "nessun commit prodotto" || fail "ha committato"
+grep -qF -- "  - docs/reference/assente.md" "$REPO/.err" && pass "l'errore nomina il path" || fail "il path non compare su stderr"
+expect_foreign_staged "path assente"
 lw_git_add_n_commit "msg" docs/reference/assente.md >/dev/null 2>&1; rc=$?
-[ "$rc" -eq 2 ] && pass "solo path assenti: no-op (exit 2)" || fail "atteso exit 2, trovato $rc"
+[ "$rc" -eq 4 ] && pass "solo path assenti: rifiuta (exit 4, non il no-op 2)" || fail "atteso exit 4, trovato $rc"
 [ "$(git rev-parse HEAD)" = "$BEFORE" ] && pass "nessun commit prodotto" || fail "ha committato"
 expect_foreign_staged "solo path assenti"
+git checkout -q -- src/code.txt
+rm -f "$REPO/.err"
 # un path gia' `git rm`-ato non sta ne' su disco ne' nell'indice, ma HEAD lo
-# conosce: la cancellazione deve entrare nel commit
+# conosce: non e' un path assente, e la cancellazione deve entrare nel commit
 echo via > src/via.txt
 git add src/via.txt && git commit -q -m "via" -- src/via.txt
 git rm -q src/via.txt
-lw_git_add_n_commit "msg" src/via.txt docs/reference/assente.md >/dev/null 2>&1; rc=$?
+lw_git_add_n_commit "msg" src/via.txt >/dev/null 2>&1; rc=$?
 [ "$rc" -eq 0 ] && pass "path git rm-ato: committa (exit 0)" || fail "atteso exit 0, trovato $rc"
 expect "commit = la cancellazione" "$(committed HEAD)" src/via.txt
 expect_foreign_staged "path git rm-ato"

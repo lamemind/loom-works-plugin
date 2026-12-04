@@ -623,6 +623,43 @@ lw_git_add() {
     git -C "$(lw_find_project_root)" add "$@"
 }
 
+# Dove git conosce un path: `worktree` se sta sul disco o nell'indice, `head` se
+# lo conosce solo HEAD, cioe' una cancellazione gia' eseguita che un commit con
+# pathspec accetta. Exit 1, senza output, se il path non sta in nessuno dei tre
+# posti. I comandi git girano con -C root: un path relativo si risolve da li',
+# non da $PWD.
+lw_path_state() {  # <root> <path>
+    local root="$1" p="$2"
+    if [[ -e "$p" || -L "$p" || -e "$root/$p" || -L "$root/$p" ]] \
+       || [[ -n "$(git -C "$root" ls-files --cached -- "$p" 2>/dev/null)" ]]; then
+        echo worktree
+    elif [[ -n "$(git -C "$root" ls-tree -r --name-only HEAD -- "$p" 2>/dev/null)" ]]; then
+        echo head
+    else
+        return 1
+    fi
+}
+
+# Stampa, uno per riga, i path della lista che non stanno ne' sul disco, ne'
+# nell'indice, ne' in HEAD. Exit 1 se ne trova almeno uno.
+lw_paths_absent() {  # <path>...
+    local root p rc=0
+    root="$(lw_find_project_root)"
+    for p in "$@"; do
+        lw_path_state "$root" "$p" >/dev/null || { printf '%s\n' "$p"; rc=1; }
+    done
+    return $rc
+}
+
+# Il messaggio su stderr per i path assenti, uguale per ogni chiamante: nomina
+# ogni path e dice che niente e' stato committato, cosi' chi lo legge corregge la
+# pathspec e rilancia invece di cercare un commit parziale.
+lw_report_absent_paths() {  # <chi> <path assenti, uno per riga>
+    echo "ERROR: $1: path della pathspec assenti dal disco, dall'indice e da HEAD:" >&2
+    printf '%s\n' "$2" | sed 's/^/  - /' >&2
+    echo "       nessun file committato: correggi la pathspec e rilancia" >&2
+}
+
 # Stage + commit in una catena sola, limitata alla pathspec. Lo stage da solo non
 # protegge niente: `git commit -m` SENZA pathspec committa l'intero indice, quindi
 # un `lw_git_add <path>` seguito da un commit nudo portava dentro anche cio' che
@@ -638,19 +675,20 @@ lw_git_add() {
 # non esistono ne' su disco ne' nell'indice (gia' `git rm`-ati: l'add li rifiuta,
 # il commit con pathspec li accetta perche' HEAD li conosce).
 #
-# Diff e commit saltano a loro volta i path che non stanno ne' su disco, ne'
-# nell'indice, ne' in HEAD: un path cosi' non puo' produrre un diff, e passato a
-# `git commit -- <pathspec>` lo fa uscire 1 ("pathspec did not match") anche con
-# gli altri file in stage. Succede a chi nomina un file che in quel progetto non
-# esiste — il checkpoint che mette `{docs_root}/reference/INDEX.md` nella pathspec
-# di un consumer la cui doc vive in un corpus di gruppo, fuori dal repo.
+# Un path che non sta ne' su disco, ne' nell'indice, ne' in HEAD e' un refuso o
+# un path vecchio: la funzione rifiuta l'intera pathspec prima dello stage. Se lo
+# scartasse, committerebbe gli altri path ed uscirebbe 0, e il file che il
+# chiamante voleva nominare resterebbe fuori dal commit senza che nessuno lo veda.
+# L'esito ha un codice suo, distinto dal 2: un chiamante che tratta il 2 come
+# «niente da fare» nasconderebbe il refuso.
 #
 # `-m` sta PRIMA di `--`: `--` chiude le opzioni, un `-m` dopo finirebbe fra i path.
 #
 # Exit: 0 = committato · 1 = add o commit falliti · 2 = nessuna modifica sui path
-#       (no-op, nessun commit) · 3 = nessuna pathspec passata
+#       (no-op, nessun commit) · 3 = nessuna pathspec passata · 4 = un path della
+#       pathspec non esiste in nessuno dei tre posti (nessuno stage, nessun commit)
 lw_git_add_n_commit() {  # <msg> <path>...
-    local msg="${1:-}" root p
+    local msg="${1:-}" root p state absent
     local -a to_add=() to_commit=()
     if [[ -z "$msg" ]]; then
         echo "ERROR: lw_git_add_n_commit: messaggio di commit mancante" >&2
@@ -661,23 +699,19 @@ lw_git_add_n_commit() {  # <msg> <path>...
         echo "ERROR: lw_git_add_n_commit: nessuna pathspec — un commit senza path committa l'intero indice, anche cio' che altre sessioni hanno in stage" >&2
         return 3
     fi
+    if ! absent="$(lw_paths_absent "$@")"; then
+        lw_report_absent_paths "lw_git_add_n_commit" "$absent"
+        return 4
+    fi
     root="$(lw_find_project_root)"
     for p in "$@"; do
-        # i comandi git girano con -C root: un path relativo si risolve da li', non da $PWD
-        if [[ -e "$p" || -L "$p" || -e "$root/$p" || -L "$root/$p" ]] \
-           || [[ -n "$(git -C "$root" ls-files --cached -- "$p" 2>/dev/null)" ]]; then
-            to_add+=("$p")
-            to_commit+=("$p")
-        elif [[ -n "$(git -C "$root" ls-tree -r --name-only HEAD -- "$p" 2>/dev/null)" ]]; then
-            to_commit+=("$p")
-        fi
+        state="$(lw_path_state "$root" "$p")"
+        to_commit+=("$p")
+        [[ "$state" == worktree ]] && to_add+=("$p")
     done
     if [[ ${#to_add[@]} -gt 0 ]]; then
         git -C "$root" add -A -- "${to_add[@]}" || return 1
     fi
-    # lista vuota = nessun path esistente: un diff senza pathspec guarderebbe
-    # l'intero indice, cioe' lo stage altrui
-    [[ ${#to_commit[@]} -eq 0 ]] && return 2
     git -C "$root" diff --cached --quiet -- "${to_commit[@]}" && return 2
     git -C "$root" commit -m "$msg" -- "${to_commit[@]}" || return 1
     return 0
