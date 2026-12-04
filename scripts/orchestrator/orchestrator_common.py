@@ -1,5 +1,5 @@
 """
-orchestrator_common — le letture condivise dagli script dell'orchestrator.
+Le letture condivise dagli script dell'orchestrator.
 
 `watch_sessions.py` (il monitor), `sessions.py` (list, tail, orchestrators, find),
 `perimeter.py` e `orchestrator_state.py` leggono le stesse fonti: la radice del progetto,
@@ -92,10 +92,6 @@ def header_field(lines, name):
     return ""
 
 
-# ---------------------------------------------------------------------------
-# Path: confronto per piattaforma
-# ---------------------------------------------------------------------------
-
 IS_WINDOWS = os.name == "nt"
 
 
@@ -149,15 +145,12 @@ def relative_location(cwd, project_root):
         return os.path.basename(cwd.rstrip("/\\")) or cwd
 
 
-# ---------------------------------------------------------------------------
-# Registro vivo: ~/.claude/sessions/<pid>.json
-# ---------------------------------------------------------------------------
-#
-# Una entry per processo `claude` in esecuzione, scritta dal CLI. È la sola
-# fonte locale che dica se una conversazione è aperta ora: i transcript restano
-# su disco per sempre. Schema interno di Claude Code, non documentato: la
-# lettura sta qui e solo qui. La legge allo stesso modo `loom-deck/src/
-# live-sessions.ts`, senza che il plugin ne importi il codice.
+# Il registro vivo `~/.claude/sessions/<pid>.json` tiene una entry per processo
+# `claude` in esecuzione, scritta dal CLI. È la sola fonte locale che dica se
+# una conversazione è aperta ora: i transcript restano su disco per sempre.
+# Schema interno di Claude Code, non documentato: la lettura sta qui e solo
+# qui. La legge allo stesso modo `loom-deck/src/live-sessions.ts`, senza che il
+# plugin ne importi il codice.
 
 
 def claude_home():
@@ -276,8 +269,6 @@ def process_is_alive(pid, proc_start):
 
 
 class LiveSession:
-    """Una entry viva del registro, ridotta a ciò che l'orchestrator legge."""
-
     def __init__(self, pid, entry, alive, headless=False):
         self.pid = pid
         self.proc_start = entry["procStart"]
@@ -344,7 +335,6 @@ def parse_registry_entry(content):
 
 
 def parse_live_entry(content):
-    """Il dict di una entry che è una tab dell'utente, o `None` (`process_class`)."""
     entry = parse_registry_entry(content)
     if entry is None or process_class(entry) != "tab":
         return None
@@ -403,11 +393,6 @@ def read_registry(project_root):
             continue
         registry.sessions.append(LiveSession(pid, entry, alive, headless=kind == "headless"))
     return registry
-
-
-# ---------------------------------------------------------------------------
-# Transcript: ~/.claude/projects/<cwd codificato>/<sessionId>.jsonl
-# ---------------------------------------------------------------------------
 
 
 def encode_project_dir(cwd):
@@ -526,10 +511,6 @@ def describe_prompt(content):
     return first_meaningful_line(content)
 
 
-# ---------------------------------------------------------------------------
-# Legame sessione → task
-# ---------------------------------------------------------------------------
-
 # La frase che l'hook SessionStart di loom-works (`inject-task.sh`) scrive nel
 # primo messaggio di una sessione legata a una task via `$LOOM_TASK`.
 TASK_PHRASE_PATTERN = re.compile(r"risolta via \$LOOM_TASK=(T\d+)")
@@ -597,8 +578,6 @@ def load_orchestrator_marks(project_root):
 
 
 def task_of_transcript(path, max_lines=400):
-    """La task della frase `risolta via $LOOM_TASK=<id>` nei primi record del
-    transcript, `None` se non c'è."""
     try:
         with open(path, encoding="utf-8", errors="replace") as transcript_handle:
             for index, line in enumerate(transcript_handle):
@@ -613,6 +592,4 @@ def task_of_transcript(path, max_lines=400):
 
 
 def session_label(session_id, sidecar_task, transcript_task):
-    """L'etichetta di una sessione: la task del sidecar, poi quella della frase
-    nel transcript, poi `?` più l'inizio del sessionId."""
     return sidecar_task or transcript_task or "?" + session_id[:6]

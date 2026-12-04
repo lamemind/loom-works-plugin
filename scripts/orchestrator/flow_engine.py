@@ -47,7 +47,7 @@ import watch_sessions
 REVERIFY_S = 600
 CLOSING_STEP = 100
 KEEPALIVE_MAX = 25
-# Gli eventi di una tab aperta dall'orchestrator che lo svegliano (P12): fine
+# Gli eventi di una tab aperta dall'orchestrator che lo svegliano: fine
 # turno, domanda, permesso, chiusura, stallo.
 TAB_WAKE_KINDS = ("turno", "domanda", "permesso", "fine", "ferma")
 STEP_FIELDS = ("membro", "passo", "fase", "sessione", "titolo", "dlv", "turno", "genere", "corrente",
@@ -105,8 +105,6 @@ class Engine:
         self.marks = {}
         self.round_wakes = {row.get("firma") for row in self.round.wakes if row.get("firma")}
 
-    # ---------------------------------------------------------------- righe
-
     def write(self, kind, **fields):
         row = self.writer.append(kind, **fields)
         self.round.apply(row)
@@ -133,8 +131,6 @@ class Engine:
         self.write("fermo", membro=member, motivo=reason)
         self.wake(reason, member=member, detail=detail)
 
-    # ---------------------------------------------------------- l'orchestrator
-
     def read_orchestrator(self):
         """Chi è l'orchestrator, dalla testa del suo stato: `False` se si è fermato."""
         try:
@@ -157,8 +153,6 @@ class Engine:
         if not self.threshold or not isinstance(context, dict) or live is None:
             return False
         return context.get("session_id") == live["session_id"] and max(context.get("said") or [0]) >= CLOSING_STEP
-
-    # ------------------------------------------------------------- il piano
 
     def refresh_plan(self):
         path, reason = orchestration_schedule.plan_path(self.root, self.head)
@@ -214,8 +208,6 @@ class Engine:
             return task.get("next") == "chiusa" or task.get("prog") == CLOSED
         overview = (self.snapshot or {}).get("overview", {})
         return perimeter.normalize_glyph(overview.get(task_id, ("", ""))[0]) == CLOSED
-
-    # ----------------------------------------------------------- gli scanner
 
     def scan(self):
         self.marks = orchestrator_common.load_orchestrator_marks(self.root)
@@ -284,8 +276,6 @@ class Engine:
         return any(process.get("session_id") == session and not process.get("headless")
                    for process in self.watch_state.get("processes", {}).values())
 
-    # ------------------------------------------------------------ gli ordini
-
     def apply_orders(self):
         for order in flow_log.read_orders(self.paths["orders"], self.round.orders_done):
             member, kind = order["membro"], order["ordine"]
@@ -322,8 +312,6 @@ class Engine:
             return "checkpoint in coda"
         self.write_step(step, fase="chiuso", dettaglio="chiuso su ordine")
         return "passo chiuso"
-
-    # --------------------------------------------------------- i passi aperti
 
     def follow_steps(self):
         for member, step in list(self.round.open_steps().items()):
@@ -432,8 +420,6 @@ class Engine:
             self.write_step(step, fase="attesa", atteso=None)
             self.wake("rifiuto", member=member, session=step["sessione"], detail=reason)
 
-    # ----------------------------------------------------------- i passi nuovi
-
     def step_kind(self, member, task):
         """Il passo da aprire su un membro, o `None` se il membro si ferma qui."""
         released = member.id in self.round.released
@@ -470,7 +456,6 @@ class Engine:
         return step is not None and step["passo"] in ("run", "checkpoint")
 
     def after_ok(self, member):
-        """Il `dopo` del membro: ogni voce soddisfatta."""
         for dependency in member.after:
             if dependency.target == orchestration_schedule.ALL_OTHERS:
                 others = [other.id for other in self.plan.members if other.id != member.id]
@@ -510,8 +495,6 @@ class Engine:
                    if any(dependency.target == member_id for dependency in other.after))
 
     def schedule(self):
-        """I passi nuovi, poi la fine del giro. Niente senza un piano valido e
-        un orchestrator vivo."""
         if self.plan is None or not self.plan_ok or not self.orchestrator_alive or self.snapshot is None:
             return
         closing = self.closing()
@@ -603,8 +586,6 @@ class Engine:
             return "dipendenza verso un id che il progetto non conosce: " + "; ".join(unknown)
         return "dipendenza aperta fuori dal perimetro orchestrabile"
 
-    # ------------------------------------------------------------- keep-alive
-
     def keep_alive(self):
         """Un risveglio quando l'orchestrator tace da `keepalive_minutes`, la cache
         è a un'ora e ogni risveglio è stato letto; al più `KEEPALIVE_MAX` di
@@ -633,8 +614,6 @@ class Engine:
             return
         self.wake(flow_log.KEEPALIVE, detail=f"{int((now - entry['last_turn']) / 60)} min di silenzio, "
                                              f"keep-alive {streak + 1} di {KEEPALIVE_MAX}")
-
-    # -------------------------------------------------------------- il giro
 
     def tick(self):
         """Un giro intero. `False` quando il processo deve chiudersi."""

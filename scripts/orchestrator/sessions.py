@@ -107,7 +107,6 @@ def project_transcript_dirs(project_root):
 
 
 def transcript_cwd(path):
-    """Il `cwd` del primo record che lo porta."""
     try:
         for record in orchestrator_common.read_records(path):
             if isinstance(record.get("cwd"), str):
@@ -118,9 +117,6 @@ def transcript_cwd(path):
 
 
 def find_transcript(project_root, session_prefix):
-    """I transcript del progetto il cui sessionId comincia col prefisso: prima
-    fra le sessioni vive, poi fra i transcript su disco delle cartelle del
-    progetto, tenendo quelli col `cwd` dentro la radice."""
     registry = orchestrator_common.read_registry(project_root)
     live = [session for session in registry.sessions if session.session_id.startswith(session_prefix)]
     if live:
@@ -197,8 +193,8 @@ def orchestrator_invocation(prompt):
 
 
 def orchestrator_of_transcript(path):
-    """`(id del perimetro orchestrabile, ferma)` dell'ultimo orchestrator lanciato nel transcript,
-    `(None, False)` se il transcript non ne lancia nessuna.
+    """`(id del perimetro orchestrabile, fermo)` dell'ultimo orchestrator lanciato nel transcript,
+    `(None, False)` se il transcript non ne lancia nessuno.
 
     Un orchestrator è fermo quando, dopo la sua invocazione, la sessione ha lanciato
     `perimeter.py recap` (o `mandate.py recap`, il nome di prima): è il passo 2

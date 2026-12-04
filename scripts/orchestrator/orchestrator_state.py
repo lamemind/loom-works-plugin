@@ -1,5 +1,5 @@
 """
-orchestrator_state — lo stato su disco dell'orchestrator di un perimetro orchestrabile:
+Lo stato su disco dell'orchestrator di un perimetro orchestrabile:
 dove sta, di chi è.
 
   check   al lancio dell'orchestrator: i path, la cartella creata, il controllo
@@ -116,7 +116,6 @@ GO, STOP = 0, 2
 VERDICT_EXIT = {"assente": GO, "altro": GO, "ferma": GO, "mia": GO, "consegne": GO, "morta": GO,
                 "viva": STOP, "in passaggio": STOP, "illeggibile": STOP}
 NEW_ROUND = {"assente", "altro", "ferma"}
-# Ogni quanto `check --wait` rilegge uno stato `in passaggio`.
 WAIT_POLL_S = 10
 
 

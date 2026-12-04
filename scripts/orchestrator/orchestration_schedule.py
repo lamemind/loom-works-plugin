@@ -1,5 +1,5 @@
 """
-orchestration_schedule — il piano di un perimetro orchestrabile:
+Il piano di un perimetro orchestrabile:
 `orchestration-schedule.md` nella sua task folder (`schedule.md`, il nome di
 prima, letto quando il nuovo manca).
 
@@ -82,15 +82,11 @@ class PlanError(ValueError):
     """Un piano che non si può usare: il motivo, in una riga."""
 
 
-# ---------------------------------------------------------------------------
-# Il perimetro eseguibile: la stessa grammatica di `task-deliverables.sh --scope`
-# ---------------------------------------------------------------------------
-
-
 def parse_dlv_spec(spec):
-    """`1,3-5` → [1, 3, 4, 5], crescente e senza ripetizioni. Errore su un
-    pezzo vuoto, un numero non positivo o un intervallo rovesciato: la stessa
-    spec che `run-task` rifiuterebbe."""
+    """`1,3-5` → [1, 3, 4, 5], crescente e senza ripetizioni, con la grammatica
+    di `task-deliverables.sh --scope`. Errore su un pezzo vuoto, un numero non
+    positivo o un intervallo rovesciato: la stessa spec che `run-task`
+    rifiuterebbe."""
     if not isinstance(spec, str) or not spec.strip():
         raise PlanError("perimetro eseguibile vuoto")
     numbers = set()
@@ -124,11 +120,6 @@ def format_dlv(numbers):
     return ",".join(pieces)
 
 
-# ---------------------------------------------------------------------------
-# Il piano: parser e schema
-# ---------------------------------------------------------------------------
-
-
 class Dependency:
     """Una voce di «Dopo»: `*`, `T21` (dopo la chiusura di T21) o `T21:2,4`
     (dopo i DLV 2 e 4 di T21, chiusi a ciclo finito)."""
@@ -148,8 +139,6 @@ class Dependency:
 
 
 class Member:
-    """Una voce di `membri`, coi default dei campi facoltativi."""
-
     def __init__(self, data, position):
         if not isinstance(data, dict):
             raise PlanError(f"membro {position}: atteso un oggetto")
@@ -183,7 +172,6 @@ class Member:
             raise PlanError(f"{where}: «umano» non è true o false")
 
     def describe(self):
-        """La riga di `show`, nella forma normalizzata."""
         after = ",".join(dependency.text for dependency in self.after) or "-"
         resources = ",".join(self.resources) or "-"
         dlv = format_dlv(self.dlv) if self.dlv else "-"
@@ -295,11 +283,6 @@ def load_plan(path):
         return None, str(error)
 
 
-# ---------------------------------------------------------------------------
-# I membri dal lettore unico
-# ---------------------------------------------------------------------------
-
-
 def resolver_script():
     return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "task", "resolve-task.sh")
 
@@ -330,11 +313,6 @@ def read_members(project_root, head):
         elif line.startswith("TASK_MEMBER_MISSING="):
             missing.append(line[len("TASK_MEMBER_MISSING="):].strip())
     return members, missing
-
-
-# ---------------------------------------------------------------------------
-# Il controllo
-# ---------------------------------------------------------------------------
 
 
 class Result:
@@ -388,7 +366,7 @@ def known_task(state, task_id):
 
 def check_after(plan, state, result):
     """Le voci di «Dopo»: una task che esiste, un perimetro eseguibile dentro il
-    numero dei DLV del membro che nomina. Poi P4: ogni dipendenza che un membro
+    numero dei DLV del membro che nomina. Poi ogni dipendenza che un membro
     aperto dichiara verso un altro membro aperto sta nel suo «Dopo» — lo script
     legge l'ordine solo dal piano, e una dipendenza aggiunta dopo la stesura
     farebbe partire il membro troppo presto."""
@@ -580,11 +558,6 @@ def check(project_root, head, history=True):
             tasks_rel = perimeter_analysis.relative_to(top, os.path.join(project_root, state["docs"], "tasks"))
             result.changed = perimeter_analysis.changed_members(top, tasks_rel, result.commit, open_members)
     return result
-
-
-# ---------------------------------------------------------------------------
-# Riga di comando
-# ---------------------------------------------------------------------------
 
 
 def relative(project_root, path):

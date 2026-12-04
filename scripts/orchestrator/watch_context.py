@@ -1,10 +1,10 @@
 """
 watch_context — la misura del contesto dell'orchestrator, per il monitor.
 
-L'orchestrator vivi di notifiche del monitor, e ogni notifica è un turno che rilegge
+L'orchestrator vive di notifiche del monitor, e ogni notifica è un turno che rilegge
 tutto il contesto: il contesto cresce per ore, e oltre una soglia l'orchestrator
 chiude il giro e passa le consegne a un orchestrator nuovo. Nessun hook lo misura per
-lei: il restamp scatta solo sui prompt umani, e le notifiche non lo sono.
+lui: il restamp scatta solo sui prompt umani, e le notifiche non lo sono.
 
 La misura sta nel transcript dell'orchestrator. Ogni risposta del modello porta
 `message.usage`, e `input_tokens + cache_read_input_tokens +
@@ -103,8 +103,6 @@ def thousands(number):
 
 
 def step_line(step, tokens, threshold):
-    """La riga dell'evento: il gradino in testa, poi la misura. Al 100% e al
-    120% dice anche cosa vuol dire per l'orchestrator."""
     line = f"orchestrator 🧠 contesto al {step}% della soglia: {thousands(tokens)} token su {thousands(threshold)}"
     if step == 100:
         line += " — giro in chiusura: passa le consegne a giro chiuso"

@@ -1,5 +1,5 @@
 """
-watch_sessions — segue le sessioni Claude Code vive di un progetto loom-works.
+Il monitor segue le sessioni Claude Code vive di un progetto loom-works.
 
 Ogni riga su stdout è un evento per il tool Monitor di Claude Code:
   - dal registro vivo (~/.claude/sessions/<pid>.json): sessione nuova, sessione
@@ -124,7 +124,6 @@ def emit_event(line, tasks=(), session_ids=None, kind="evento", **extra):
 
 
 def process_tasks(process):
-    """La task di una sessione, come insieme: nessuna per una sessione `?`."""
     label = process.get("label") or ""
     return set() if not label or label.startswith("?") else {label}
 
@@ -197,7 +196,6 @@ def handle_transcript_record(record, process, label):
 
 
 def read_new_records(process):
-    """Legge i record completi aggiunti al transcript dall'ultimo giro."""
     path = process["transcript"]
     try:
         size = os.path.getsize(path)
@@ -703,7 +701,6 @@ def build_settings(arguments):
 
 
 def arm_line(word, state):
-    """La riga di armo: ogni sessione seguita con stato ed età."""
     now = time.time()
     sessions = sorted(describe_status(process, now) for process in state["processes"].values())
     return f"monitor ✅ {word}: {', '.join(sessions) or 'nessuna sessione viva'}"

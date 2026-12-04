@@ -1,5 +1,5 @@
 """
-perimeter_analysis — il piano di un perimetro orchestrabile contro git.
+Il piano di un perimetro orchestrabile contro git.
 
 Le letture di git che `orchestration_schedule.py verify` fa sul piano
 (`orchestration-schedule.md`, contratto `docs/orchestration-schedule-format.md`):
@@ -18,10 +18,6 @@ import re
 import subprocess
 
 TASK_FILE_NAME = re.compile(r"^(T\d+)-.*\.md$")
-
-# ---------------------------------------------------------------------------
-# La storia: i membri cambiati dopo il commit del piano
-# ---------------------------------------------------------------------------
 
 
 def git(top, *arguments):

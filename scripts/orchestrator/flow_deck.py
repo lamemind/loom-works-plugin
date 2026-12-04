@@ -1,5 +1,5 @@
 """
-flow_deck — ciò che lo script del flusso chiede fuori da sé.
+Ciò che lo script del flusso chiede fuori da sé.
 
   - `loom-deck-headless`: `open` di un passo, `reply` della richiesta di
     checkpoint, `status --json` dell'ultimo turno di una conversazione;
@@ -182,11 +182,6 @@ def progress_entries(project_root, task_id):
     checkpoint ha registrato il suo giro."""
     lines = task_lines(project_root, task_id)
     return 0 if lines is None else sum(1 for line in lines if PROGRESS_ENTRY.match(line))
-
-
-# ---------------------------------------------------------------------------
-# Il transcript dell'orchestrator, per il keep-alive
-# ---------------------------------------------------------------------------
 
 
 def read_orchestrator_transcript(entry, session_id, transcript):

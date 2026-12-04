@@ -1,5 +1,5 @@
 """
-flow_log — il flusso di un giro su disco, e gli ordini dell'orchestrator.
+Il flusso di un giro su disco, e gli ordini dell'orchestrator.
 
 Due file in `.claude/loom/orchestrator/` del progetto, ignorata da git, ognuno
 con un solo scrittore:
@@ -39,7 +39,6 @@ import json
 import os
 
 STATE_DIR = os.path.join(".claude", "loom", "orchestrator")
-# Le fasi in cui un passo è ancora aperto. `chiuso` e `abbandonato` lo chiudono.
 OPEN_PHASES = ("in apertura", "turno", "attesa", "coda", "checkpoint")
 ORDERS = ("prosegui", "abbandona", "tieni")
 KEEPALIVE = "keep-alive"
@@ -116,11 +115,6 @@ class FlowWriter:
             flow_handle.write(json.dumps(row, ensure_ascii=False) + "\n")
             flow_handle.flush()
         return row
-
-
-# ---------------------------------------------------------------------------
-# Il replay: lo stato del giro dalle righe
-# ---------------------------------------------------------------------------
 
 
 class Round:
@@ -215,13 +209,7 @@ def replay(path, head):
     return state, rows
 
 
-# ---------------------------------------------------------------------------
-# Gli ordini dell'orchestrator
-# ---------------------------------------------------------------------------
-
-
 def read_orders(path, after=0):
-    """Gli ordini con numero oltre `after`, in ordine."""
     orders = []
     try:
         with open(path, encoding="utf-8", errors="replace") as orders_handle:
@@ -239,8 +227,8 @@ def read_orders(path, after=0):
 
 
 def append_order(path, order, member):
-    """Un ordine in coda al file, col numero dopo l'ultimo. Lo scrive solo
-    l'orchestrator, una chiamata alla volta: nessuna gara sul numero."""
+    """Solo l'orchestrator scrive gli ordini, una chiamata alla volta: nessuna
+    gara sul numero."""
     last = 0
     for existing in read_orders(path):
         last = max(last, existing["n"])

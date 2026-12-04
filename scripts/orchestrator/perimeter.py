@@ -73,12 +73,7 @@ CHECKBOX = re.compile(r"^- \[([ xX])\]")
 DATED_HEADING = re.compile(r"^###\s.*\d{4}-\d{2}-\d{2}")
 BACKTICKED = re.compile(r"`([^`]+)`")
 VARIATION_SELECTOR = "️"
-# Il glifo della voce di `## Materiale` che punta allo stato dell'orchestrator.
 ORCHESTRATOR_STATE_GLYPH = "🎬"
-
-# ---------------------------------------------------------------------------
-# gate
-# ---------------------------------------------------------------------------
 
 PERMISSION_MODE_FIELD = re.compile(r'"permissionMode"\s*:\s*"([A-Za-z]+)"')
 # Il comando del pacchetto del deck che apre e porta avanti le conversazioni
@@ -192,17 +187,11 @@ def command_gate(project_root, own_session):
     return 0 if open_gate else 2
 
 
-# ---------------------------------------------------------------------------
-# Letture di tasks.md e dei task file
-# ---------------------------------------------------------------------------
-
-
 def normalize_glyph(glyph):
     return glyph.replace(VARIATION_SELECTOR, "").strip()
 
 
 def section_lines(lines, heading):
-    """Le righe sotto `## <heading>` fino al prossimo `## `."""
     collected = []
     inside = False
     for line in lines:

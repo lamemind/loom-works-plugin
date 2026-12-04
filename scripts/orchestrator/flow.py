@@ -58,11 +58,6 @@ WAIT_LIVENESS_S = 30
 STOP_WAIT_S = 10
 
 
-# ---------------------------------------------------------------------------
-# Il processo
-# ---------------------------------------------------------------------------
-
-
 def own_proc_start():
     """L'ora d'avvio di questo processo, nella forma con cui
     `orchestrator_common.process_is_alive` la confronta: il campo 22 di
@@ -257,11 +252,6 @@ def command_order(project_root, head, order, member):
     return 0
 
 
-# ---------------------------------------------------------------------------
-# Il recap
-# ---------------------------------------------------------------------------
-
-
 def short(session):
     return (session or "")[:8] or "-"
 
@@ -388,11 +378,6 @@ def command_wait(project_root, head, after):
                 print_recap(project_root, head, after)
                 return 3
         time.sleep(WAIT_POLL_S)
-
-
-# ---------------------------------------------------------------------------
-# Riga di comando
-# ---------------------------------------------------------------------------
 
 
 def parse_arguments():

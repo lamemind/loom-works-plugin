@@ -181,8 +181,6 @@ def headless_orchestrator_steps(project_root, task_id):
 
 
 def orchestrator_state_kind(project_root, orchestrator):
-    """La parola della riga `Stato:` dello stato dell'orchestrator, `assente` se il
-    file non c'è, `illeggibile` se la testa non si legge."""
     path = orchestrator_state.state_paths(project_root, orchestrator)["state"]
     if not os.path.exists(path):
         return "assente"
