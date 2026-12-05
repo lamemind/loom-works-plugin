@@ -3,9 +3,15 @@ set -euo pipefail
 
 # Usage: refresh.sh
 #
-# Per ogni progetto in /org/lamemind/loom/projects/: rilegge la sua `dir` dal
-# registry, poi rilegge dir/.claude/loom-works.json e aggiorna la config nel
-# registry. Ripetibile, additiva. Progetti con file assente/invalido → skip.
+# Deriva il registry dconf dal registro dei progetti: per ogni progetto di
+# ~/.claude/loom-works/loom-projects.json rilegge <dir>/.claude/loom-works.json
+# e aggiorna la sua copia in /org/lamemind/loom/projects/. Ripetibile,
+# additiva: un progetto che sta in dconf e non nel file resta com'e', perche'
+# un deregister non esiste ancora. Progetti con file assente, invalido o con
+# un altro id → skip.
+#
+# Se il registro dei progetti non esiste ancora, prima vi trascrive i progetti
+# di dconf (reg_migrate_to_projects_file): e' la migrazione, una volta sola.
 # Senza dconf non scrive niente ed esce 0, con una riga che lo dice.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,29 +23,31 @@ if ! reg_available; then
     exit 0
 fi
 
+reg_migrate_to_projects_file || die "migrazione da dconf non riuscita"
+
 count=0
 skipped=0
-while read -r id; do
+while IFS=$'\t' read -r id dir; do
     [[ -z "$id" ]] && continue
-    dir="$(reg_get "$id" dir)"
-    if [[ -z "$dir" ]]; then
-        echo "[refresh] $id: nessuna dir nel registry → skip"
-        skipped=$((skipped + 1))
-        continue
-    fi
     f="$(cfg_file_path "$dir")"
     if [[ ! -f "$f" ]]; then
         echo "[refresh] $id: file config assente ($f) → skip"
         skipped=$((skipped + 1))
         continue
     fi
-    if new_id="$(reg_pull "$dir")"; then
-        echo "[refresh] $id → aggiornato (id file: $new_id)"
+    _lw_config_id "$dir"
+    if [[ "$REPLY" != "$id" ]]; then
+        echo "[refresh] $id: $f dichiara l'id '${REPLY}' → skip"
+        skipped=$((skipped + 1))
+        continue
+    fi
+    if reg_pull "$dir" >/dev/null; then
+        echo "[refresh] $id → aggiornato"
         count=$((count + 1))
     else
         echo "[refresh] $id: config invalido → skip"
         skipped=$((skipped + 1))
     fi
-done < <(reg_list_projects)
+done < <(lw_projects_list)
 
 echo "[refresh] fatto: $count aggiornati, $skipped skippati"

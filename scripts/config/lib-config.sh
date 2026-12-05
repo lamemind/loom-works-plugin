@@ -4,7 +4,10 @@
 #
 # Modello: runtime/project/project-config-architecture.md
 #   - File config .claude/loom-works.json  = source of truth CONFIG (portabile)
-#   - Registry dconf /org/lamemind/loom/    = source of truth RUNTIME (macchina-locale)
+#   - Registro dei progetti ~/.claude/loom-works/loom-projects.json = la LISTA dei
+#     progetti (id → cartella), su ogni piattaforma (scripts/utils/lib-projects.sh)
+#   - Registry dconf /org/lamemind/loom/    = copia per compass, derivata dal
+#     registro dei progetti e dai file config, dove dconf esiste (macchina-locale)
 #   - label DERIVATA "{emoji} {name}", mai scritta nel file. `owner` resta nel
 #     file e nel registry come metadato organizzativo, ma nessun consumer lo legge.
 #   - nessun profilo Ptyxis: chi apre una tab del progetto la lancia sul profilo
@@ -339,4 +342,36 @@ reg_pull() {  # <project-dir> → id (o 1 su config invalido)
         dconf reset "$(reg_project_path "$id")/order" 2>/dev/null || true
     fi
     echo "$id"
+}
+
+# La migrazione al registro dei progetti, eseguita una volta: quando il file
+# manca, trascrive i progetti che oggi stanno in dconf, prima che chiunque lo
+# crei. La chiamano register.sh e refresh.sh, il primo dei due che crea il
+# file: se register.sh lo creasse col solo progetto che registra, la migrazione
+# non partirebbe piu' e gli altri progetti di dconf resterebbero fuori dalla
+# lista senza nessun avviso.
+#
+# Un progetto la cui cartella non dichiara l'`id` di dconf non entra: la
+# risoluzione lo rifiuterebbe comunque, e la riga lo dice.
+reg_migrate_to_projects_file() {  # → una riga per progetto saltato e una di sintesi
+    local file id dir count=0
+    file="$(lw_projects_file)"
+    [[ -f "$file" ]] && return 0
+    reg_available || return 0
+    while read -r id; do
+        [[ -n "$id" ]] || continue
+        dir="$(reg_get "$id" dir)"
+        if [[ -z "$dir" ]]; then
+            echo "[migrazione] $id: nessuna dir in dconf → non trascritto"
+            continue
+        fi
+        _lw_config_id "$dir"
+        if [[ "$REPLY" != "$id" ]]; then
+            echo "[migrazione] $id: $dir non dichiara l'id $id → non trascritto"
+            continue
+        fi
+        lw_projects_register "$id" "$dir" || return 1
+        count=$((count + 1))
+    done < <(reg_list_projects)
+    echo "[migrazione] $count progetti trascritti da dconf in $file"
 }

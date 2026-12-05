@@ -71,6 +71,73 @@ def docs_root(project_root):
     return os.environ.get("LOOM_DOCS_ROOT") or "docs"
 
 
+def projects_registry_path():
+    """Il registro dei progetti: `LOOM_PROJECTS_REGISTRY`, poi
+    `${CLAUDE_CONFIG_DIR:-~/.claude}/loom-works/loom-projects.json`.
+
+    Gemella di `lw_projects_file` in `scripts/utils/lib-projects.sh`, contratto
+    in `docs/perimeter-format.md` §La risoluzione: il registro dei progetti.
+    """
+    override = os.environ.get("LOOM_PROJECTS_REGISTRY")
+    if override:
+        return override
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    return os.path.join(base, "loom-works", "loom-projects.json")
+
+
+def load_projects():
+    """id → cartella dal registro dei progetti; `{}` se il file manca o non si
+    legge: un registro che manca è un registro vuoto."""
+    try:
+        with open(projects_registry_path(), encoding="utf-8") as registry_handle:
+            data = json.load(registry_handle)
+    except (OSError, ValueError):
+        return {}
+    projects = data.get("projects") if isinstance(data, dict) else None
+    if not isinstance(projects, dict):
+        return {}
+    return {key: native_path(value) for key, value in projects.items()
+            if isinstance(key, str) and key and isinstance(value, str) and value}
+
+
+def native_path(path):
+    """Su Windows la forma MSYS `/c/…` diventa `c:/…`, che Python apre: il
+    registro la scrive già con la lettera del disco, ma un edit a mano può
+    portare la forma del bash di Git."""
+    if IS_WINDOWS:
+        msys = re.match(r"^/([a-zA-Z])(/.*)?$", path)
+        if msys:
+            return f"{msys.group(1)}:{msys.group(2) or '/'}"
+    return path
+
+
+def project_id(project_root):
+    """Il campo `id` di `.claude/loom-works.json` della cartella, stringa vuota
+    se manca."""
+    try:
+        with open(os.path.join(project_root, PROJECT_CONFIG), encoding="utf-8") as config_handle:
+            value = json.load(config_handle).get("id")
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return value if isinstance(value, str) else ""
+
+
+def project_dir(identifier, projects=None):
+    """La cartella del progetto `identifier`, `None` se il registro non lo
+    conosce o se la cartella registrata dichiara un altro `id`: una cartella
+    spostata o riusata non risponde al posto del progetto giusto. Nessun
+    ripiego sulla cartella sorella.
+
+    Gemella di `lw_project_dir` in `scripts/utils/lib-projects.sh`. `projects`
+    è il registro già letto, per chi risolve più id."""
+    if projects is None:
+        projects = load_projects()
+    directory = projects.get(identifier)
+    if not directory or project_id(directory) != identifier:
+        return None
+    return directory
+
+
 def find_task_file(project_root, docs, task_id):
     """Il task file di `task_id` sotto `<docs>/tasks/`, `None` se non c'è.
 

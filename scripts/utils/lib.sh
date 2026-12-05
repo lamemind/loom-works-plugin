@@ -12,6 +12,14 @@
 # di funzionare. Cio' che manca davvero in natura e' il REMOTE: si lavora in
 # locale, si committa, e non c'e' dove pushare. Il gate sta quindi solo sul push.
 
+# Il registro dei progetti sta in un file suo perche' questo supera gia' la
+# soglia di dimensione dei sorgenti. La cartella si ricava senza `dirname`: lib.sh
+# si sourca anche negli hook di ogni turno.
+_LW_LIB_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_LW_LIB_DIR" == "${BASH_SOURCE[0]}" ]] && _LW_LIB_DIR="."
+# shellcheck source=lib-projects.sh
+source "${_LW_LIB_DIR}/lib-projects.sh"
+
 # Sale l'albero a partire da $PWD cercando il marker .claude/loom-works.json
 # (config progetto OBBLIGATORIO, scritto da /loom-works:init). È l'UNICO marker.
 # Se non trovato, fallback git toplevel. Final fallback: $PWD.

@@ -56,9 +56,9 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/init/init.sh
 
 Se l'input contiene `--force`, passa il flag (rigenera `tasks.md` e `INDEX.md` anche se presenti — distruttivo, chiedi conferma prima).
 
-### 1b. Config progetto (`.claude/loom-works.json`) + registrazione dconf
+### 1b. Config progetto (`.claude/loom-works.json`) + registrazione del progetto
 
-Identità del progetto per l'ecosistema loom (compass/deck). Modello: `project-config-architecture.md`. Il file `.claude/loom-works.json` è la **source of truth config** (portabile, committabile); il registry dconf `/org/lamemind/loom/` è il **runtime** (macchina-locale). La `label` (`{emoji} {name}`) è **derivata**, mai nel file. Nessun profilo Ptyxis dedicato: chi apre una tab del progetto (compass, deck) la lancia sul profilo di default, e la chiave di stato è l'`id`.
+Identità del progetto per l'ecosistema loom (compass/deck). Modello: `project-config-architecture.md`. Il file `.claude/loom-works.json` è la **source of truth config** (portabile, committabile). Il registro dei progetti `~/.claude/loom-works/loom-projects.json` tiene la **lista dei progetti** di questa macchina (`id` → cartella), su Linux e su Windows; il registry dconf `/org/lamemind/loom/` ne è la copia per compass, dove dconf esiste. La `label` (`{emoji} {name}`) è **derivata**, mai nel file. Nessun profilo Ptyxis dedicato: chi apre una tab del progetto (compass, deck) la lancia sul profilo di default, e la chiave di stato è l'`id`.
 
 **Le domande di questo step viaggiano in tre chiamate, tagliate per oggetto.** I campi formano un blocco anagrafico omogeneo — chi è il progetto e come si apre — e una chiamata per campo costringerebbe l'utente a sei cambi di contesto su un argomento solo.
 
@@ -114,11 +114,11 @@ Poi scrivi il file con `Write`. **Tutti i campi si scrivono sempre**, anche quan
 }
 ```
 
-**In entrambi i casi**, registra (idempotente; noop silenzioso su macchine senza dconf):
+**In entrambi i casi**, registra (idempotente, su ogni piattaforma):
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/config/register.sh
 ```
-`register.sh` (cwd) scrive identità + surface nel registry dconf.
+`register.sh` (cwd) scrive `id` e cartella del progetto nel registro dei progetti, il file con cui l'orchestrator risolve una task `<id>·T<n>` di un altro repo (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La risoluzione: il registro dei progetti). Se il registro non esiste ancora, prima vi trascrive i progetti di dconf. Dove dconf esiste, scrive poi identità e surface nel registry dconf; senza dconf lo dice e si ferma lì. Senza `jq` non valida lo schema del file config, e lo dice.
 
 ### 2. Integrazione CLAUDE.md
 
@@ -149,7 +149,7 @@ Caso C — **`CLAUDE.md` presente e già completo**: nessuna domanda, log "CLAUD
 
 ### 3. Report
 
-Riepiloga cosa ha fatto lo script (file/dir creati vs skippati), lo stato degli `@-import` in `CLAUDE.md` (creato / righe aggiunte / già completo / snippet stampato da copiare), e la **config progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, coi campi cambiati rispetto al file precedente; esito di `register`: registrato in dconf, oppure noop se dconf assente).
+Riepiloga cosa ha fatto lo script (file/dir creati vs skippati), lo stato degli `@-import` in `CLAUDE.md` (creato / righe aggiunte / già completo / snippet stampato da copiare), e la **config progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, coi campi cambiati rispetto al file precedente; esito di `register`: registrato nel registro dei progetti, e in dconf oppure no se dconf è assente).
 
 ## Note
 
