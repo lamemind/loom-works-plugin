@@ -8,6 +8,8 @@
 #                      [--ancora <path>]... [--no-commit]
 #                      [--segnalazione <testo>] [--perche <testo>]
 #                      [--approfondimento <testo>]
+#                      [--gravita bassa|media|alta --semplicita bassa|media|alta
+#                       --bloccante 'no'|'sì, per <cosa blocca>']
 #                      [< riga 1 = la segnalazione, righe dopo = le parole di chi decide:
 #                         il perché sullo scarto, l'approfondimento su subito|task|ignora]
 #   triage.sh conta    [--dal <YYYY-MM-DD[ HH:MM]>] [--sessione <id>]
@@ -55,6 +57,17 @@
 # prima che una risposta esista) e sullo scarto, dove le parole di chi decide
 # sono il perché e stanno nel record dello scarto: una seconda copia nello scenario
 # divergerebbe.
+#
+# GRAVITA', SEMPLICITA' DEL RIMEDIO, BLOCCANTE — i valori della riga della
+# tabella delle segnalazioni del report, copiati da chi scrive lo scenario. Sono
+# il self-report dell'agente che ha prodotto la segnalazione, non una misura, e
+# restano i suoi anche quando l'umano li contesta: la correzione dell'umano sta
+# nell'approfondimento, e il confronto fra i valori dell'agente e le parole
+# dell'umano misura quanto l'agente pesa le segnalazioni come l'umano. Tutti e tre o
+# nessuno, perche' vengono dalla stessa riga; vocabolario chiuso, perche' chi
+# decide un'uscita leggendo questi campi applica una regola a valori che si
+# confrontano. Campi di header dopo Data e prima di Approfondimento. Un report
+# senza tabella non ha valori da copiare: lo scenario nasce senza i tre campi.
 #
 # CONTRATTO ASIMMETRICO — l'agente non scarta e non ignora: scarto e ignora con
 # --chi agente sono un rifiuto, prima di ogni scrittura. Lo scarto e' l'unico
@@ -112,7 +125,9 @@
 #            1 input malformato, scarto o ignora con chi = agente, ancora
 #              assente o inesistente, approfondimento con chi = agente o sullo
 #              scarto o su piu' righe, chi = delega senza --delega o --delega
-#              con un altro autore, progetto o sessione non risolvibili —
+#              con un altro autore, gravita', semplicita' o bloccante fuori
+#              vocabolario o passati non tutti e tre, progetto o sessione non
+#              risolvibili —
 #              NESSUNA scrittura
 #            2 scenario o record dello scarto gia' esistenti con lo stesso id — NESSUNA
 #              scrittura
@@ -153,7 +168,8 @@ fail() {
 cmd_scenario() {
     local slug="" uscita="" chi="" momento="" skill="" progetto="" sessione=""
     local segnalazione="" perche="" approfondimento="" delega="" no_commit=0
-    local seg_flag=0 perche_flag=0 appro_flag=0 delega_flag=0
+    local gravita="" semplicita="" bloccante=""
+    local seg_flag=0 perche_flag=0 appro_flag=0 delega_flag=0 peso_flags=0
     local -a ancore=()
 
     while [[ $# -gt 0 ]]; do
@@ -170,6 +186,9 @@ cmd_scenario() {
             --perche)       perche="${2:-}"; perche_flag=1; shift 2 ;;
             --approfondimento) approfondimento="${2:-}"; appro_flag=1; shift 2 ;;
             --delega)       delega="${2:-}"; delega_flag=1; shift 2 ;;
+            --gravita)      gravita="${2:-}"; peso_flags=$((peso_flags | 1)); shift 2 ;;
+            --semplicita)   semplicita="${2:-}"; peso_flags=$((peso_flags | 2)); shift 2 ;;
+            --bloccante)    bloccante="${2:-}"; peso_flags=$((peso_flags | 4)); shift 2 ;;
             --no-commit)    no_commit=1; shift ;;
             *) fail 1 "argomento ignoto: $1" ;;
         esac
@@ -199,6 +218,23 @@ cmd_scenario() {
             && fail 1 "la delega sta su UNA riga: e' un campo di header — parole su piu' righe si uniscono con uno spazio"
     elif (( delega_flag )); then
         fail 1 "--delega vale solo con --chi delega: lo scenario di '${chi}' non ha dove scriverla"
+    fi
+
+    if (( peso_flags )); then
+        (( peso_flags == 7 )) \
+            || fail 1 "--gravita, --semplicita e --bloccante vanno passati tutti e tre o nessuno: sono i valori della stessa riga della tabella delle segnalazioni"
+        case "$gravita" in
+            bassa|media|alta) ;;
+            *) fail 1 "--gravita deve essere bassa|media|alta (ricevuto: '${gravita}')" ;;
+        esac
+        case "$semplicita" in
+            bassa|media|alta) ;;
+            *) fail 1 "--semplicita deve essere bassa|media|alta (ricevuto: '${semplicita}')" ;;
+        esac
+        [[ "$bloccante" == *$'\n'* ]] \
+            && fail 1 "il bloccante sta su UNA riga: e' un campo di header"
+        [[ "$bloccante" == no || "$bloccante" =~ ^sì,\ per\ [^[:space:]] ]] \
+            || fail 1 "--bloccante deve essere 'no' o 'sì, per <cosa blocca>' (ricevuto: '${bloccante}')"
     fi
 
     case "$momento" in
@@ -370,6 +406,11 @@ cmd_scenario() {
         printf -- '- **Progetto**: %s\n' "$progetto"
         printf -- '- **Sessione**: %s\n' "$sessione"
         printf -- '- **Data**: %s\n' "$rec_data"
+        if (( peso_flags )); then
+            printf -- '- **Gravità**: %s\n' "$gravita"
+            printf -- '- **Semplicità del rimedio**: %s\n' "$semplicita"
+            printf -- '- **Bloccante**: %s\n' "$bloccante"
+        fi
         # Solo quando c'e': senza, il record e' identico a quello di prima del
         # campo, e Scarto/Ancore restano l'ultimo campo.
         (( appro_flag )) && printf -- '- **Approfondimento**: %s\n' "$approfondimento"
@@ -431,6 +472,12 @@ cmd_scenario() {
 # campo Delega, e un campo Delega su un altro autore lo rende malformato: e' la
 # stessa regola con cui lo scenario si scrive.
 #
+# Gravita', Semplicita' del rimedio e Bloccante non hanno righe: li legge chi
+# decide un'uscita, non chi conta. Valgono pero' nel filtro di validita' con la
+# regola della scrittura — tutti e tre o nessuno, ognuno nel suo vocabolario —,
+# altrimenti un record scritto a mano con un valore fuori dominio passerebbe per
+# buono.
+#
 # OGNI SCENARIO CADE IN UNA RIGA: un record valido entra in `scenari`, nella
 # riga del suo autore e in quella della sua coppia, e se porta l'approfondimento
 # anche nella riga d'approfondimento del suo autore. Un record che non avrebbe
@@ -462,7 +509,7 @@ cmd_conta() {
     # Il campo Data e' `YYYY-MM-DD HH:MM`: il confronto lessicografico con --dal
     # e' anche cronologico, e un --dal di soli giorni precede ogni ora di quel giorno.
     awk -v dal="$dal" -v sessione="$sessione" '
-        function campo(riga,   v) { v = riga; sub(/^- \*\*[A-Za-z]+\*\*:[ \t]*/, "", v); return v }
+        function campo(riga,   v) { v = riga; sub(/^- \*\*[^*]+\*\*:[ \t]*/, "", v); return v }
         function chiudi() {
             if (!aperto) return
             aperto = 0
@@ -471,7 +518,10 @@ cmd_conta() {
             # aggiunto solo alla split finirebbe fra i malformati.
             ok = (usc ~ /^(subito|task|scarto|ignora)$/ && chi ~ /^(umano|agente|delega)$/ &&
                   mom ~ /^(flusso|posteriori)$/ && dat ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$/ &&
-                  (chi == "delega") == del && !(chi == "agente" && app))
+                  (chi == "delega") == del && !(chi == "agente" && app) &&
+                  (hgra + hsem + hblo == 0 ||
+                   (hgra + hsem + hblo == 3 && gra ~ /^(bassa|media|alta)$/ && sem ~ /^(bassa|media|alta)$/ &&
+                    (blo == "no" || blo ~ /^sì, per [^ \t]/))))
             conta("tot", ok, usc, chi, mom, dat, app)
             if (dal != "" && dat >= dal) conta("dal", ok, usc, chi, mom, dat, app)
         }
@@ -483,7 +533,7 @@ cmd_conta() {
             if (primo[k] == "" || dat < primo[k]) primo[k] = dat
             if (dat > ultimo[k]) ultimo[k] = dat
         }
-        FNR == 1 { chiudi(); aperto = 1; usc = chi = mom = dat = ses = ""; app = del = 0 }
+        FNR == 1 { chiudi(); aperto = 1; usc = chi = mom = dat = ses = gra = sem = blo = ""; app = del = hgra = hsem = hblo = 0 }
         /^- \*\*Uscita\*\*:/   { usc = campo($0) }
         /^- \*\*Chi\*\*:/      { chi = campo($0) }
         /^- \*\*Momento\*\*:/  { mom = campo($0) }
@@ -491,6 +541,9 @@ cmd_conta() {
         /^- \*\*Sessione\*\*:/ { ses = campo($0) }
         /^- \*\*Approfondimento\*\*:/ { app = 1 }
         /^- \*\*Delega\*\*:/   { del = (campo($0) != "") }
+        /^- \*\*Gravità\*\*:/  { gra = campo($0); hgra = 1 }
+        /^- \*\*Semplicità del rimedio\*\*:/ { sem = campo($0); hsem = 1 }
+        /^- \*\*Bloccante\*\*:/ { blo = campo($0); hblo = 1 }
         END {
             chiudi()
             # Il numero di righe lo da split: una chiave aggiunta alla lista

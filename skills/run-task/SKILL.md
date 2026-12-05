@@ -189,6 +189,7 @@ A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`, senza t
   - **Bloccante** — `sì, per <cosa blocca>` quando un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no` altrimenti.
 - **La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità: «Blocca S{N}, per <cosa blocca>; non bloccano S{N} e S{N}; la più grave è S{N}.» Senza bloccanti: «Nessuna blocca; la più grave è S{N}.»
 - **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
+- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati tali e quali dalla tabella: lo scenario che scrivi prima di stampare la sezione e quelli che scrivi dopo la risposta. I valori restano i tuoi anche quando l'umano li contesta, e la sua correzione entra nell'approfondimento. Il valore di Bloccante va fra virgolette doppie e senza backtick, perché la shell eseguirebbe un backtick come comando.
 
 - **`S{N}` numera da 1 dentro questo report**, e la riga porta l'id e la segnalazione, nient'altro: il testo dopo `— ` è quello che lo scenario cita byte per byte.
 - **Prima di stampare, interroga il registro degli scarti** su ogni segnalazione (`scarti.sh cerca`, regola in contesto): exit `0` vuol dire già scartata con un motivo, e non la riporti.
@@ -197,7 +198,8 @@ A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`, senza t
 
   ```bash
   "${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito --chi agente \
-    --momento flusso --skill run-task --no-commit <<'SCENARIO'
+    --momento flusso --skill run-task --gravita <gravità> --semplicita <semplicità> \
+    --bloccante "<bloccante>" --no-commit <<'SCENARIO'
   <la segnalazione, identica al testo della riga S{N}>
   SCENARIO
   ```
@@ -218,7 +220,8 @@ L'umano risponde come vuole: in prosa, dettando a voce, in ordine sparso, su una
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|scarto|ignora --chi umano \
-  --momento flusso --skill run-task [--ancora <path>]... --no-commit <<'SCENARIO'
+  --momento flusso --skill run-task --gravita <gravità> --semplicita <semplicità> --bloccante "<bloccante>" \
+  [--ancora <path>]... --no-commit <<'SCENARIO'
 <la segnalazione, identica al testo della riga S{N}>
 <le parole dell'umano su quella segnalazione: il perché sullo scarto, l'approfondimento sulle altre uscite>
 SCENARIO
@@ -249,7 +252,8 @@ DELEGA="$(cat <<'DELEGA'
 DELEGA
 )"
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|scarto|ignora --chi delega \
-  --delega "$DELEGA" --momento flusso --skill run-task [--ancora <path>]... --no-commit <<'SCENARIO'
+  --delega "$DELEGA" --momento flusso --skill run-task --gravita <gravità> --semplicita <semplicità> \
+  --bloccante "<bloccante>" [--ancora <path>]... --no-commit <<'SCENARIO'
 <la segnalazione, identica al testo della riga S{N}>
 <le parole di chi firma su quella segnalazione: il perché sullo scarto, l'approfondimento sulle altre uscite>
 SCENARIO
