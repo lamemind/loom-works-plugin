@@ -314,7 +314,7 @@ Un membro fermo su una domanda aspetta l'utente, non l'orchestrator. L'orchestra
 **Cosa proponi.**
 
 - **Preflight** — una risposta per ogni `D{N}`: la strada (`D2.B`, o una nuova in prosa) e il perché, ricavato dal piano, dai fatti del perimetro orchestrabile e dalle decisioni già congelate negli altri membri. Sulle `P{N}` taci, salvo una che contraddice una decisione congelata in un altro membro: la nomini, con le due decisioni a confronto.
-- **Segnalazioni** — per ogni `S{N}` un'uscita, `subito` · `task` · `scarto` · `ignora`, col perché; per `scarto` anche il motivo che finirà nel registro degli scarti.
+- **Segnalazioni** — in testa la riga di sintesi e la tabella delle segnalazioni del report, copiate come il report le stampa, perché l'utente decide leggendo i tre valori di ogni riga; un report senza tabella non ne ha da copiare. Poi per ogni `S{N}` un'uscita, `subito` · `task` · `scarto` · `ignora`, col perché; per `scarto` anche il motivo che finirà nel registro degli scarti.
 - **Domanda in prosa** — la domanda libera di un turno: una scelta, una conferma, un dato che manca. In `claude -p` `AskUserQuestion` non esiste, e la riga dell'organigramma chiede alle conversazioni dell'orchestrator di scrivere la domanda nel testo finale. Vale anche per il checkpoint, che chiede per esempio se accendere `drainable`.
 
 **Una proposta per membro fermo**, scritta in chat come blocco pronto da mandare: membro, cosa chiede, il testo del messaggio, il perché di ogni scelta. Con più membri fermi, **in testa quello che sblocca più membri**. Una risposta che rischia un danno — un dato cancellato, un trigger spento, una tabella altrui — la dici per esteso: cosa sparisce e cosa resta. Scrivi la proposta in `## Proposte in sospeso` della memoria.

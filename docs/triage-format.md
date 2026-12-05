@@ -68,6 +68,8 @@ Le definizioni operative, un valore per riga:
 
 **I valori sono il self-report dell'agente che ha prodotto la segnalazione.** Li assegna l'agente che scrive il report, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita, e non la decidono al posto suo. Un valore che l'umano contesta resta com'era, nella tabella e nello scenario: la correzione dell'umano sta nelle sue parole, e quindi nell'`Approfondimento`. Il confronto fra i valori dell'agente e le parole dell'umano misura quanto l'agente pesa le segnalazioni come l'umano, e un valore riscritto dopo la risposta cancellerebbe proprio quella misura.
 
+**La tabella viaggia con le segnalazioni.** Quando `drive-task` o l'orchestrator di un perimetro orchestrabile portano nella propria chat le segnalazioni di un report, copiano la riga di sintesi e la tabella come il report le stampa, prima delle `S{N}` e delle risposte proposte: chi decide in quella chat, l'utente o la conversazione che ha la delega, legge gli stessi valori del report.
+
 **Ogni scenario copia i tre valori dalla riga della sua segnalazione** (§Struttura di un record): lo scenario che l'agente scrive prima di stampare la sezione e quelli scritti dopo la risposta, dall'umano o su delega. Uno scenario scritto a posteriori da un report senza tabella nasce senza i tre campi.
 
 ## La decisione su delega
