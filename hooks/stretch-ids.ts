@@ -97,6 +97,69 @@ export function stretchIds(text: string, tasks: TaskTable): string {
   return out
 }
 
+/** Se il testo contiene uno stretch, anche non chiuso, fuori da span e blocchi di codice. */
+export function holdsStretch(text: string): boolean {
+  for (let i = 0; i < text.length; ) {
+    const stop = i === 0 || text[i - 1] === '\n' ? fenceEnd(text, i, false) : undefined
+    if (stop !== undefined) i = stop
+    else if (text[i] === '`') i = codeSpanEnd(text, i)
+    else if (text.startsWith('{{', i)) return true
+    else i += 1
+  }
+
+  return false
+}
+
+/**
+ * Il testo di una risposta come lo mostra il filtro di streaming di cc-stretch
+ * (`hideLongForms`): ogni stretch ridotto alla forma breve, e via le righe che
+ * contenevano solo testo di una forma lunga.
+ */
+export function shownForm(raw: string): string {
+  const open: { isLong: boolean }[] = []
+  let fence: string | undefined
+  let span: string | undefined
+  return raw
+    .split('\n')
+    .flatMap(line => {
+      const opening = fence === undefined && span === undefined ? /^[ \t]*(`{3,}|~{3,})/.exec(line)?.[1] : undefined
+      let start = 0
+      if (fence !== undefined || opening !== undefined) {
+        const isShown = open.length === 0 || (open.length === 1 && open[0]?.isLong === false)
+        const close = fence === undefined ? undefined : fenceCloseOn(line, fence, open.at(-1)?.isLong === true)
+        if (fence === undefined) fence = opening
+        else if (close !== undefined) fence = undefined
+        if (close === undefined || close === line.length) return isShown ? [line] : []
+        start = close
+      }
+      let out = ''
+      for (let i = start; i < line.length; i++) {
+        const top = open.at(-1)
+        const isShown = open.length === 0 || (open.length === 1 && top?.isLong === false)
+        if (span !== undefined || line[i] === '`') {
+          const run = span ?? /^`+/.exec(line.slice(i))?.[0] ?? '`'
+          const end = line.indexOf(run, span === undefined ? i + run.length : i)
+          const stop = end === -1 ? line.length : end + run.length
+          span = end === -1 ? run : undefined
+          if (isShown) out += line.slice(i, stop)
+          i = stop - 1
+        } else if (line.startsWith('{{', i) && top?.isLong !== false) {
+          open.push({ isLong: false })
+          i++
+        } else if (top?.isLong === false && line[i] === '|') {
+          top.isLong = true
+        } else if (top !== undefined && line.startsWith('}}', i)) {
+          open.pop()
+          i++
+        } else if (isShown) {
+          out += line[i]
+        }
+      }
+      return out.trim() === '' && line.trim() !== '' ? [] : [out]
+    })
+    .join('\n')
+}
+
 function idAt(text: string, i: number): string | undefined {
   if (text[i] !== 'T' || (i > 0 && BLOCKS_BEFORE.test(text[i - 1] ?? ''))) return undefined
   ID_AT.lastIndex = i

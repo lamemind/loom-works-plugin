@@ -1,8 +1,9 @@
-import { parseTasksTable } from './stretch-ids.ts'
-import type { TaskTable } from './stretch-ids.ts'
+import { parseTasksTable } from './stretch-ids'
+import type { TaskTable } from './stretch-ids'
 
-/** Le due letture che servono al lettore: nel modulo le fa `$.fs`, nei test un finto filesystem. */
+/** Le letture che servono al lettore: nel modulo le fa `$.fs`, nei test un finto filesystem. */
 export type Files = {
+  exists: (path: string) => Promise<boolean>
   stat: (path: string) => Promise<{ kind: string; mtimeMs: number }>
   read: (path: string) => Promise<string>
 }
@@ -57,7 +58,10 @@ export function taskTableReader(): TaskTableReader {
   }
 }
 
+// `exists` prima di `stat`: un `stat` su un file assente scrive una riga di errore nel log
+// di debug di Claude Code, e la risalita ne produrrebbe una per cartella in ogni progetto senza loom-works.
 async function mtimeOf(files: Files, path: string): Promise<number | undefined> {
+  if (!(await files.exists(path).catch(() => false))) return undefined
   const found = await files.stat(path).catch(() => undefined)
   return found?.kind === 'file' ? found.mtimeMs : undefined
 }
