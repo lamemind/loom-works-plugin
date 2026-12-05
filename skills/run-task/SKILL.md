@@ -165,13 +165,30 @@ Una segnalazione è un problema incontrato durante il lavoro che chiede una deci
 ```
 **🚦 Segnalazioni**
 
+<la riga di sintesi>
+
+| Segnalazione | Gravità | Semplicità del rimedio | Bloccante |
+| --- | --- | --- | --- |
+| S{N} <la segnalazione in poche parole> | <gravità> | <semplicità> | <bloccante> |
+| S{N} <ciò che hai corretto, in poche parole> | <gravità> | <semplicità> | <bloccante> |
+
 **S{N}** — <la segnalazione, su una riga>
   subito · task · scarto · ignora
 **S{N}** — <ciò che hai corretto di tua iniziativa, su una riga>
   ☑ subito (agente) · task · scarto · ignora
 ```
 
-A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`.
+A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`, senza tabella.
+
+**La tabella e la riga di sintesi stanno fra il titolo e le righe `**S{N}** — `, con almeno una segnalazione.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola così si applica riga per riga solo a valori chiusi.
+
+- **Una riga per segnalazione**, nell'ordine delle `S{N}`, comprese quelle che hai corretto di tua iniziativa. La prima cella porta `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero sta nella riga `**S{N}** — ` sotto, ed è quello che lo scenario cita.
+- **Ogni cella porta un valore solo, dal vocabolario chiuso della sua colonna:**
+  - **Gravità** — che cosa succede se la segnalazione resta com'è. `alta`: un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, la rottura di un contratto che altri componenti leggono. `media`: un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: nessun effetto sul comportamento — forma, leggibilità, un residuo.
+  - **Semplicità del rimedio** — quanto costa chiuderla. `alta`: il rimedio è noto, sta in pochi punti di un file, non richiede nessuna decisione e si chiude in questa conversazione. `media`: il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede un banco o un rilascio. `bassa`: il rimedio non è noto, oppure richiede una decisione di design, una misura o un lavoro in un altro progetto.
+  - **Bloccante** — `sì, per <cosa blocca>` quando un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no` altrimenti.
+- **La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità: «Blocca S{N}, per <cosa blocca>; non bloccano S{N} e S{N}; la più grave è S{N}.» Senza bloccanti: «Nessuna blocca; la più grave è S{N}.»
+- **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
 
 - **`S{N}` numera da 1 dentro questo report**, e la riga porta l'id e la segnalazione, nient'altro: il testo dopo `— ` è quello che lo scenario cita byte per byte.
 - **Prima di stampare, interroga il registro degli scarti** su ogni segnalazione (`scarti.sh cerca`, regola in contesto): exit `0` vuol dire già scartata con un motivo, e non la riporti.
