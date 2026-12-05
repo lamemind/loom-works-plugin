@@ -1,12 +1,12 @@
 # Il file degli scenari di triage — formato del record e sede
 
-Contratto per chi **scrive e conta** gli scenari di triage: la sezione del report da cui nascono, la sede su disco, i campi di un record — le parole dell'umano comprese —, la decisione presa su delega dell'utente, la regola che manda lo scarto nel registro degli scarti e tiene l'ignora fuori, l'assenza di ogni default, e l'uscita eseguita in un altro progetto.
+Contratto per chi **scrive e conta** gli scenari di triage: la sezione del report da cui nascono e la sua tabella delle segnalazioni, la sede su disco, i campi di un record — le parole dell'umano comprese —, la decisione presa su delega dell'utente, la regola che manda lo scarto nel registro degli scarti e tiene l'ignora fuori, l'assenza di ogni default, e l'uscita eseguita in un altro progetto.
 
 Uno **scenario** è la decisione presa su una segnalazione del report di fine skill: la segnalazione citata alla lettera, l'uscita scelta fra `subito` · `task` · `scarto` · `ignora`, e chi l'ha scelta. Il file degli scenari sta **fuori dal sistema documentale**, per la stessa ragione del registro degli scarti (`scarti-format.md`): un record è datato, cita alla lettera e porta chi ha deciso, e nessuno di questi tratti ha posto in una doc as-is. È stato di task, e nessun attore del sistema doc lo legge, lo misura o lo instrada.
 
 ## Il report e la risposta
 
-Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta. Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le quattro uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1.
+Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta. Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le quattro uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1. Nel report di `run-task` e di `checkpoint-task` le righe `**S{N}** — ` stanno sotto una riga di sintesi e una tabella che pesa ogni segnalazione (§La tabella delle segnalazioni).
 
 Ciò che l'agente ha corretto di sua iniziativa sta **dentro** la sezione, con «subito» già marcato e `Chi: agente`, mai in un inciso del report: è una decisione già presa, e resta ribaltabile solo se l'umano la vede fra le segnalazioni. Il suo scenario si scrive prima di stampare la sezione. L'agente non scarta e non ignora: una segnalazione che ritiene irrilevante la riporta comunque con le quattro uscite.
 
@@ -28,6 +28,47 @@ Le quattro uscite nel flusso:
 La conferma vale quanto il ribaltamento: «ok» sulla segnalazione marcata dall'agente è uno scenario `subito` dell'umano accanto a quello dell'agente, e i due record sono il dato che misura quanto l'agente decide come l'umano.
 
 **Il modello della riga nel body delle skill porta `S{N}`, mai un numero.** Il body di una skill entra nel transcript a ogni invocazione: un id in grassetto con un numero vero lì verrebbe contato come segnalazione stampata da chi conta gli id a `grep` sui transcript. Il titolo invece compare per forza anche lì, e nei tool call che lo scrivono: chi lo cerca in un transcript filtra i blocchi di testo dell'assistente.
+
+## La tabella delle segnalazioni
+
+Nel report di `run-task` e di `checkpoint-task`, con almeno una segnalazione, la sezione porta fra il titolo e le righe `**S{N}** — ` una riga di sintesi e una tabella con una riga per segnalazione, nell'ordine delle `S{N}`, comprese quelle che l'agente ha corretto di sua iniziativa:
+
+```markdown
+**🚦 Segnalazioni**
+
+Blocca S2, per il DLV 7; non bloccano S1 e S3; la più grave è S3.
+
+| Segnalazione | Gravità | Semplicità del rimedio | Bloccante |
+| --- | --- | --- | --- |
+| S1 riapertura di un prodotto chiuso | media | alta | no |
+| S2 buchi di formato | bassa | alta | sì, per il DLV 7 |
+| S3 token in chiaro | alta | alta | no |
+```
+
+A zero segnalazioni la sezione resta la riga `**🚦 Segnalazioni** — nessuna`, senza tabella. La sezione di `checkpoint-perimeter` non porta la tabella: stampa le sole righe `**S{N}** — `, e i suoi scenari nascono senza i tre campi della tabella.
+
+**I vocabolari sono chiusi perché l'umano decide con regole che attraversano le righe.** Davanti a più segnalazioni l'umano decide spesso in un turno solo, con una regola generale — «le semplici da chiudere subito», «i bloccanti come ritieni opportuno» —, e una regola così si applica riga per riga solo se ogni colonna ammette pochi valori fissi. Per la stessa ragione ogni cella porta un valore solo.
+
+**La prima cella porta l'id senza grassetto e la segnalazione in poche parole.** Il testo intero sta nella riga `**S{N}** — ` sotto, che lo scenario cita byte per byte. Chi conta le segnalazioni stampate su un transcript conta gli id in grassetto: un id in grassetto anche nella tabella conterebbe ogni segnalazione due volte.
+
+**La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità. Senza bloccanti dice «Nessuna blocca» e indica la più grave.
+
+Le definizioni operative, un valore per riga:
+
+| Colonna | Valore | Quando |
+|---|---|---|
+| Gravità | `alta` | il problema segnalato, lasciato com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono |
+| | `media` | il problema produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare |
+| | `bassa` | il problema non ha effetto sul comportamento: forma, leggibilità, un residuo |
+| Semplicità del rimedio | `alta` | il rimedio è noto, sta in pochi punti di un file, non richiede nessuna decisione e si chiude nella conversazione del report |
+| | `media` | il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede un banco di test da scrivere |
+| | `bassa` | il rimedio non è noto, oppure richiede una decisione di design, una misura o un lavoro in un altro progetto |
+| Bloccante | `sì, per <cosa blocca>` | un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task |
+| | `no` | nessun lavoro aspetta la segnalazione |
+
+**I valori sono il self-report dell'agente che ha prodotto la segnalazione.** Li assegna l'agente che scrive il report, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita, e non la decidono al posto suo. Un valore che l'umano contesta resta com'era, nella tabella e nello scenario: la correzione dell'umano sta nelle sue parole, e quindi nell'`Approfondimento`. Il confronto fra i valori dell'agente e le parole dell'umano misura quanto l'agente pesa le segnalazioni come l'umano, e un valore riscritto dopo la risposta cancellerebbe proprio quella misura.
+
+**Ogni scenario copia i tre valori dalla riga della sua segnalazione** (§Struttura di un record): lo scenario che l'agente scrive prima di stampare la sezione e quelli scritti dopo la risposta, dall'umano o su delega. Uno scenario scritto a posteriori da un report senza tabella nasce senza i tre campi.
 
 ## La decisione su delega
 
@@ -70,7 +111,7 @@ Sta sotto la docs-root perché la docs-root è per-progetto: un progetto che tie
 ```
 
 - **Riga 1 è la segnalazione alla lettera**, byte per byte come stampata nel report dopo `**S{N}** — `: backtick, virgolette e spazi restano com'erano. È la chiave con cui una segnalazione ritrovata in un transcript si accoppia al suo scenario. Per questo il record è markdown e non JSON: un escaper fra il testo stampato e il file renderebbe la citazione un'altra stringa.
-- **L'header è a campi**, nell'ordine canonico della tabella sotto. `Delega` compare solo con `Chi: delega`, `Approfondimento` solo quando chi risponde ha detto qualcosa oltre l'uscita, `Scarto` solo sullo scarto, `Ancore` solo sull'ignora: l'ultimo campo è `Scarto` o `Ancore` quando ci sono, e i due non coesistono mai.
+- **L'header è a campi**, nell'ordine canonico della tabella sotto. `Delega` compare solo con `Chi: delega`, `Gravità`, `Semplicità del rimedio` e `Bloccante` solo quando lo scenario copia la riga della tabella delle segnalazioni, `Approfondimento` solo quando chi risponde ha detto qualcosa oltre l'uscita, `Scarto` solo sullo scarto, `Ancore` solo sull'ignora: l'ultimo campo è `Scarto` o `Ancore` quando ci sono, e i due non coesistono mai.
 - **Nessun corpo.** Il perché di uno scarto sta nel record dello scarto: duplicarlo qui lo farebbe divergere al primo record scritto a mano. L'ignora non ha perché: la sua ragione è la marginalità, e chiederla costa più della decisione.
 - **Le parole dell'umano, di chi decide su delega e della delega stanno in un campo di header, su una riga, mai in un corpo.** I lettori del record — l'awk di `conta` e i `grep` delle misure — cercano righe `- **Campo**:` su tutto il file, non solo nell'header: in un corpo libero una riga che iniziasse come un campo verrebbe letta come campo, mentre un valore scritto dopo l'etichetta sulla stessa riga non può. Il comando rifiuta un a-capo nel valore, come nella segnalazione: parole dette su più righe si uniscono con uno spazio prima di passarle.
 
@@ -104,6 +145,24 @@ Le parole di chi risponde, quando la risposta le porta, stanno nel campo `Approf
 - **Approfondimento**: task, ma come DLV della task aperta sul banco: è lo stesso difetto di `run_in_background`, non uno nuovo
 ```
 
+I tre valori della tabella delle segnalazioni, quando lo scenario li copia, stanno dopo `Data` e prima di `Approfondimento`:
+
+```markdown
+# `deck-run` accetta un `--model` fuori dominio e lo passa a `claude`
+
+- **Uscita**: subito
+- **Chi**: umano
+- **Momento**: flusso
+- **Skill**: run-task
+- **Progetto**: loom-works
+- **Sessione**: 0a0f369d-c827-4fd4-ba34-ddc1b3be56c3
+- **Data**: 2026-09-24 18:45
+- **Gravità**: media
+- **Semplicità del rimedio**: alta
+- **Bloccante**: no
+- **Approfondimento**: le semplici da chiudere subito
+```
+
 Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, subito dopo `Chi`, e quelle di chi ha deciso nell'`Approfondimento`:
 
 ```markdown
@@ -130,6 +189,9 @@ Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, s
 | `Progetto` | `[A-Za-z0-9._-]+` | l'`id` di `.claude/loom-works.json`, override `--progetto` |
 | `Sessione` | `[A-Za-z0-9._:-]+` | `CLAUDE_CODE_SESSION_ID`, override `--sessione` |
 | `Data` | `YYYY-MM-DD HH:MM` | la scrive il comando |
+| `Gravità` | `bassa` \| `media` \| `alta` | il valore della riga della tabella delle segnalazioni, self-report dell'agente; i tre valori della tabella stanno nel record tutti e tre o nessuno |
+| `Semplicità del rimedio` | `bassa` \| `media` \| `alta` | come `Gravità` |
+| `Bloccante` | `no` \| `sì, per <cosa blocca>` | come `Gravità`; su una riga, con `<cosa blocca>` non vuoto |
 | `Approfondimento` | testo libero, una riga | le parole di chi risponde alla lettera; solo con `Chi: umano` o `delega` e `Uscita` diversa da `scarto`, presente solo quando la risposta le porta |
 | `Scarto` | id di un record in `scarti/` | solo con `Uscita: scarto`; lo scrive il comando |
 | `Ancore` | path relativi alla project root, separati da `, ` | solo con `Uscita: ignora`, almeno uno, ognuno deve esistere |
@@ -194,6 +256,8 @@ Un solo script, `scripts/task/triage.sh`, con due sottocomandi. Il dettaglio d'u
 triage.sh scenario --slug <slug> --uscita subito|task|scarto|ignora --chi umano|agente|delega \
                    --momento flusso|posteriori --skill <nome> [--delega <testo>] \
                    [--progetto <id>] [--sessione <id>] \
+                   [--gravita bassa|media|alta --semplicita bassa|media|alta \
+                    --bloccante 'no'|'sì, per <cosa blocca>'] \
                    [--ancora <path>]... [--no-commit] <<'SCENARIO'
 <la segnalazione alla lettera, su una riga>
 <le parole di chi decide: il perché dello scarto, anche su più righe;
@@ -207,13 +271,15 @@ triage.sh conta [--dal <YYYY-MM-DD[ HH:MM]>] [--sessione <id>]
 
 **La segnalazione arriva su stdin**, riga 1, e le righe dopo sono le parole di chi decide, che l'uscita smista: il perché sullo scarto, l'approfondimento su `subito`, `task` e `ignora`. Una grammatica sola per le quattro uscite, perché le parole di chi decide portano backtick e apostrofi quanto la segnalazione e vogliono lo stesso canale. Un heredoc col delimitatore fra apici è l'unico canale che porta un testo arbitrario intatto: fra virgolette doppie la shell eseguirebbe i backtick come comandi, fra apici singoli ogni apostrofo va spezzato a mano. `--segnalazione`, `--perche` e `--approfondimento` esistono per chi chiama da uno script; lo stesso campo passato sui due canali è un rifiuto.
 
+**I tre valori della tabella passano tutti e tre o nessuno.** `--gravita`, `--semplicita` e `--bloccante` vengono dalla stessa riga della tabella, e uno o due soli sono un rifiuto (exit 1), come un valore fuori vocabolario: `si` senza accento, `sì` senza ciò che blocca, una maiuscola. Valgono con ogni uscita e con ogni autore. I nomi dei flag non hanno accenti perché si digitano; i nomi dei campi nel record li hanno, perché si leggono.
+
 **Le parole della delega passano solo da `--delega`**, perché lo stdin porta già segnalazione e parole di chi decide. Per tenerle intatte chi chiama le legge prima in una variabile da un heredoc fra apici, nella stessa invocazione: `DELEGA="$(cat <<'DELEGA'` … `DELEGA` `)"`, poi `--delega "$DELEGA"`. Una variabile fra virgolette doppie non riesegue il suo contenuto: backtick e `$` restano testo.
 
 **`scenario` committa da sé** i propri file, con pathspec e senza push. Chi batcha — la skill che scrive più scenari dopo un report — passa `--no-commit` e committa i path che il comando stampa.
 
-**`conta` stampa una tabella a tab**, una riga per chiave: il totale, `umano`, `agente` e `delega`, le dodici coppie `<uscita>.<chi>`, i due momenti, gli scenari dell'umano con l'approfondimento (`approfondimento`) e quelli su delega (`approfondimento.delega`), i record malformati, la data del primo e dell'ultimo record. Con `--dal` aggiunge la colonna dei soli record da quella data in poi. Le righe `scarto.agente` e `ignora.agente` valgono 0 per costruzione. La riga `approfondimento` conta le sole parole dell'umano e non include gli scarti, le cui parole stanno nel record dello scarto: chi vuole tutte le risposte dell'umano con parole registrate la somma a `scarto.umano`. L'autore `delega` ha righe sue e non entra in nessuna riga dell'umano o dell'agente: chi legge una cella per nome la trova col significato di sempre.
+**`conta` stampa una tabella a tab**, una riga per chiave: il totale, `umano`, `agente` e `delega`, le dodici coppie `<uscita>.<chi>`, i due momenti, gli scenari dell'umano con l'approfondimento (`approfondimento`) e quelli su delega (`approfondimento.delega`), i record malformati, la data del primo e dell'ultimo record. Con `--dal` aggiunge la colonna dei soli record da quella data in poi. Le righe `scarto.agente` e `ignora.agente` valgono 0 per costruzione. I tre valori della tabella non hanno righe: li legge chi decide un'uscita, non chi conta. La riga `approfondimento` conta le sole parole dell'umano e non include gli scarti, le cui parole stanno nel record dello scarto: chi vuole tutte le risposte dell'umano con parole registrate la somma a `scarto.umano`. L'autore `delega` ha righe sue e non entra in nessuna riga dell'umano o dell'agente: chi legge una cella per nome la trova col significato di sempre.
 
-**Il filtro di validità tiene il vocabolario dei campi chiusi**: un record con un valore fuori dominio conta in `malformati` e in nessun'altra riga. Lo stesso vale per un record `delega` senza il campo `Delega`, per un campo `Delega` su un altro autore, e per un `Approfondimento` con `Chi: agente` — la regola con cui lo scenario si scrive. Ne discende che ogni record cade in una riga: o conta in `scenari` con ogni suo campo, o conta in `malformati`.
+**Il filtro di validità tiene il vocabolario dei campi chiusi**: un record con un valore fuori dominio conta in `malformati` e in nessun'altra riga. Lo stesso vale per un record `delega` senza il campo `Delega`, per un campo `Delega` su un altro autore, per un `Approfondimento` con `Chi: agente`, e per un record coi tre valori della tabella fuori vocabolario o presenti solo in parte — la regola con cui lo scenario si scrive. Ne discende che ogni record cade in una riga: o conta in `scenari` con ogni suo campo, o conta in `malformati`.
 
 ## L'uscita eseguita in un altro progetto
 
