@@ -1,4 +1,4 @@
-CONTRATTI ATTIVI — nucleo dei contratti, riproposto a ogni turno contro il drift.
+CONTRATTI ATTIVI — nucleo dei contratti, riproposto periodicamente contro il drift.
 
 DOC (doc-management.md) — quattro layer: online contiene la mappa, importata con @-import in CLAUDE.md · offline contiene il perché e l'estraneo, in {docs_root}/reference/ · → codice, indicato con file e simbolo · → fonte viva, che viene interrogata. L'inbox ({docs_root}/inbox/) è il PUNTO D'ARRIVO di una nozione: la nozione resta lì, indicizzata, e nessun processo la sposta in reference/. Un inbox drainable descrive un rilascio chiuso: se contraddice reference/, prevale l'inbox, e se contiene branch: prevale solo per chi lavora su quel branch. Un inbox NON drainable descrive lavoro in corso: il contrasto con reference/ è un'inconsistenza, non una precedenza, e l'inbox appartiene alla task che lo scrive.
 NON VA IN DOC: cronaca (la sequenza degli eventi accaduti) · intenzione · ipotesi · cantiere · scarto · eco · inventario · calco (una cifra o una classifica copiata da una fonte che cambia) · cornice (il testo che annuncia il testo).

@@ -7,7 +7,7 @@ Manuali, convenzioni e riferimenti tecnici del sistema che il plugin implementa.
 - `task-management.md` — task, ciclo di vita, grafo dipendenze, comandi
 - `scarti.md` — registro degli scarti: interroga prima di risollevare una segnalazione, registra lo scarto motivato. Non lo inietta un `cat`, ma `scripts/context/inject-scarti.sh`: il testo porta un comando eseguibile, e `CLAUDE_PLUGIN_ROOT` non è nell'ambiente del tool Bash — il segnaposto `{PLUGIN_ROOT}` lo riempie l'emitter
 
-**Iniettato a `UserPromptSubmit`**: `restamp.md` — nocciolo dei contratti doc e task ri-timbrato a ogni turno contro il drift. Unica entry a costo moltiplicativo, tetto 4.500 char scritto nel file stesso.
+**Iniettato a `UserPromptSubmit`**: `restamp.md` — nocciolo dei contratti doc e task ri-timbrato contro il drift al primo turno umano di una sessione e poi ogni due (`RESTAMP_EVERY` in `scripts/context/restamp.sh`). Unica entry a costo moltiplicativo, tetto 4.500 char presidiato da `scripts/dev/check-injection-budget.sh`.
 
 **On-demand, letti da path**:
 

@@ -4,8 +4,9 @@
 # riceve un payload mutilato SENZA errori visibili. Questo guard misura ogni entry di
 # hooks/hooks.json contro la soglia operativa (default 9.800) e fallisce se una sfora.
 #
-# Il restamp ha un tetto PROPRIO e piu' stretto (4.500): gira su UserPromptSubmit, cioe'
-# a ogni turno, e non risponde alla stessa economia delle entry SessionStart.
+# Il restamp ha un tetto PROPRIO e piu' stretto (4.500): gira su UserPromptSubmit e si
+# paga una volta ogni due turni umani, e non risponde alla stessa economia delle entry
+# SessionStart.
 #
 # Uso interno pre-publish (vedi plugin-dev.md, flusso di pubblicazione):
 #   ./scripts/dev/check-injection-budget.sh [--project <dir>] [--threshold N]
@@ -24,10 +25,10 @@ set -u
 
 THRESHOLD=9800
 
-# Tetto proprio del restamp, piu' stretto di quello di piattaforma. `UserPromptSubmit`
-# gira a OGNI TURNO, mentre ogni entry `SessionStart` si paga una volta per sessione:
+# Tetto proprio del restamp, piu' stretto di quello di piattaforma. Il restamp si paga
+# una volta ogni due turni umani, mentre ogni entry `SessionStart` si paga una volta per sessione:
 # e' l'unica entry a costo moltiplicativo, e a 9.800 char sarebbe il canale piu' caro
-# del sistema. Il tetto non sta DENTRO il file del restamp: la' una riga si pagherebbe a ogni turno
+# del sistema. Il tetto non sta DENTRO il file del restamp: la' una riga si pagherebbe a ogni restamp
 # anch'essa, e sarebbe cornice per chi esegue il contratto invece di editarlo. Qui e'
 # una guardia che fallisce, non una riga da leggere.
 RESTAMP_THRESHOLD=4500
@@ -101,12 +102,12 @@ done < <(jq -r '.hooks | to_entries[] | .key as $ev | .value[].hooks[].command |
 
 echo
 # Due soglie, due conseguenze diverse: sfondare $THRESHOLD mutila il payload, sfondare
-# quella del restamp non rompe niente subito — moltiplica un costo per ogni turno. Il
+# quella del restamp non rompe niente subito — moltiplica un costo per ogni restamp. Il
 # messaggio le nomina entrambe, o chi legge un OVER sul restamp cerca una mutilazione
 # che non c'e'.
 if [ "$fail" -eq 1 ]; then
   echo "FAIL: almeno una entry sopra la propria soglia (piattaforma $THRESHOLD char, restamp $RESTAMP_THRESHOLD)."
-  echo "  oltre $THRESHOLD il payload arriva mutilato (anteprima 2KB + path); oltre il tetto del restamp il costo si moltiplica per ogni turno."
+  echo "  oltre $THRESHOLD il payload arriva mutilato (anteprima 2KB + path); oltre il tetto del restamp il costo si moltiplica per ogni restamp."
 else
   echo "OK: tutte le entry sotto la propria soglia (piattaforma $THRESHOLD char, restamp $RESTAMP_THRESHOLD)."
 fi

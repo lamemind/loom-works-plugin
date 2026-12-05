@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# loom-works — ri-timbra i contratti nel CONTESTO, solo sui turni umani (hook
-# UserPromptSubmit).
+# loom-works — ri-timbra i contratti nel CONTESTO, solo sui turni umani e con una
+# cadenza (hook UserPromptSubmit).
 #
 # stdout -> contesto del modello.
 #
@@ -58,6 +58,34 @@ case "$stdin_prefix" in
     *'"prompt":"<agent-message from=\"'*)         exit 0 ;;
     *'"prompt":"<cross-session-message from=\"'*) exit 0 ;;
 esac
+
+# LA CADENZA: il restamp esce al primo turno umano di una sessione e poi ogni
+# RESTAMP_EVERY turni umani. Claude Code salva l'output dell'hook nel transcript
+# insieme al messaggio, quindi ogni copia resta nel contesto fino alla compattazione:
+# una copia nuova serve solo a riportare il contratto vicino alla fine del contesto,
+# e una copia a ogni turno fa crescere il costo col numero dei turni.
+#
+# Il contatore dei turni umani sta in un file per sessione, in una cartella
+# temporanea: è uno stato di questa macchina e di questa conversazione, e la cartella
+# di XDG_RUNTIME_DIR, quando esiste, è privata dell'utente. Ogni guasto spinge verso
+# la stampa, come il filtro sopra: senza session_id, con un file illeggibile,
+# corrotto o non scrivibile, o con un link simbolico al posto del file (in /tmp lo
+# può creare un altro utente), il restamp esce a ogni turno.
+RESTAMP_EVERY=2
+session_re='"session_id":"([0-9A-Za-z_-]+)"'
+if [[ "$stdin_prefix" =~ $session_re ]]; then
+    state_file="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/loom-restamp.${BASH_REMATCH[1]}"
+    if [[ ! -L "$state_file" ]]; then
+        human_turns=''
+        { IFS= read -r human_turns < "$state_file"; } 2>/dev/null
+        [[ "$human_turns" =~ ^[0-9]{1,9}$ ]] || human_turns=0
+        human_turns=$(( 10#$human_turns + 1 ))
+        if { printf '%s\n' "$human_turns" > "$state_file"; } 2>/dev/null \
+            && (( (human_turns - 1) % RESTAMP_EVERY != 0 )); then
+            exit 0
+        fi
+    fi
+fi
 
 restamp_text=''
 IFS= read -r -d '' restamp_text < "$restamp_file" || true
