@@ -6,7 +6,7 @@ Uno **scenario** è la decisione presa su una segnalazione del report di fine sk
 
 ## Il report e la risposta
 
-Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta. Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le quattro uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1. Nel report di `run-task` e di `checkpoint-task` le righe `**S{N}** — ` stanno sotto una riga di sintesi e una tabella che pesa ogni segnalazione (§La tabella delle segnalazioni).
+Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta. Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le quattro uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1. In ognuno dei tre report le righe `**S{N}** — ` stanno sotto una riga di sintesi e una tabella che pesa ogni segnalazione (§La tabella delle segnalazioni).
 
 Ciò che l'agente ha corretto di sua iniziativa sta **dentro** la sezione, con «subito» già marcato e `Chi: agente`, mai in un inciso del report: è una decisione già presa, e resta ribaltabile solo se l'umano la vede fra le segnalazioni. Il suo scenario si scrive prima di stampare la sezione. L'agente non scarta e non ignora: una segnalazione che ritiene irrilevante la riporta comunque con le quattro uscite.
 
@@ -31,7 +31,7 @@ La conferma vale quanto il ribaltamento: «ok» sulla segnalazione marcata dall'
 
 ## La tabella delle segnalazioni
 
-Nel report di `run-task` e di `checkpoint-task`, con almeno una segnalazione, la sezione porta fra il titolo e le righe `**S{N}** — ` una riga di sintesi e una tabella con una riga per segnalazione, nell'ordine delle `S{N}`, comprese quelle che l'agente ha corretto di sua iniziativa:
+Nel report di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter`, con almeno una segnalazione, la sezione porta fra il titolo e le righe `**S{N}** — ` una riga di sintesi e una tabella con una riga per segnalazione, nell'ordine delle `S{N}`, comprese quelle che l'agente ha corretto di sua iniziativa:
 
 ```markdown
 **🚦 Segnalazioni**
@@ -45,7 +45,7 @@ Blocca S2, per il DLV 7; non bloccano S1 e S3; la più grave è S3.
 | S3 token in chiaro | alta | alta | no |
 ```
 
-A zero segnalazioni la sezione resta la riga `**🚦 Segnalazioni** — nessuna`, senza tabella. La sezione di `checkpoint-perimeter` non porta la tabella: stampa le sole righe `**S{N}** — `, e i suoi scenari nascono senza i tre campi della tabella.
+A zero segnalazioni la sezione resta la riga `**🚦 Segnalazioni** — nessuna`, senza tabella.
 
 **I vocabolari sono chiusi perché l'umano decide con regole che attraversano le righe.** Davanti a più segnalazioni l'umano decide spesso in un turno solo, con una regola generale — «le semplici da chiudere subito», «i bloccanti come ritieni opportuno» —, e una regola così si applica riga per riga solo se ogni colonna ammette pochi valori fissi. Per la stessa ragione ogni cella porta un valore solo.
 

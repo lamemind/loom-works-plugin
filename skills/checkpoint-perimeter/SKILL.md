@@ -308,14 +308,31 @@ In caso di errore nel commit o nel push: `say_auto "checkpoint $(say_id <id>) fa
 
 ## 🚦 Segnalazioni
 
-La sezione chiude il report sempre, anche vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`. Altrimenti:
+La sezione chiude il report sempre, anche vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, senza tabella. Altrimenti:
 
 ```
 **🚦 Segnalazioni**
 
+<la riga di sintesi>
+
+| Segnalazione | Gravità | Semplicità del rimedio | Bloccante |
+| --- | --- | --- | --- |
+| S{N} <la segnalazione in poche parole> | <gravità> | <semplicità> | <bloccante> |
+
 **S{N}** — <la segnalazione, su una riga>
   subito · task · scarto · ignora
 ```
+
+**La tabella e la riga di sintesi stanno fra il titolo e le righe `**S{N}** — `, con almeno una segnalazione.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola così si applica riga per riga solo a valori chiusi.
+
+- **Una riga per segnalazione**, nell'ordine delle `S{N}`. La prima cella porta `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero sta nella riga `**S{N}** — ` sotto, ed è quello che lo scenario cita.
+- **Ogni cella porta un valore solo, dal vocabolario chiuso della sua colonna:**
+  - **Gravità** — che cosa succede se la segnalazione resta com'è. `alta`: un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, la rottura di un contratto che altri componenti leggono. `media`: un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: nessun effetto sul comportamento — forma, leggibilità, un residuo.
+  - **Semplicità del rimedio** — quanto costa chiuderla. `alta`: il rimedio è noto, sta in pochi punti di un file, non richiede nessuna decisione e si chiude in questa conversazione. `media`: il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede un banco di test da scrivere. `bassa`: il rimedio non è noto, oppure richiede una decisione di design, una misura o un lavoro in un altro progetto.
+  - **Bloccante** — `sì, per <cosa blocca>` quando un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no` altrimenti.
+- **La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità: «Blocca S{N}, per <cosa blocca>; non bloccano S{N} e S{N}; la più grave è S{N}.» Senza bloccanti: «Nessuna blocca; la più grave è S{N}.»
+- **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
+- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati tali e quali dalla tabella. I valori restano i tuoi anche quando l'umano li contesta, e la sua correzione entra nell'approfondimento. Il valore di Bloccante va fra virgolette doppie e senza backtick, perché la shell eseguirebbe un backtick come comando.
 
 Il contratto completo — forma, sede degli scenari, risposta, uscite, uscita in un altro progetto — è `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`. Qui le regole per stampare la sezione:
 
@@ -330,7 +347,8 @@ Il contratto completo — forma, sede degli scenari, risposta, uscite, uscita in
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|scarto|ignora --chi umano \
-  --momento flusso --skill checkpoint-perimeter [--ancora <path>]... --no-commit <<'SCENARIO'
+  --momento flusso --skill checkpoint-perimeter --gravita <gravità> --semplicita <semplicità> --bloccante "<bloccante>" \
+  [--ancora <path>]... --no-commit <<'SCENARIO'
 <la segnalazione, identica al testo della riga S{N}>
 <le parole dell'umano su quella segnalazione>
 SCENARIO
@@ -344,7 +362,8 @@ DELEGA="$(cat <<'DELEGA'
 DELEGA
 )"
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|scarto|ignora --chi delega \
-  --delega "$DELEGA" --momento flusso --skill checkpoint-perimeter [--ancora <path>]... --no-commit <<'SCENARIO'
+  --delega "$DELEGA" --momento flusso --skill checkpoint-perimeter --gravita <gravità> --semplicita <semplicità> \
+  --bloccante "<bloccante>" [--ancora <path>]... --no-commit <<'SCENARIO'
 <la segnalazione, identica al testo della riga S{N}>
 <le parole dell'orchestrator su quella segnalazione>
 SCENARIO
