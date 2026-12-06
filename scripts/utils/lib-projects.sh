@@ -87,17 +87,43 @@ lw_projects_list() {
     done | LC_ALL=C sort
 }
 
-# L'`id` dichiarato da <root>/.claude/loom-works.json, in REPLY; vuoto se il
-# file manca o non porta il campo. Regex e non jq: lo schema ha un solo campo
-# `id`, al primo livello (templates/loom-works.schema.json).
-_lw_config_id() {  # <root> → REPLY
+# Un campo stringa di primo livello di <root>/.claude/loom-works.json, in
+# REPLY; vuoto se il file manca o non porta il campo. Regex e non jq: i campi
+# letti qui, `id` e `docsRoot`, compaiono una volta sola nello schema
+# (templates/loom-works.schema.json).
+_lw_config_field() {  # <root> <campo> → REPLY
     local cfg="${1%/}/.claude/loom-works.json" json=""
-    local re='"id"[[:space:]]*:[[:space:]]*"([^"]*)"'
+    local re="\"$2\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""
     REPLY=""
     [[ -f "$cfg" ]] || return 0
     IFS= read -r -d '' json < "$cfg" || true
     [[ "$json" =~ $re ]] && REPLY="${BASH_REMATCH[1]}"
     return 0
+}
+
+_lw_config_id() {  # <root> → REPLY
+    _lw_config_field "$1" id
+}
+
+# La cartella dei task file del progetto in <root>, in REPLY: `docsRoot` del
+# suo file, `docs` senza. Per un progetto di un altro repo LOOM_DOCS_ROOT non
+# vale: e' la via di fuga del progetto corrente, non di quello letto.
+_lw_tasks_dir_of() {  # <root> → REPLY
+    _lw_config_field "$1" docsRoot
+    REPLY="${1%/}/${REPLY:-docs}/tasks"
+}
+
+# Un id usato dentro una regex estesa: i caratteri speciali presi alla lettera.
+_lw_ere_escape() {  # <testo> → REPLY
+    local s="$1" out="" c i
+    for (( i=0; i<${#s}; i++ )); do
+        c="${s:i:1}"
+        case "$c" in
+            [.\[\]\(\)\{\}*+?^\$\|\\]) out+="\\${c}" ;;
+            *) out+="$c" ;;
+        esac
+    done
+    REPLY="$out"
 }
 
 # L'`id` del progetto in <root> (default: la root del progetto corrente).

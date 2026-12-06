@@ -58,7 +58,7 @@ Una voce di `membri`:
 
 | Chiave | Tipo | Default | Cosa dice |
 |---|---|---|---|
-| `id` | `"T<n>"` | — | il membro |
+| `id` | `"T<n>"` · `"<id>·T<n>"` | — | il membro; una task di un altro repo porta l'`id` del suo progetto (`perimeter-format.md` §Task di un altro repo) |
 | `passo` | `preflight` · `run` · `checkpoint` | quello dei file | il passo da cui il membro parte in questo giro |
 | `dopo` | lista di stringhe | `[]` | le task che il membro aspetta, per ogni suo passo |
 | `risorse` | lista di stringhe | `[]` | ciò che il ciclo di lavoro del membro occupa |
@@ -75,11 +75,13 @@ Serve dove il piano decide diversamente dai file: `run` su una task S o M ancora
 
 Le task che il membro aspetta prima di **ogni** suo passo, preflight compreso. Tre forme:
 
-- `"T21"` — dopo la chiusura di T21: la sua Prog è ✔️.
+- `"T21"` — dopo la chiusura di T21: la sua Prog è ✔️. Una task di un altro repo si scrive `"antfarm·T21"`, e la sua Prog si legge nel `tasks.md` del suo repo.
 - `"T21:2,4"` — dopo i DLV 2 e 4 di T21, spuntati e **chiusi a ciclo finito**: se T21 è un membro, il ciclo che li ha chiusi deve aver finito il checkpoint e le risposte alle sue segnalazioni. Una task con segnalazioni in sospeso non fa da base a nessuna.
 - `"*"` — dopo la chiusura di tutti gli altri membri, compresi quelli seguiti dall'umano.
 
-Una voce può nominare una task fuori dal perimetro orchestrabile. Una dipendenza aperta che un membro dichiara verso una task fuori dal perimetro orchestrabile ferma il membro anche se il `dopo` non la nomina: lo script la legge da `tree` (`blocked=`). Una voce `T<n>:<dlv>` su quella task la sostituisce: il membro parte quando quei DLV sono spuntati, perché il ciclo di una task fuori dal perimetro orchestrabile lo script non lo vede.
+Un id di task porta l'`id` del suo progetto quando sta in un altro repo, in ogni forma: `"antfarm·T21"`, `"antfarm·T21:2,4"`. L'`id` del proprio progetto davanti a un id vale come l'id nudo, e `verify` li confronta dopo averli ridotti alla stessa forma: `"loom-works·T12"` e `"T12"` in loom-works sono lo stesso membro, e due voci così sono un membro ripetuto.
+
+Una voce può nominare una task fuori dal perimetro orchestrabile, anche in un altro repo. Una dipendenza aperta che un membro dichiara verso una task fuori dal perimetro orchestrabile ferma il membro anche se il `dopo` non la nomina: lo script la legge da `tree` (`blocked=`). Una voce `T<n>:<dlv>` su quella task la sostituisce: il membro parte quando quei DLV sono spuntati, perché il ciclo di una task fuori dal perimetro orchestrabile lo script non lo vede.
 
 ### `risorse`
 
@@ -113,27 +115,29 @@ I membri li legge da sé col lettore unico, `resolve-task.sh <id del perimetro o
 
 1. **Il blocco**: uno solo, JSON valido, ogni campo nel suo dominio.
 2. **Il perimetro orchestrabile**: `perimetro` è l'id chiesto.
-3. **I membri**: le voci del piano sono i membri del lettore, né uno in più né uno in meno. Un membro dichiarato senza task file (`TASK_MEMBER_MISSING`) conta fra i membri.
-4. **Il `dopo`**: ogni task nominata esiste; un perimetro eseguibile non supera il numero dei DLV della task; ogni dipendenza dichiarata da un membro aperto verso un altro membro aperto — `## Dependencies` o grafo di `tasks.md`, le righe `DEPS` di `perimeter.py tree` — sta nel suo `dopo`, con la task o con `*`. Lo script legge l'ordine solo dal piano: una dipendenza aggiunta in un task file dopo la stesura farebbe partire il membro troppo presto.
+3. **I membri**: le voci del piano sono i membri del lettore, né uno in più né uno in meno. Un membro dichiarato senza task file (`TASK_MEMBER_MISSING`) conta fra i membri, e così un membro di un repo che il registro dei progetti non risolve (`TASK_MEMBER_UNRESOLVED`): quest'ultimo è anche un avviso, perché non parte, chi lo aspetta resta fermo e gli altri membri partono.
+4. **Il `dopo`**: ogni task nominata esiste, nel suo repo quando porta l'`id` di un altro progetto, e una task di un repo che il registro non risolve è un avviso; un perimetro eseguibile non supera il numero dei DLV della task; ogni dipendenza dichiarata da un membro aperto verso un altro membro aperto — `## Dependencies` o grafo di `tasks.md`, le righe `DEPS` di `perimeter.py tree` — sta nel suo `dopo`, con la task o con `*`. Lo script legge l'ordine solo dal piano: una dipendenza aggiunta in un task file dopo la stesura farebbe partire il membro troppo presto.
 5. **Le risorse**: due membri aperti con un path in comune che almeno uno dei due scrive — le righe `CONFLICT … materiale` di `perimeter.py tree` — hanno una risorsa in comune o un `dopo` fra loro.
 6. **Il `dlv`** di un membro non supera il numero dei suoi DLV.
 7. **Il `passo`**: un `run` che `run-task` rifiuterebbe, o un `checkpoint` su un membro senza preflight valido, fermano; un passo che i file hanno superato è un avviso.
 8. **I cicli**: nessun gruppo di membri aperti che si aspettano a vicenda, direttamente o attraverso gli altri. Gli archi vengono da `## Dependencies` e dal grafo di `tasks.md` — gli stessi delle righe `CYCLE` di `perimeter.py tree` — e dal `dopo` del piano, dove `*` è un arco verso ogni altro membro aperto, e una voce `T<n>:<dlv>` conta finché quei DLV restano aperti. In un ciclo lo script non lancia nessun membro, e il giro non finisce; un membro chiuso rompe il ciclo. Un `DIFF` per gruppo, con le fonti degli archi.
-9. **Le dipendenze verso un id che il progetto non conosce**: una dipendenza di un membro aperto verso un id senza riga in `tasks.md` — le righe `WARN` di `perimeter.py tree` — è un avviso. La dipendenza resta aperta e il membro non parte; lo script fa partire il giro sugli altri membri, e quando non resta altro da lanciare sveglia l'orchestrator con `fermo`, che nomina l'id.
+9. **Le dipendenze che non si risolvono**: una dipendenza di un membro aperto verso un id senza riga nel `tasks.md` del suo repo, verso un `<id>·T<n>` di un progetto che il registro non conosce, o scritta con la forma con lo spazio — le righe `WARN` di `perimeter.py tree` — è un avviso. La dipendenza resta aperta e il membro non parte; lo script fa partire il giro sugli altri membri, e quando non resta altro da lanciare sveglia l'orchestrator con `fermo`, che nomina l'id.
 10. **Il commit**: il piano è committato, e il file nel working tree è quello del commit.
 
 Le righe:
 
 | Riga | Cosa dice |
 |---|---|
-| `PERIMETRO=<id>\|epica\|custom` · `PLAN=<path>\|assente` · `MEMBRI=<n>` | il perimetro orchestrabile, il piano, quanti membri |
+| `PERIMETRO=<id>\|epica\|custom` · `PLAN=<path>\|assente` · `MEMBRI=<n>` | il perimetro orchestrabile, il piano, quanti membri; fra parentesi quelli senza task file e quelli di un repo non risolto |
 | `ERRORE\|<motivo>` | il piano non si legge: assente, senza folder, blocco mancante o doppio, JSON o campo non validi |
 | `PLAN_COMMIT=<sha>\|? (<motivo>)` | il commit del piano, o perché non c'è |
 | `DIFF\|<tipo>\|<chi>\|<dettaglio>` | un controllo che non passa: `perimetro`, `membri`, `dopo`, `risorse`, `dlv`, `passo`, `ciclo` |
 | `DIFF\|ciclo\|T06 · T09\|<dettaglio>` | un gruppo di membri aperti che si aspettano a vicenda, nell'ordine dei membri; il dettaglio nomina le fonti degli archi (`Dependencies`, `grafo di tasks.md`, `dopo del piano`) |
 | `AVVISO\|passo\|<id>\|<dettaglio>` | un passo di partenza che i file hanno superato |
-| `AVVISO\|dipendenza\|<id>\|<dipendenza>: <causa> — il membro non parte` | una dipendenza del membro verso un id che il progetto non conosce: `id assente nel progetto`, o `task file senza riga in tasks.md` |
-| `CAMBIATO\|<id>\|modificato\|nuovo` | un membro aperto il cui task file è cambiato dopo il commit del piano, o è nato dopo: chi parte lo rilegge, per una collisione che il piano non ha visto |
+| `AVVISO\|dipendenza\|<id>\|<dipendenza>: <causa> — il membro non parte` | una dipendenza del membro che non si risolve: `id assente nel progetto`, `task file senza riga in tasks.md`, `repo non risolto`, `forma con lo spazio` |
+| `AVVISO\|membro\|<id>·T<n>\|repo non risolto — il membro non parte` | un membro di un progetto che il registro dei progetti non conosce, o la cui cartella dichiara un altro `id` |
+| `AVVISO\|dopo\|<id>\|<id>·T<n>: repo non risolto — il membro non parte` | una voce del `dopo` su una task di un progetto che il registro non risolve |
+| `CAMBIATO\|<id>\|modificato\|nuovo` | un membro aperto il cui task file è cambiato dopo il commit del piano, o è nato dopo: chi parte lo rilegge, per una collisione che il piano non ha visto. Per un membro di un altro repo il confronto è sull'ora del commit del piano, con i commit del repo del membro |
 | `VERIFY=ok\|riesame\|stop` | `stop` con un `ERRORE`, un `DIFF` o un piano non committato; `riesame` con un `CAMBIATO`; `ok` altrimenti |
 
 Exit `0` su `ok` e `riesame`, `2` su `stop`, `1` su un id malformato, un task file del perimetro orchestrabile mancante o un lettore dei membri che non risponde.

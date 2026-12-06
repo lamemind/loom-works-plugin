@@ -82,6 +82,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import perimeter  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
 import orchestrator_common  # noqa: E402
 import orchestrator_state  # noqa: E402
+import task_refs  # noqa: E402
 import sessions  # noqa: E402
 
 TASK_ID_PATTERN = re.compile(r"^T\d+$")
@@ -189,17 +190,20 @@ def orchestrator_state_kind(project_root, orchestrator):
     return head["kind"] if head else "illeggibile"
 
 
-def task_lines(project_root, docs, task_id, overview, tasks_md_lines):
+def task_lines(project_root, task_id):
     """La riga `TASK|…` e le righe `DEP|…` della task, con le dipendenze ancora
     aperte: quelle di `## Dependencies` e quelle del grafo, lette con le regole
-    di `perimeter.py tree`."""
-    task = perimeter.read_task(project_root, docs, task_id, overview)
+    di `perimeter.py tree`, comprese le task di altri repo e le voci con la
+    forma con lo spazio, che non si risolvono e contano come aperte."""
+    repos = task_refs.Repos(project_root)
+    overviews = {}
+    task = perimeter.read_task(repos, task_id, overviews)
     if task["file"] is None:
         return None, [], 0
     head = (f"TASK|{task_id}|prog={task['prog']}|size={task['size']}|preflight={task['preflight']}"
             f"|title={task['title']}")
     dependencies = [(dependency, "deps") for dependency in task["deps"] if dependency != task_id]
-    for dependent, dependency, source in perimeter.graph_edges(tasks_md_lines):
+    for dependent, dependency, source in perimeter.graph_edges(repos.tasks_md_lines(project_root)):
         if dependent == task_id and dependency != task_id:
             dependencies.append((dependency, source))
     closed = perimeter.normalize_glyph("✔️")
@@ -208,23 +212,20 @@ def task_lines(project_root, docs, task_id, overview, tasks_md_lines):
         if dependency in seen:
             continue
         seen.add(dependency)
-        progress = perimeter.normalize_glyph(overview.get(dependency, ("?", ""))[0]) or "?"
+        progress = perimeter.repo_progress(repos, dependency, overviews)
         if progress != closed:
             open_count += 1
             lines.append(f"DEP|{dependency}|{progress}|{source}")
+    for text in task["spaced"]:
+        open_count += 1
+        lines.append(f"DEP|{text}|?|{perimeter.SPACED_FORM}")
     return head, lines, open_count
 
 
 def command_check(project_root, task_id, own_session):
     stops = []
     docs = orchestrator_common.docs_root(project_root)
-    try:
-        with open(os.path.join(project_root, docs, "tasks.md"), encoding="utf-8", errors="replace") as tasks_handle:
-            tasks_md_lines = tasks_handle.read().splitlines()
-    except OSError:
-        tasks_md_lines = []
-    overview = perimeter.overview_rows(tasks_md_lines)
-    head, dependency_lines, open_dependencies = task_lines(project_root, docs, task_id, overview, tasks_md_lines)
+    head, dependency_lines, open_dependencies = task_lines(project_root, task_id)
     if head is None:
         print(f"ERROR: task file di {task_id} non trovato", file=sys.stderr)
         return 1

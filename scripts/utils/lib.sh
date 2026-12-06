@@ -209,14 +209,26 @@ lw_resolve_task() {   # [<task-id>]
 # Ortogonale al marker di cappello (`Size: Epic`, dichiarato dal padre su di se'):
 # quello dice "sono un cappello", questo dice "chi sono le mie figlie".
 #
-# Stampa una riga per figlia, ordinate per id numerico (T9 prima di T10):
+# Una figlia di un altro repo nomina il padre con l'`id` del progetto del padre
+# (`**Parent Task**: loom-works·T74`), e nel proprio repo una figlia puo' scrivere
+# lo stesso id qualificato: le due forme valgono, una `**Parent Task**: factory·T74`
+# no, perche' nomina la T74 di un altro progetto. Le figlie di altri repo si
+# cercano nei progetti del registro dei progetti (lib-projects.sh), con un grep
+# solo per progetto: sono decine di cartelle, e su Git Bash un processo per file
+# costerebbe secondi.
+#
+# Stampa una riga per figlia: prima quelle del progetto, ordinate per id
+# numerico (T9 prima di T10), poi quelle degli altri repo, per id del progetto e
+# poi per numero, con l'id qualificato:
 #
 #   TASK_CHILD=T76 /abs/path/runtime/tasks/T76-slug.md
+#   TASK_CHILD=antfarm·T15 /abs/antfarm/docs/tasks/T15-slug.md
 #
 # Nessuna figlia -> nessuna riga, exit 0.
 # Exit: 0 = ok · 1 = id malformato
 lw_task_children() {   # <task-id>
-    local id="${1:-}" root docs dir f cid rows=""
+    local id="${1:-}" root docs dir f cid rows="" own own_re="" pid
+    local -a found=()
 
     if [[ ! "$id" =~ ^T[0-9]+$ ]]; then
         echo "ERROR: id task malformato: '${id}' (atteso T<numero>)" >&2
@@ -226,18 +238,44 @@ lw_task_children() {   # <task-id>
     root="$(lw_find_project_root)"
     docs="$(lw_docs_root)"
     dir="${root}/${docs}/tasks"
+    _lw_config_id "$root"; own="$REPLY"
+    if [[ -n "$own" ]]; then
+        _lw_ere_escape "$own"; own_re="$REPLY"
+    fi
 
     for f in "${dir}"/*.md; do
         [[ -f "$f" ]] || continue
-        grep -qE "^[[:space:]]*-?[[:space:]]*\*\*Parent Task\*\*:[[:space:]]*${id}([^0-9]|\$)" "$f" || continue
+        grep -qE "^[[:space:]]*-?[[:space:]]*\*\*Parent Task\*\*:[[:space:]]*(${own_re:+${own_re}·})?${id}([^0-9]|\$)" "$f" || continue
         cid="$(basename "$f" .md)"
         cid="${cid%%-*}"
         rows+="${cid#T}|${cid}|${f}"$'\n'
     done
 
-    [[ -n "$rows" ]] || return 0
+    if [[ -n "$rows" ]]; then
+        printf '%s' "$rows" | sort -t'|' -k1,1n | while IFS='|' read -r _ cid f; do
+            printf 'TASK_CHILD=%s %s\n' "$cid" "$f"
+        done
+    fi
 
-    printf '%s' "$rows" | sort -t'|' -k1,1n | while IFS='|' read -r _ cid f; do
+    [[ -n "$own" ]] || return 0
+    rows=""
+    _lw_projects_load
+    for pid in "${!_LW_PROJECTS[@]}"; do
+        [[ "$pid" != "$own" ]] || continue
+        _lw_project_dir "$pid" || continue
+        _lw_tasks_dir_of "$REPLY"
+        [[ -d "$REPLY" ]] || continue
+        mapfile -t found < <(grep -lE "^[[:space:]]*-?[[:space:]]*\*\*Parent Task\*\*:[[:space:]]*${own_re}·${id}([^0-9]|\$)" "$REPLY"/*.md 2>/dev/null)
+        for f in "${found[@]}"; do
+            f="${f%$'\r'}"
+            cid="${f##*/}"
+            cid="${cid%%-*}"
+            [[ "$cid" =~ ^T[0-9]+$ ]] || continue
+            rows+="${pid}|${cid#T}|${pid}·${cid}|${f}"$'\n'
+        done
+    done
+    [[ -n "$rows" ]] || return 0
+    printf '%s' "$rows" | LC_ALL=C sort -t'|' -k1,1 -k2,2n | while IFS='|' read -r _ _ cid f; do
         printf 'TASK_CHILD=%s %s\n' "$cid" "$f"
     done
 }
@@ -248,7 +286,8 @@ lw_task_children() {   # <task-id>
 #
 #   - `Size: Custom` nell'header  -> la lista `## Membri` del file, nell'ordine
 #     del file: una riga a colonna zero che comincia con `- `, vale il primo
-#     `T<numero>` della riga (stessa tolleranza di `**Parent Task**`).
+#     riferimento a una task della riga, `T<numero>` o `<id>·T<numero>`
+#     (stessa tolleranza di `**Parent Task**`).
 #     `Size: Mandate`, il nome di prima della lista custom, vale uguale e senza
 #     scadenza: lo riscrive prepare-perimeter quando passa sul file
 #   - ogni altra task             -> le figlie, da lw_task_children
@@ -265,21 +304,30 @@ lw_task_children() {   # <task-id>
 # Stampa:
 #
 #   TASK_MEMBERS_SRC=list|parent
-#   TASK_MEMBERS_COUNT=2
+#   TASK_MEMBERS_COUNT=3
 #   TASK_MEMBER=T52 /abs/path/runtime/tasks/T52-slug.md
 #   TASK_MEMBER_MISSING=T58
+#   TASK_MEMBER=antfarm·T15 /abs/antfarm/docs/tasks/T15-slug.md
+#   TASK_MEMBER_UNRESOLVED=lw·T12
 #   TASK_MEMBER=T61 /abs/path/runtime/tasks/T61-slug.md
 #
 # TASK_MEMBER_MISSING e' un membro dichiarato senza task file: fuori dal
 # conteggio, e non ferma il lettore — una task purgata da clean-tasks e' un caso
-# normale, chi consuma decide. Una lista custom senza `## Membri` da' zero
-# membri: non ripiega sulle figlie, i membri di una lista custom sono la lista.
+# normale, chi consuma decide. TASK_MEMBER_UNRESOLVED e' un membro di un
+# progetto che il registro dei progetti non risolve: fuori dal conteggio, con una
+# riga sua perche' il rimedio e' un altro, registrare il progetto o correggere
+# il prefisso. Un membro scritto con l'`id` del proprio progetto esce nudo, e
+# conta come lo stesso membro scritto senza. Una lista custom senza `## Membri`
+# da' zero membri: non ripiega sulle figlie, i membri di una lista custom sono
+# la lista.
 #
 # Nessun sottoprocesso per riga o per membro: su Git Bash ognuno e' un fork emulato.
 # Exit: 0 = ok · 1 = id malformato · 2 = task file assente
 lw_task_members() {   # <task-id>
     local id="${1:-}" root docs dir file="" candidate line size=""
     local in_section=0 in_fence=0 member path seen=" " rows="" count=0
+    local own prefix tasks_dir loaded=0
+    local re_ref='(^|[^A-Za-z0-9_])(([A-Za-z0-9][A-Za-z0-9._-]*)·)?(T[0-9]+)([^0-9]|$)'
 
     if [[ ! "$id" =~ ^T[0-9]+$ ]]; then
         echo "ERROR: id task malformato: '${id}' (atteso T<numero>)" >&2
@@ -308,6 +356,8 @@ lw_task_members() {   # <task-id>
             break
         fi
     done < "$file"
+
+    _lw_config_id "$root"; own="$REPLY"
 
     if [[ "$size" != "custom" && "$size" != "mandate" ]]; then
         local children
@@ -338,12 +388,32 @@ lw_task_members() {   # <task-id>
         fi
         [[ "$in_fence" -eq 0 ]] || continue
         [[ "$line" =~ ^-[[:space:]] ]] || continue
-        [[ "$line" =~ (^|[^A-Za-z0-9_])(T[0-9]+)([^0-9]|$) ]] || continue
-        member="${BASH_REMATCH[2]}"
+        [[ "$line" =~ $re_ref ]] || continue
+        prefix="${BASH_REMATCH[3]}"
+        member="${BASH_REMATCH[4]}"
+        # In `T21·T22` la parola prima del `·` e' un id di task, non un progetto:
+        # la riga dichiara T21, come nella forma con lo spazio.
+        if [[ "$prefix" =~ ^T[0-9]+$ ]]; then
+            member="$prefix"; prefix=""
+        fi
+        [[ "$prefix" == "$own" ]] && prefix=""
+        if [[ -n "$prefix" ]]; then
+            member="${prefix}·${member}"
+        fi
         [[ "$member" == "$id" || "$seen" == *" ${member} "* ]] && continue
         seen+="${member} "
+        if [[ -n "$prefix" ]]; then
+            [[ "$loaded" -eq 1 ]] || { _lw_projects_load; loaded=1; }
+            if ! _lw_project_dir "$prefix"; then
+                rows+="TASK_MEMBER_UNRESOLVED=${member}"$'\n'
+                continue
+            fi
+            _lw_tasks_dir_of "$REPLY"; tasks_dir="$REPLY"
+        else
+            tasks_dir="$dir"
+        fi
         path=""
-        for candidate in "${dir}/${member}"-*.md; do
+        for candidate in "${tasks_dir}/${member##*·}"-*.md; do
             [[ -f "$candidate" ]] && { path="$candidate"; break; }
         done
         if [[ -n "$path" ]]; then

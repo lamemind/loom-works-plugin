@@ -63,3 +63,20 @@ def changed_members(top, tasks_rel, commit, open_members):
             continue
         changed[match.group(1)] = "nuovo" if status == "A" else "modificato"
     return changed
+
+
+def changed_since(directory, path, since):
+    """`nuovo` se il task file è nato in un commit successivo a `since`
+    (epoch), `modificato` se un commit successivo l'ha toccato, `None`
+    altrimenti. Serve ai membri di un altro repo, dove il commit del piano non
+    esiste e l'intervallo di commit di `changed_members` non si può scrivere."""
+    top = repository_top(directory)
+    if top is None:
+        return None
+    rel = relative_to(top, path)
+    last = (git(top, "log", "-1", "--format=%ct", "--", rel) or "").strip()
+    if not last.isdigit() or int(last) <= since:
+        return None
+    created = (git(top, "log", "--diff-filter=A", "--format=%ct", "--", rel) or "").split()
+    return "nuovo" if created and created[-1].isdigit() and int(created[-1]) > since else "modificato"
+

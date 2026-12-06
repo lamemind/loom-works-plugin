@@ -8,8 +8,9 @@ prima, letto quando il nuovo manca).
           fra membri aperti nel «Dopo», ogni path in comune fra due membri aperti
           coperto da una risorsa o da un «Dopo», i perimetri eseguibili dentro il
           numero dei DLV, nessun ciclo fra i membri aperti, e come avviso le
-          dipendenze verso un id che il progetto non conosce; poi il commit del
-          piano e i membri cambiati dopo.
+          dipendenze verso un id che il progetto non conosce, i membri e le
+          voci del «Dopo» di un repo che il registro dei progetti non risolve;
+          poi il commit del piano e i membri cambiati dopo, anche nei loro repo.
           Con `--bozza` i soli controlli sui file, senza il commit: è la
           verifica di chi scrive il piano prima di committarlo
   show    il piano letto e normalizzato, una riga per membro
@@ -57,6 +58,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import orchestrator_common  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
 import perimeter  # noqa: E402
 import perimeter_analysis  # noqa: E402
+import task_refs  # noqa: E402
 
 # Il nome del piano, e quello di prima: un piano nato prima del rename resta
 # `schedule.md` finché `prepare-perimeter` non ci passa, e un giro vivo su di lui
@@ -64,7 +66,10 @@ import perimeter_analysis  # noqa: E402
 PLAN_NAME = "orchestration-schedule.md"
 PLAN_NAME_BEFORE = "schedule.md"
 TASK_ID_PATTERN = re.compile(r"^T\d+$")
-DEP_PATTERN = re.compile(r"^(T\d+)(?::(.+))?$")
+# Un membro e il bersaglio di una voce di «Dopo»: `T<n>` o `<id>·T<n>`, una task
+# di un altro repo (`docs/perimeter-format.md` §Task di un altro repo).
+REFERENCE_PATTERN = task_refs.REFERENCE
+DEP_PATTERN = re.compile(r"^((?:[A-Za-z0-9][A-Za-z0-9._-]*·)?T\d+)(?::(.+))?$")
 FENCE_OPEN = re.compile(r"^```json\s*$")
 FENCE_CLOSE = re.compile(r"^```\s*$")
 STEPS = ("preflight", "run", "checkpoint")
@@ -122,7 +127,8 @@ def format_dlv(numbers):
 
 class Dependency:
     """Una voce di «Dopo»: `*`, `T21` (dopo la chiusura di T21) o `T21:2,4`
-    (dopo i DLV 2 e 4 di T21, chiusi a ciclo finito)."""
+    (dopo i DLV 2 e 4 di T21, chiusi a ciclo finito); `T21` può portare l'`id`
+    del suo progetto, `antfarm·T21`."""
 
     def __init__(self, text):
         if not isinstance(text, str):
@@ -133,7 +139,7 @@ class Dependency:
             return
         match = DEP_PATTERN.match(self.text)
         if not match:
-            raise PlanError(f"voce di «dopo» «{text}» fuori forma (attese *, T<n>, T<n>:<dlv>)")
+            raise PlanError(f"voce di «dopo» «{text}» fuori forma (attese *, T<n>, T<n>:<dlv>, <id>·T<n>)")
         self.target = match.group(1)
         self.dlv = parse_dlv_spec(match.group(2)) if match.group(2) is not None else None
 
@@ -143,8 +149,8 @@ class Member:
         if not isinstance(data, dict):
             raise PlanError(f"membro {position}: atteso un oggetto")
         self.id = data.get("id")
-        if not isinstance(self.id, str) or not TASK_ID_PATTERN.match(self.id):
-            raise PlanError(f"membro {position}: «id» assente o fuori forma (atteso T<numero>)")
+        if not isinstance(self.id, str) or not REFERENCE_PATTERN.match(self.id):
+            raise PlanError(f"membro {position}: «id» assente o fuori forma (atteso T<numero> o <id>·T<numero>)")
         where = f"membro {self.id}"
         unknown = sorted(key for key in data if key not in MEMBER_KEYS)
         if unknown:
@@ -209,6 +215,28 @@ class Plan:
     @property
     def ids(self):
         return [member.id for member in self.members]
+
+    def normalize(self, repos):
+        """Gli id dei membri e dei «Dopo» nella forma con cui il perimetro li
+        nomina: `loom-works·T12` scritto in loom-works diventa `T12`, come lo
+        stampa il lettore dei membri. Due voci che diventano lo stesso membro
+        sono un membro ripetuto."""
+        self.by_id = {}
+        for member in self.members:
+            member.id = repos.normalize(member.id)
+            for dependency in member.after:
+                if dependency.target != ALL_OTHERS:
+                    dependency.target = repos.normalize(dependency.target)
+            if member.id == self.head:
+                raise PlanError(f"membro {member.id}: il perimetro orchestrabile non è un membro di sé stesso")
+            if member.id in self.by_id:
+                raise PlanError(f"membro {member.id} ripetuto")
+            targets = [dependency.target for dependency in member.after]
+            if member.id in targets:
+                raise PlanError(f"membro {member.id}: «dopo» nomina il membro stesso")
+            if len(set(targets)) != len(targets):
+                raise PlanError(f"membro {member.id}: «dopo» nomina due volte la stessa task")
+            self.by_id[member.id] = member
 
 
 def extract_json(text):
@@ -288,7 +316,8 @@ def resolver_script():
 
 
 def read_members(project_root, head):
-    """(membri, mancanti): le righe `TASK_MEMBER` e `TASK_MEMBER_MISSING` di
+    """(membri, mancanti, irrisolti): le righe `TASK_MEMBER`,
+    `TASK_MEMBER_MISSING` e `TASK_MEMBER_UNRESOLVED` di
     `resolve-task.sh <id> --members`, nell'ordine del lettore.
 
     `PROJECT_ROOT` fissa la radice e `LOOM_TASK` si toglie: il lettore non deve
@@ -306,13 +335,15 @@ def read_members(project_root, head):
     if completed.returncode != 0:
         reason = completed.stderr.strip().splitlines()[-1:] or [f"exit {completed.returncode}"]
         raise PlanError(f"lettore dei membri: {reason[0]}")
-    members, missing = [], []
+    members, missing, unresolved = [], [], []
     for line in completed.stdout.splitlines():
         if line.startswith("TASK_MEMBER="):
             members.append(line[len("TASK_MEMBER="):].split(" ", 1)[0])
         elif line.startswith("TASK_MEMBER_MISSING="):
             missing.append(line[len("TASK_MEMBER_MISSING="):].strip())
-    return members, missing
+        elif line.startswith("TASK_MEMBER_UNRESOLVED="):
+            unresolved.append(line[len("TASK_MEMBER_UNRESOLVED="):].strip())
+    return members, missing, unresolved
 
 
 class Result:
@@ -326,6 +357,7 @@ class Result:
         self.state = None
         self.members = []
         self.missing = []
+        self.unresolved = []
         self.errors = []
         self.diffs = []
         self.warnings = []
@@ -345,7 +377,10 @@ def covers(member, target):
 
 
 def check_members(plan, members, missing, result):
-    declared = members + missing
+    """Le voci del piano contro i membri del lettore, compresi i mancanti e gli
+    irrisolti: un membro di un repo che il registro non risolve resta nel
+    piano, e non parte (`check_unresolved`)."""
+    declared = members + missing + result.unresolved
     for task_id in declared:
         if task_id not in plan.by_id:
             result.diffs.append(("membri", task_id, "membro del perimetro orchestrabile senza voce nel piano"))
@@ -360,8 +395,14 @@ def is_open(state, task_id):
 
 
 def known_task(state, task_id):
-    return task_id in state["tasks"] or task_id in state["overview"] or \
-        orchestrator_common.find_task_file(state["project_root"], state["docs"], task_id) is not None
+    if task_id in state["tasks"]:
+        return True
+    repos = state["repos"]
+    root = repos.root_of(task_id)
+    if root is None:
+        return False
+    overview = perimeter.repo_overview(repos, root, state["overviews"])
+    return task_refs.task_number(task_id) in overview or repos.find_task_file(task_id) is not None
 
 
 def check_after(plan, state, result):
@@ -373,6 +414,10 @@ def check_after(plan, state, result):
     for member in plan.members:
         for dependency in member.after:
             if dependency.target == ALL_OTHERS:
+                continue
+            if not state["repos"].resolves(dependency.target):
+                result.warnings.append(("dopo", member.id, f"{dependency.target}: {perimeter.UNRESOLVED_REPO}"
+                                                           " — il membro non parte"))
                 continue
             if not known_task(state, dependency.target):
                 result.diffs.append(("dopo", member.id, f"{dependency.target} non esiste"))
@@ -391,6 +436,15 @@ def check_after(plan, state, result):
                 source = "Dependencies" if item["source"] == "deps" else "grafo di tasks.md"
                 result.diffs.append(("dopo", member.id,
                                      f"dipende da {item['id']} ({source}), che manca dal suo «dopo»"))
+
+
+def check_unresolved(result):
+    """I membri di un repo che il registro dei progetti non risolve, come
+    avviso: il membro non parte, chi lo aspetta resta fermo, e gli altri
+    membri partono. Il rimedio è registrare il progetto o correggere il
+    prefisso, e fermare il lancio fermerebbe tutto il perimetro per un membro."""
+    for task_id in result.unresolved:
+        result.warnings.append(("membro", task_id, f"{perimeter.UNRESOLVED_REPO} — il membro non parte"))
 
 
 def check_unknown(state, result):
@@ -529,7 +583,8 @@ def check(project_root, head, history=True):
     `PlanError` solo se il lettore dei membri non risponde; ogni altro guasto
     sta in `errors` o `diffs`."""
     result = Result()
-    result.members, result.missing = read_members(project_root, head)
+    result.members, result.missing, result.unresolved = read_members(project_root, head)
+    repos = task_refs.Repos(project_root)
     path, reason = plan_path(project_root, head)
     if path is None:
         result.errors.append(reason)
@@ -541,11 +596,18 @@ def check(project_root, head, history=True):
         return result
     if result.plan.head != head:
         result.diffs.append(("perimetro", result.plan.head, f"il piano è di {result.plan.head}, non di {head}"))
-    state = perimeter.snapshot(project_root, head, result.members)
+    try:
+        result.plan.normalize(repos)
+    except PlanError as error:
+        result.errors.append(str(error))
+        result.plan = None
+        return result
+    state = perimeter.snapshot(project_root, head, result.members + result.unresolved, repos)
     state["project_root"] = project_root
     state["docs"] = orchestrator_common.docs_root(project_root)
     result.state = state
     check_members(result.plan, result.members, result.missing, result)
+    check_unresolved(result)
     check_after(result.plan, state, result)
     check_unknown(state, result)
     check_cycles(result.plan, state, result)
@@ -555,9 +617,32 @@ def check(project_root, head, history=True):
         top, result.commit = plan_commit(project_root, path, result)
         if result.commit:
             open_members = {task_id for task_id in result.members if is_open(state, task_id)}
+            local = {task_id for task_id in open_members if not task_refs.project_of(task_id)}
             tasks_rel = perimeter_analysis.relative_to(top, os.path.join(project_root, state["docs"], "tasks"))
-            result.changed = perimeter_analysis.changed_members(top, tasks_rel, result.commit, open_members)
+            result.changed = perimeter_analysis.changed_members(top, tasks_rel, result.commit, local)
+            result.changed.update(changed_elsewhere(top, result.commit, open_members - local, repos))
     return result
+
+
+def changed_elsewhere(top, commit, members, repos):
+    """id → `modificato` | `nuovo` per i membri aperti di altri repo, il cui
+    task file è cambiato nel suo repo dopo il commit del piano. Il commit del
+    piano sta in un altro repo, quindi il confronto è sull'ora del commit e
+    non su un intervallo di commit: le modifiche non committate non contano,
+    come per i membri del progetto."""
+    stamp = perimeter_analysis.git(top, "show", "-s", "--format=%ct", commit)
+    if not stamp or not stamp.strip().isdigit():
+        return {}
+    since = int(stamp.strip())
+    changed = {}
+    for task_id in members:
+        path = repos.find_task_file(task_id)
+        if path is None:
+            continue
+        verdict = perimeter_analysis.changed_since(os.path.dirname(path), path, since)
+        if verdict:
+            changed[task_id] = verdict
+    return changed
 
 
 def relative(project_root, path):
@@ -581,7 +666,9 @@ def command_verify(project_root, head, draft=False):
     form = "custom" if size.lower().startswith(("custom", "mandate")) else "epica"
     print(f"PERIMETRO={head}|{form}")
     print(f"PLAN={relative(project_root, result.path) if result.path else 'assente'}")
-    print(f"MEMBRI={len(result.members)}" + (f" (senza task file: {', '.join(result.missing)})" if result.missing else ""))
+    notes = ([f"senza task file: {', '.join(result.missing)}"] if result.missing else []) + \
+        ([f"repo non risolto: {', '.join(result.unresolved)}"] if result.unresolved else [])
+    print(f"MEMBRI={len(result.members)}" + (f" ({'; '.join(notes)})" if notes else ""))
     for error in result.errors:
         print(f"ERRORE|{error}")
     if result.plan is not None and not draft:

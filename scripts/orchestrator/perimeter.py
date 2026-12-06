@@ -11,10 +11,11 @@ cifre prima → dopo.
           passaggio di consegne (`HANDOFF`)
   tree    lo stato del perimetro orchestrabile dai file: per ogni membro Prog, Size,
           preflight, cifre di DLV e AC, prossimo passo, dipendenze aperte,
-          dipendenze verso un id che il progetto non conosce (`WARN`), rimandi a
-          task di altri repo saltati dal parser (`XREF`),
-          `## Materiale`; poi le coppie di membri che non possono girare insieme,
-          e i gruppi di membri aperti che si aspettano a vicenda (`CYCLE`)
+          anche verso task di altri repo, le dipendenze che non si risolvono
+          (`WARN`: un id che il progetto non conosce, un repo che il registro
+          dei progetti non risolve, la forma con lo spazio), `## Materiale`;
+          poi le coppie di membri che non possono girare insieme, e i gruppi
+          di membri aperti che si aspettano a vicenda (`CYCLE`)
   recap   le cifre di oggi accanto a quelle di partenza del giro, la riga `prima`
           che lo script del flusso scrive al primo avvio del giro
 
@@ -33,9 +34,14 @@ dopo `--children`. Una regola sola per contare i membri. `--children` è
 obbligatoria per `tree`: senza, lo script non legge i membri come zero, esce 2
 e rimanda al lettore.
 
+Un membro o una dipendenza possono stare in un altro repo (`<id>·T<n>`,
+`docs/perimeter-format.md` §Task di un altro repo): lo stato si legge nel
+`tasks.md` e nel task file del suo repo, e le sue dipendenze nel suo repo
+(`task_refs.py`).
+
 Uso:
   python -I perimeter.py [--project-root <radice>] gate --own-session <session id>
-  python -I perimeter.py [--project-root <radice>] tree <id del perimetro orchestrabile> --children [T1 T2 …]
+  python -I perimeter.py [--project-root <radice>] tree <id del perimetro orchestrabile> --children [T1 antfarm·T2 …]
   python -I perimeter.py [--project-root <radice>] recap <id del perimetro orchestrabile>
 
 Exit: 0 ok · 1 id malformato o file mancante · 2 gate chiuso, e ogni errore di
@@ -58,17 +64,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import flow_log  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
 import orchestrator_common  # noqa: E402
+import task_refs  # noqa: E402
 
 TASK_ID_PATTERN = re.compile(r"^T\d+$")
 # Un id di task nella prosa: `T23`, `✔️T23`, `🟡T23`. Fuori `ks·T22`, l'id di
 # una task di un altro progetto nel grafo di un cappello.
 TASK_REFERENCE = re.compile(r"(?<![A-Za-z0-9·_])T(\d+)(?!\d)")
-# Un rimando a una task di un altro repo in `## Dependencies`: `factory·T41`,
-# la forma attaccata del grafo di un cappello, o `factory · T41`, con lo
-# spazio; anche fra backtick o grassetto. La parola prima del `·` non è un id
-# di task: in `T21 · T22` il punto separa due task del progetto. Solo in
+# Una task di un altro repo in `## Dependencies`: `factory·T41`, la forma
+# attaccata, anche fra backtick o grassetto. La forma con lo spazio,
+# `factory · T41`, non vale e ferma il membro: una voce come `parser · T41`
+# nasconderebbe una dipendenza locale. La parola prima del `·` non è un id di
+# task: in `T21 · T22` il punto separa due task del progetto. Solo in
 # `## Dependencies`: nel grafo ` · ` separa i nodi di un lato della freccia.
-CROSS_REPO_REFERENCE = re.compile(r"(?<![\w.-])(\w[\w.-]*)[*`]*[ \t]*·[ \t]*[*`]*T\d+(?!\d)")
+QUALIFIED_REFERENCE = re.compile(r"(?<![\w.-])([A-Za-z0-9][\w.-]*)[*`]*·[*`]*(T\d+)(?!\d)")
+SPACED_REFERENCE = re.compile(r"(?<![\w.-])(\w[\w.-]*)[*`]*(?:[ \t]+·[ \t]*|·[ \t]+)[*`]*(T\d+)(?!\d)")
 CHECKBOX = re.compile(r"^- \[([ xX])\]")
 DATED_HEADING = re.compile(r"^###\s.*\d{4}-\d{2}-\d{2}")
 BACKTICKED = re.compile(r"`([^`]+)`")
@@ -275,23 +284,31 @@ NO_DEPENDENCY = re.compile(r"^-\s+[*_`]*\s*nessun", re.IGNORECASE)
 
 def first_reference(line):
     """Il primo riferimento a una task nella voce: `("task", "T07")` per una
-    task del progetto, `("rimando", "factory·T41")` per una task di un altro
-    repo, scritto senza backtick e grassetto, `None` se la voce non nomina
-    task."""
+    task nominata senza prefisso, `("qualificato", "factory·T41")` per una
+    task con l'`id` del suo progetto, `("spazio", "factory · T41")` per la
+    forma con lo spazio, che non vale; `None` se la voce non nomina task.
+    Backtick e grassetto restano fuori dal testo."""
+    candidates = []
     local = TASK_REFERENCE.search(line)
-    cross = next((match for match in CROSS_REPO_REFERENCE.finditer(line)
-                  if not TASK_ID_PATTERN.match(match.group(1))), None)
-    if cross is not None and (local is None or cross.start() < local.start()):
-        return "rimando", re.sub(r"[*`]", "", cross.group(0))
     if local is not None:
-        return "task", f"T{local.group(1)}"
-    return None
+        candidates.append((local.start(), "task", f"T{local.group(1)}"))
+    for pattern, kind, joint in ((QUALIFIED_REFERENCE, "qualificato", "·"), (SPACED_REFERENCE, "spazio", " · ")):
+        found = next((match for match in pattern.finditer(line) if not TASK_ID_PATTERN.match(match.group(1))), None)
+        if found is not None:
+            candidates.append((found.start(), kind, f"{found.group(1)}{joint}{found.group(2)}"))
+    if not candidates:
+        return None
+    _, kind, text = min(candidates)
+    return kind, text
 
 
-def declared_dependencies(lines):
-    """Le task nominate in `## Dependencies`, e i rimandi a task di altri repo:
-    il primo riferimento di ogni voce a colonna zero, la stessa regola del
-    lettore dei membri e di `Parent Task`.
+def declared_dependencies(lines, repos, context=""):
+    """Le task nominate in `## Dependencies`, nella forma con cui le nomina il
+    perimetro, e le voci scritte con la forma con lo spazio: il primo
+    riferimento di ogni voce a colonna zero, la stessa regola del lettore dei
+    membri e di `Parent Task`. `context` è l'`id` del progetto del task file,
+    vuoto per il proprio: un `T20` letto nel task file di un membro di antfarm
+    è `antfarm·T20`.
 
     Il resto della voce è prosa, e può citare altre task per spiegare. Una riga
     indentata è prosa della voce sopra. Una voce che comincia con «Nessuna» non
@@ -301,13 +318,11 @@ def declared_dependencies(lines):
     una dipendenza vera scritta in prosa e non letta farebbe partire una task
     prima della sua base, l'errore che costa di più.
 
-    Una voce che comincia con un rimando fra repo non dichiara nessuna
-    dipendenza del progetto, anche se poi cita un id locale: letto come locale,
-    `factory · T41` farebbe aspettare il T41 del progetto, la task sbagliata.
-    Il rimando torna nella seconda lista, perché chi conferma il piano veda
-    cosa il parser ha saltato.
+    Una task di un altro repo è una dipendenza come una del progetto. La forma
+    con lo spazio torna nella seconda lista: non si risolve, e chi legge
+    l'albero la vede in una riga `WARN`.
     """
-    dependencies, cross_repo = [], []
+    dependencies, spaced = [], []
     for line in section_lines(lines, "Dependencies"):
         if not line.startswith("-") or NO_DEPENDENCY.match(line):
             continue
@@ -315,8 +330,13 @@ def declared_dependencies(lines):
         if reference is None:
             continue
         kind, text = reference
-        (dependencies if kind == "task" else cross_repo).append(text)
-    return dependencies, cross_repo
+        if kind == "spazio":
+            spaced.append(text)
+            continue
+        normalized = repos.normalize(text, context)
+        if normalized is not None:
+            dependencies.append(normalized)
+    return dependencies, spaced
 
 
 def materiale_paths(lines, folder):
@@ -362,18 +382,23 @@ def materiale_paths(lines, folder):
     return paths, read_only - written
 
 
-def read_task(project_root, docs, task_id, overview):
-    progress, title = overview.get(task_id, ("?", ""))
-    task = {"id": task_id, "prog": normalize_glyph(progress) or "?", "title": title,
-            "file": None, "size": "?", "preflight": "none",
-            "dlv": [0, 0], "dlv_checked": [], "ac": [0, 0], "deps": [], "cross_repo": [],
+def read_task(repos, reference, overviews):
+    """Lo stato di una task dai file del suo repo: la Prog dalla tabella del
+    suo `tasks.md`, il resto dal suo task file. Una task di un repo che il
+    registro non risolve resta senza file, con `unresolved`."""
+    root = repos.root_of(reference)
+    overview = repo_overview(repos, root, overviews) if root is not None else {}
+    progress, title = overview.get(task_refs.task_number(reference), ("?", ""))
+    task = {"id": reference, "prog": normalize_glyph(progress) or "?", "title": title,
+            "file": None, "size": "?", "preflight": "none", "unresolved": root is None,
+            "dlv": [0, 0], "dlv_checked": [], "ac": [0, 0], "deps": [], "spaced": [],
             "materiale": [], "read_only": set()}
-    path = orchestrator_common.find_task_file(project_root, docs, task_id)
+    path = repos.find_task_file(reference)
     if path is None:
         return task
     with open(path, encoding="utf-8", errors="replace") as task_handle:
         lines = task_handle.read().splitlines()
-    task["file"] = os.path.relpath(path, project_root)
+    task["file"] = os.path.relpath(path, root)
     if not task["title"] and lines and lines[0].startswith("# Task:"):
         task["title"] = lines[0][len("# Task:"):].strip()
     task["size"] = orchestrator_common.header_field(lines, "Size") or "?"
@@ -381,9 +406,37 @@ def read_task(project_root, docs, task_id, overview):
     task["dlv_checked"], total = checked_positions(section_lines(lines, "Deliverables Checklist"))
     task["dlv"] = [len(task["dlv_checked"]), total]
     task["ac"] = list(count_checkboxes(section_lines(lines, "Acceptance Criteria")))
-    task["deps"], task["cross_repo"] = declared_dependencies(lines)
-    task["materiale"], task["read_only"] = materiale_paths(lines, orchestrator_common.header_field(lines, "Folder"))
+    task["deps"], task["spaced"] = declared_dependencies(lines, repos, task_refs.project_of(reference))
+    paths, read_only = materiale_paths(lines, orchestrator_common.header_field(lines, "Folder"))
+    task["materiale"] = [repos.display_path(reference, path) for path in paths]
+    task["read_only"] = {repos.display_path(reference, path) for path in read_only}
     return task
+
+
+def repo_overview(repos, root, overviews):
+    """La tabella Tasks Overview del `tasks.md` di un repo, letta una volta per
+    lettura del perimetro."""
+    if root not in overviews:
+        overviews[root] = overview_rows(repos.tasks_md_lines(root))
+    return overviews[root]
+
+
+def repo_progress(repos, reference, overviews):
+    """La Prog di una task nel `tasks.md` del suo repo, `?` se il repo non si
+    risolve o la task non ha riga."""
+    root = repos.root_of(reference)
+    if root is None:
+        return "?"
+    row = repo_overview(repos, root, overviews).get(task_refs.task_number(reference), ("?", ""))
+    return normalize_glyph(row[0]) or "?"
+
+
+def progress_of(state, reference):
+    """La Prog di una task qualunque, membro o no, dalla lettura `state`."""
+    task = state["tasks"].get(reference)
+    if task is not None:
+        return task["prog"]
+    return repo_progress(state["repos"], reference, state["overviews"])
 
 
 def next_step(task):
@@ -397,7 +450,13 @@ def next_step(task):
     S o una M non è obbligatorio, e il suo passo è il run o il checkpoint.
     Una task Size L senza preflight va a `preflight` a ogni Prog: `run-task`
     su una L senza preflight si rifiuta di partire. Un preflight decaduto
-    manda sempre a `preflight`: `run-task` lo rifiuta a ogni Size."""
+    manda sempre a `preflight`: `run-task` lo rifiuta a ogni Size.
+
+    Un membro di un repo che il registro dei progetti non risolve è
+    `irrisolto`: non parte, e a differenza di un membro assente tiene aperto
+    il giro, perché il rimedio è registrare il progetto."""
+    if task.get("unresolved"):
+        return "irrisolto"
     if task["file"] is None:
         return "assente"
     if task["prog"] == normalize_glyph("✔️"):
@@ -429,23 +488,29 @@ def is_size_large(size):
     return bool(words) and words[0].upper() == "L"
 
 
-# Le cause di una dipendenza con Prog `?`: la stessa attesa senza fine, due
-# rimedi diversi — correggere la voce, o aggiungere la riga in tasks.md.
+# Le cause di una dipendenza con Prog `?`: la stessa attesa senza fine, rimedi
+# diversi — correggere la voce, aggiungere la riga in tasks.md, registrare il
+# progetto, riscrivere la voce senza lo spazio.
 UNKNOWN_ID = "id assente nel progetto"
 MISSING_ROW = "task file senza riga in tasks.md"
+UNRESOLVED_REPO = "repo non risolto"
+SPACED_FORM = "forma con lo spazio"
 
 
-def unknown_cause(project_root, docs, task_id, tasks, overview):
-    """Perché il progetto non dà una Prog a `task_id`, la dipendenza di un
-    membro; `None` quando la riga in tasks.md c'è. Un id con Prog `?` non vale
-    ✔️, quindi resta in `blocked=` e tiene fermo il membro: la causa è ciò che
-    chi legge l'albero deve correggere."""
-    if task_id in overview:
+def unknown_cause(repos, task_id, tasks, overviews):
+    """Perché il repo di `task_id`, la dipendenza di un membro, non le dà una
+    Prog; `None` quando la riga nel suo tasks.md c'è. Un id con Prog `?` non
+    vale ✔️, quindi resta in `blocked=` e tiene fermo il membro: la causa è ciò
+    che chi legge l'albero deve correggere."""
+    root = repos.root_of(task_id)
+    if root is None:
+        return UNRESOLVED_REPO
+    if task_refs.task_number(task_id) in repo_overview(repos, root, overviews):
         return None
     if task_id in tasks:
         has_file = tasks[task_id]["file"] is not None
     else:
-        has_file = orchestrator_common.find_task_file(project_root, docs, task_id) is not None
+        has_file = repos.find_task_file(task_id) is not None
     return MISSING_ROW if has_file else UNKNOWN_ID
 
 
@@ -455,20 +520,18 @@ def paths_overlap(first, second):
     return (first.endswith("/") and second.startswith(first)) or (second.endswith("/") and first.startswith(second))
 
 
-def snapshot(project_root, head, members):
-    docs = orchestrator_common.docs_root(project_root)
-    tasks_md = os.path.join(project_root, docs, "tasks.md")
-    try:
-        with open(tasks_md, encoding="utf-8", errors="replace") as tasks_handle:
-            tasks_md_lines = tasks_handle.read().splitlines()
-    except OSError:
-        tasks_md_lines = []
-    overview = overview_rows(tasks_md_lines)
+def snapshot(project_root, head, members, repos=None):
+    """Lo stato del perimetro orchestrabile dai file. `members` sono i
+    riferimenti del lettore, `T<n>` o `<id>·T<n>`; `repos` una lettura dei
+    repo già aperta da chi chiama, per non risolvere due volte gli stessi id."""
+    repos = repos or task_refs.Repos(project_root)
+    overviews = {}
     unique_members = []
-    for task_id in members:
-        if task_id not in unique_members and task_id != head:
-            unique_members.append(task_id)
-    tasks = {task_id: read_task(project_root, docs, task_id, overview) for task_id in [head] + unique_members}
+    for reference in members:
+        normalized = repos.normalize(reference)
+        if normalized is not None and normalized not in unique_members and normalized != head:
+            unique_members.append(normalized)
+    tasks = {task_id: read_task(repos, task_id, overviews) for task_id in [head] + unique_members}
     # Un membro che nomina il proprio perimetro orchestrabile fra le dipendenze
     # non aspetta niente: il perimetro orchestrabile si chiude dopo i membri, e
     # contarlo terrebbe il membro fermo per sempre. Vale per la figlia che nomina
@@ -479,29 +542,44 @@ def snapshot(project_root, head, members):
         for dependency in tasks[task_id]["deps"]:
             if dependency not in (task_id, head):
                 dependencies[task_id].append((dependency, "deps"))
-    for task_id, dependency, source in graph_edges(tasks_md_lines):
-        if task_id in dependencies and dependency not in (task_id, head):
-            dependencies[task_id].append((dependency, source))
+    # Le frecce del grafo valgono nel repo del tasks.md che le porta: ogni
+    # membro prende le sue dal grafo del proprio repo.
+    edges_by_root = {}
+    for task_id in unique_members:
+        root = repos.root_of(task_id)
+        if root is None:
+            continue
+        if root not in edges_by_root:
+            edges_by_root[root] = graph_edges(repos.tasks_md_lines(root))
+        context = task_refs.project_of(task_id)
+        for owner, dependency, source in edges_by_root[root]:
+            dependency = repos.normalize(dependency, context)
+            if repos.normalize(owner, context) == task_id and dependency not in (task_id, head):
+                dependencies[task_id].append((dependency, source))
     closed = normalize_glyph("✔️")
     for task_id in unique_members:
         unique = []
         for dependency, source in dependencies[task_id]:
             if all(dependency != seen for seen, _, _ in unique):
-                progress = tasks[dependency]["prog"] if dependency in tasks else normalize_glyph(
-                    overview.get(dependency, ("?", ""))[0]) or "?"
+                progress = tasks[dependency]["prog"] if dependency in tasks else repo_progress(
+                    repos, dependency, overviews)
                 unique.append((dependency, source, progress))
         tasks[task_id]["dependencies"] = [
             {"id": dependency, "source": source, "prog": progress} for dependency, source, progress in unique]
-        tasks[task_id]["open_dependencies"] = [
-            dependency for dependency, _, progress in unique if progress != closed]
-        # Una dipendenza che il progetto non conosce resta aperta: può essere la
+        # Una dipendenza che il repo non conosce resta aperta: può essere la
         # base mancante del membro, e partire senza costa più che aspettare.
         unknown = []
         for dependency, _, progress in unique:
-            cause = unknown_cause(project_root, docs, dependency, tasks, overview) if progress == "?" else None
+            cause = unknown_cause(repos, dependency, tasks, overviews) if progress == "?" else None
             if cause:
                 unknown.append({"id": dependency, "cause": cause})
+        # La forma con lo spazio non nomina una task che si possa aspettare:
+        # tiene fermo il membro finché la voce non viene riscritta.
+        for text in tasks[task_id]["spaced"]:
+            unknown.append({"id": text, "cause": SPACED_FORM})
         tasks[task_id]["unknown_dependencies"] = unknown
+        tasks[task_id]["open_dependencies"] = [
+            dependency for dependency, _, progress in unique if progress != closed] + tasks[task_id]["spaced"]
         tasks[task_id]["next"] = next_step(tasks[task_id])
     # Le coppie che non possono girare insieme, fra le sole task ancora aperte:
     # una task chiusa non riparte, e un suo conflitto non ferma nessuno.
@@ -527,7 +605,8 @@ def snapshot(project_root, head, members):
     edges = {task_id: [dependency for dependency in tasks[task_id]["open_dependencies"] if dependency in waiting]
              for task_id in waiting}
     return {"head": head, "members": unique_members, "tasks": tasks, "conflicts": conflicts,
-            "cycles": cycle_groups(waiting, edges), "overview": overview}
+            "cycles": cycle_groups(waiting, edges), "overview": repo_overview(repos, project_root, overviews),
+            "overviews": overviews, "repos": repos}
 
 
 def cycle_groups(nodes, edges):
@@ -587,8 +666,6 @@ def print_tree(state):
         if task["dependencies"]:
             listed = " · ".join(f"{item['id']} {item['prog']} ({item['source']})" for item in task["dependencies"])
             print(f"DEPS|{task_id}|{listed}")
-        for reference in task["cross_repo"]:
-            print(f"XREF|{task_id}|{reference}")
         for item in task["unknown_dependencies"]:
             print(f"WARN|{task_id}|{item['id']}|{item['cause']}")
         if task["materiale"]:
@@ -600,9 +677,12 @@ def print_tree(state):
 
 
 def command_tree(project_root, arguments):
-    for task_id in [arguments.head] + arguments.children:
-        if not TASK_ID_PATTERN.match(task_id):
-            print(f"ERROR: id task malformato: '{task_id}' (atteso T<numero>)", file=sys.stderr)
+    if not TASK_ID_PATTERN.match(arguments.head):
+        print(f"ERROR: id task malformato: '{arguments.head}' (atteso T<numero>)", file=sys.stderr)
+        return 1
+    for task_id in arguments.children:
+        if not task_refs.is_reference(task_id):
+            print(f"ERROR: membro malformato: '{task_id}' (atteso T<numero> o <id>·T<numero>)", file=sys.stderr)
             return 1
     state = snapshot(project_root, arguments.head, arguments.children)
     if state["tasks"][arguments.head]["file"] is None:
