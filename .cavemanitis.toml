@@ -13,7 +13,6 @@ include = [
 # cut at 10,000 characters
 sign_off = [
   "docs/task-management.md",
-  "docs/scarti.md",
   "docs/restamp.md",
 ]
 # the files that a session loads without a Read: the skills, invoked with the Skill tool or as slash commands, and
@@ -21,7 +20,6 @@ sign_off = [
 first = [
   "skills/*/SKILL.md",
   "docs/task-management.md",
-  "docs/scarti.md",
   "docs/restamp.md",
 ]
 plugin = "loom-works"

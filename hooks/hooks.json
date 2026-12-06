@@ -14,10 +14,6 @@
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/context/inject-scarti.sh\""
-          },
-          {
-            "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/context/inject-orchestrator.sh\""
           }
         ]
