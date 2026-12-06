@@ -2,7 +2,11 @@
 Ciò che lo script del flusso chiede fuori da sé.
 
   - `loom-deck-headless`: `open` di un passo, `reply` della richiesta di
-    checkpoint, `status --json` dell'ultimo turno di una conversazione;
+    checkpoint, `status --json` dell'ultimo turno di una conversazione, nel
+    repo del membro (`--root`): un membro di un altro repo si apre nel suo
+    repo, e l'orchestrator vi si dichiara con la root del perimetro
+    (`--orchestrator-root`, `docs/perimeter-format.md` §L'esecuzione nel repo
+    del membro);
   - i DLV di una task, con lo stesso conteggio di `task-deliverables.sh`, con
     cui `run-task` li spunta, e gli avanzamenti del suo Progress Log;
   - il transcript dell'orchestrator: quando ha finito l'ultimo turno, a che durata
@@ -67,16 +71,29 @@ def last_line(text):
     return lines[-1] if lines else ""
 
 
-def open_step(project_root, head, member, kind, dlv, orchestrator_session):
-    """Apre il passo headless: `(sessionId, titolo, None)` o `(None, None, motivo)`."""
+def orchestrator_arguments(head, member_root, perimeter_root):
+    """`--orchestrator`, la `--root` del membro e, per un membro di un altro
+    repo, `--orchestrator-root`: il deck del repo del membro verifica il
+    perimetro nel `tasks.md` di quella root e dà alla conversazione l'identità
+    `<id>·T<n>`. Su un membro dello stesso repo l'opzione non parte, e un deck
+    che non la conosce apre i membri del proprio repo come prima."""
+    arguments = ["--orchestrator", head, "--root", member_root]
+    if orchestrator_common.comparable_path(member_root) != orchestrator_common.comparable_path(perimeter_root):
+        arguments += ["--orchestrator-root", perimeter_root]
+    return arguments
+
+
+def open_step(perimeter_root, member_root, head, member, kind, dlv, orchestrator_session):
+    """Apre il passo headless di `member`, `T<n>` del repo `member_root`:
+    `(sessionId, titolo, None)` o `(None, None, motivo)`."""
     command = headless()
     if command is None:
         return None, None, f"{HEADLESS_COMMAND} assente dal PATH"
     arguments = [command, "open", member, kind]
     if kind == "run" and dlv:
         arguments.append(dlv)
-    arguments += ["--orchestrator", head, "--root", project_root]
-    code, out, err = run_command(arguments, project_root, deck_environment(orchestrator_session))
+    arguments += orchestrator_arguments(head, member_root, perimeter_root)
+    code, out, err = run_command(arguments, member_root, deck_environment(orchestrator_session))
     if code != 0:
         return None, None, f"open uscita {code}: {last_line(err) or last_line(out)}"
     session = SESSION_ID.search(out)
@@ -86,13 +103,14 @@ def open_step(project_root, head, member, kind, dlv, orchestrator_session):
     return session.group(1), title.group(1).strip() if title else "", None
 
 
-def reply(project_root, head, session, message, orchestrator_session):
-    """Un turno nuovo sulla conversazione: `None` se è partito, il motivo se no."""
+def reply(perimeter_root, member_root, head, session, message, orchestrator_session):
+    """Un turno nuovo sulla conversazione, nel repo del membro: `None` se è
+    partito, il motivo se no."""
     command = headless()
     if command is None:
         return f"{HEADLESS_COMMAND} assente dal PATH"
-    arguments = [command, "reply", session, "-", "--orchestrator", head, "--root", project_root]
-    code, out, err = run_command(arguments, project_root, deck_environment(orchestrator_session), message)
+    arguments = [command, "reply", session, "-"] + orchestrator_arguments(head, member_root, perimeter_root)
+    code, out, err = run_command(arguments, member_root, deck_environment(orchestrator_session), message)
     return None if code == 0 else f"reply uscita {code}: {last_line(err) or last_line(out)}"
 
 
@@ -119,23 +137,29 @@ def final_text(data):
     return result.get("text") or ""
 
 
-def output_path(project_root, session):
-    """Il file dell'esito di un turno, relativo alla radice: lo stato su disco
-    del deck, `.claude/loom/headless/<sessionId>.out.json`. Tiene l'ultimo turno
-    della conversazione: il costo del turno, `total_cost_usd`, sta lì finché il
-    turno dopo non lo riscrive."""
-    return f".claude/loom/headless/{session}.out.json"
+def output_path(perimeter_root, member_root, session):
+    """Il file dell'esito di un turno: lo stato su disco del deck,
+    `.claude/loom/headless/<sessionId>.out.json` nel repo del membro, relativo
+    alla radice del perimetro per un membro dello stesso repo, assoluto per un
+    membro di un altro repo. Tiene l'ultimo turno della conversazione: il costo
+    del turno, `total_cost_usd`, sta lì finché il turno dopo non lo riscrive."""
+    relative = f".claude/loom/headless/{session}.out.json"
+    if orchestrator_common.comparable_path(member_root) == orchestrator_common.comparable_path(perimeter_root):
+        return relative
+    return os.path.join(member_root, relative).replace(os.sep, "/")
 
 
-def adopt_open(project_root, head, member, kind, since):
-    """Il sessionId di una conversazione aperta su `member` col passo `kind`
-    dall'orchestrator di `head` non prima di `since` (epoch), o `None`.
+def adopt_open(member_root, identity, member, kind, since):
+    """Il sessionId di una conversazione aperta su `member` (`T<n>` del repo
+    `member_root`) col passo `kind` dall'orchestrator `identity` — `T<n>` nel
+    proprio repo, `<id>·T<n>` nel repo di un membro di un altro repo — non
+    prima di `since` (epoch), o `None`.
 
     Serve alla ripresa: il processo può essere morto fra `open` e la riga che
     ne scrive il sessionId. Lo stato che il deck scrive prima di lanciare il
     turno dice task, azione, orchestrator e ora: se c'è, la conversazione è nata,
     e aprirne un'altra la raddoppierebbe."""
-    directory = os.path.join(project_root, ".claude", "loom", "headless")
+    directory = os.path.join(member_root, ".claude", "loom", "headless")
     found = []
     for path in glob.glob(os.path.join(glob.escape(directory), "*.json")):
         if path.endswith(".out.json"):
@@ -146,7 +170,7 @@ def adopt_open(project_root, head, member, kind, since):
         except (OSError, ValueError):
             continue
         if not isinstance(state, dict) or state.get("task") != member or state.get("kind") != kind \
-                or state.get("orchestrator") != head:
+                or state.get("orchestrator") != identity:
             continue
         started = flow_log.parse_iso(state.get("startedAt"))
         if started is not None and started >= since - ADOPT_SLACK_S and isinstance(state.get("sessionId"), str):
@@ -154,8 +178,9 @@ def adopt_open(project_root, head, member, kind, since):
     return max(found)[1] if found else None
 
 
-def task_lines(project_root, task_id):
-    path = orchestrator_common.find_task_file(project_root, orchestrator_common.docs_root(project_root), task_id)
+def task_lines(repos, task_id):
+    """Le righe del task file di `task_id`, nel suo repo; `None` senza file."""
+    path = repos.find_task_file(task_id)
     if path is None:
         return None
     try:
@@ -165,22 +190,22 @@ def task_lines(project_root, task_id):
         return None
 
 
-def dlv_marks(project_root, task_id):
+def dlv_marks(repos, task_id):
     """n → spuntato, per ogni DLV della task; `None` senza task file. La
     numerazione è quella di `task-deliverables.sh`, con cui `run-task` spunta:
     posizionale 1-based sulle sole checkbox a colonna zero di
     `## Deliverables Checklist`."""
-    lines = task_lines(project_root, task_id)
+    lines = task_lines(repos, task_id)
     if lines is None:
         return None
     marks = [perimeter.CHECKBOX.match(line) for line in perimeter.section_lines(lines, "Deliverables Checklist")]
     return {index + 1: match.group(1) in "xX" for index, match in enumerate(item for item in marks if item)}
 
 
-def progress_entries(project_root, task_id):
+def progress_entries(repos, task_id):
     """Quanti `### Avanzamento N` porta il task file: la prova su disco che un
     checkpoint ha registrato il suo giro."""
-    lines = task_lines(project_root, task_id)
+    lines = task_lines(repos, task_id)
     return 0 if lines is None else sum(1 for line in lines if PROGRESS_ENTRY.match(line))
 
 

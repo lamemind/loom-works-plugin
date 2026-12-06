@@ -27,7 +27,7 @@ Uso:
   python -I flow.py [--project-root <radice>] wait <id del perimetro orchestrabile> --dopo <seq>
   python -I flow.py [--project-root <radice>] recap <id del perimetro orchestrabile> [--dal <seq>] [--testi]
   python -I flow.py [--project-root <radice>] stop <id del perimetro orchestrabile>
-  python -I flow.py [--project-root <radice>] prosegui|abbandona|tieni <id del perimetro orchestrabile> <membro>
+  python -I flow.py [--project-root <radice>] prosegui|abbandona|tieni <id del perimetro orchestrabile> <membro, T<n> o <id>·T<n>>
 
 Exit: 0 ok · 1 errore (id malformato, processo che non parte) · 2 un altro
 processo tiene il giro, flusso assente · 3 processo del flusso non vivo
@@ -50,6 +50,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import flow_log  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
 import orchestrator_common  # noqa: E402
+import task_refs  # noqa: E402
 
 TASK_ID_PATTERN = re.compile(r"^T\d+$")
 START_WAIT_S = 15
@@ -244,9 +245,12 @@ def command_stop(project_root, head):
 
 
 def command_order(project_root, head, order, member):
-    if not TASK_ID_PATTERN.match(member):
-        print(f"ERROR: membro malformato: '{member}' (atteso T<numero>)", file=sys.stderr)
+    if not task_refs.is_reference(member):
+        print(f"ERROR: membro malformato: '{member}' (atteso T<numero> o <id>·T<numero>)", file=sys.stderr)
         return 1
+    # L'ordine nomina il membro come lo nomina il flusso: l'`id` del proprio
+    # progetto davanti a un id di task vale come l'id nudo.
+    member = task_refs.Repos(project_root).normalize(member)
     entry = flow_log.append_order(flow_log.paths(project_root, head)["orders"], order, member)
     print(f"ORDINE={entry['n']}|{order}|{member}")
     return 0
@@ -333,7 +337,7 @@ def print_recap(project_root, head, after=None, texts=False):
     print(checkpoint_line(state))
     print(f"CICLI={state.closed_cycles} chiusi · {state.cycles} dall'ultimo checkpoint del perimetro orchestrabile")
     members = list(plan.get("membri") or [])
-    for member in sorted(set(state.steps) | set(state.held), key=lambda task_id: int(task_id[1:])):
+    for member in sorted(set(state.steps) | set(state.held), key=task_refs.number_key):
         if member not in members:
             members.append(member)
     for member in members:

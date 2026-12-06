@@ -8,7 +8,8 @@ cifre prima → dopo.
           sul PATH, il comando con cui l'orchestrator apre e porta avanti i membri,
           in una versione che conosce `--orchestrator`. Dice anche, senza chiudere
           il gate, se `loom-deck-spawn` sa aprire l'orchestrator successore di un
-          passaggio di consegne (`HANDOFF`)
+          passaggio di consegne (`HANDOFF`) e se `loom-deck-headless` sa aprire un
+          membro di un altro repo (`HEADLESS_ORCHESTRATOR_ROOT`)
   tree    lo stato del perimetro orchestrabile dai file: per ogni membro Prog, Size,
           preflight, cifre di DLV e AC, prossimo passo, dipendenze aperte,
           anche verso task di altri repo, le dipendenze che non si risolvono
@@ -93,6 +94,10 @@ HEADLESS_COMMAND = "loom-deck-headless"
 # risposta: la conversazione nasce con `LOOM_ORCHESTRATOR`. Un `loom-deck-headless`
 # più vecchio la rifiuta con uscita 2, e l'orchestrator lo scoprirebbe al primo membro.
 HEADLESS_ORCHESTRATOR_FLAG = "--orchestrator"
+# L'opzione con cui l'orchestrator apre un membro di un altro repo: il deck del
+# repo del membro verifica il perimetro nella root data e scrive l'identità
+# `<id>·T<n>`. Un deck più vecchio rifiuta l'apertura, e il membro si ferma.
+HEADLESS_ORCHESTRATOR_ROOT_FLAG = "--orchestrator-root"
 HEADLESS_HELP_TIMEOUT_S = 20
 # Il client dell'endpoint del deck, con cui l'orchestrator apre il successore quando
 # passa le consegne (kind `orchestrator`).
@@ -129,14 +134,14 @@ def spawn_knows_orchestrator(spawn):
     return bool(match) and "orchestrator" in [kind.strip() for kind in match.group(1).split("|")]
 
 
-def headless_knows_orchestrator(headless):
+def headless_knows_orchestrator(usage):
     """`True` se l'uso di `loom-deck-headless` nomina `--orchestrator`.
 
     L'uso è la sola fonte che il comando offre senza fare niente: `--help` esce
     0 e non apre nessun turno. Un comando che non parte, che non risponde in
     tempo o che non nomina l'opzione vale `False`, e il gate si chiude.
     """
-    return HEADLESS_ORCHESTRATOR_FLAG in command_usage(headless)
+    return HEADLESS_ORCHESTRATOR_FLAG in usage
 
 
 def last_permission_mode(transcript):
@@ -185,8 +190,13 @@ def command_gate(project_root, own_session):
     # Un deck installato da prima di `--orchestrator` apre i membri senza `LOOM_ORCHESTRATOR`
     # solo se l'orchestrator non lo passa; l'orchestrator lo passa sempre, e quel deck
     # rifiuterebbe ogni apertura: anche questo si scopre qui, non al primo membro.
-    knows_orchestrator = headless is not None and headless_knows_orchestrator(headless)
+    usage = command_usage(headless) if headless is not None else ""
+    knows_orchestrator = headless is not None and headless_knows_orchestrator(usage)
     print(f"HEADLESS_ORCHESTRATOR={'sì' if knows_orchestrator else ('no' if headless else '-')}")
+    # Serve solo a un perimetro con membri di altri repo, e il gate non conosce
+    # i membri: la riga lo dice, e l'orchestrator la confronta coi membri.
+    knows_root = headless is not None and HEADLESS_ORCHESTRATOR_ROOT_FLAG in usage
+    print(f"HEADLESS_ORCHESTRATOR_ROOT={'sì' if knows_root else ('no' if headless else '-')}")
     # Il passaggio di consegne serve solo ai giri lunghi: un deck che non sa
     # aprire il successore non ferma il lancio, e l'orchestrator lo dice in una riga.
     spawn = shutil.which(SPAWN_COMMAND)

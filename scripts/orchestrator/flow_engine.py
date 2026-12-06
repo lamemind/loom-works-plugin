@@ -8,7 +8,9 @@ A ogni giro di `--poll-seconds`, in quest'ordine:
      processo: l'orchestrator si è fermato;
   2. il piano: riletto quando il file cambia, e verificato (`orchestration_schedule.check`);
   3. gli scanner del monitor (`watch_sessions.py`), col loro stato in
-     `T<id>-watch.json`: ogni evento del perimetro orchestrabile diventa una riga del flusso;
+     `T<id>-watch.json`: ogni evento del perimetro orchestrabile diventa una riga del flusso.
+     Gli scanner girano anche sul repo di ogni membro di un altro repo, con
+     uno stato per repo, e i loro eventi portano gli id qualificati;
   4. gli ordini dell'orchestrator (`T<id>-ordini.jsonl`);
   5. i passi aperti: l'esito di ogni turno headless finito, classificato a
      lista bianca (`flow_turns`), e il passo successivo dello stesso ciclo —
@@ -26,7 +28,9 @@ svegliare nessuno.
 
 Senza un orchestrator vivo lo script non apre passi e non manda messaggi: i
 turni in corso finiscono, il loro esito si scrive, e i risvegli aspettano chi si
-riattacca. Dal gradino del 100% della soglia di contesto il giro è in chiusura:
+riattacca. Un membro di un altro repo si apre nel suo repo, con l'identità
+`<id>·T<n>` dell'orchestrator (`docs/perimeter-format.md` §L'esecuzione nel
+repo del membro). Dal gradino del 100% della soglia di contesto il giro è in chiusura:
 nessun passo nuovo, ma i cicli aperti arrivano al checkpoint, e il checkpoint
 del perimetro orchestrabile parte a fine giro.
 """
@@ -42,6 +46,7 @@ import perimeter
 import orchestrator_common
 import orchestrator_state
 import orchestration_schedule
+import task_refs
 import watch_sessions
 
 REVERIFY_S = 600
@@ -54,6 +59,9 @@ STEP_FIELDS = ("membro", "passo", "fase", "sessione", "titolo", "dlv", "turno", 
                "atteso", "avanzamenti", "motivo_checkpoint", "dettaglio")
 NOT_RUNNABLE = orchestration_schedule.NOT_RUNNABLE
 CLOSED = orchestration_schedule.CLOSED
+# Un membro di un repo che il registro dei progetti non risolve: lo script non
+# lo apre, e il giro resta aperto finché il progetto non si registra.
+UNRESOLVED = "irrisolto"
 
 CHECKPOINT_MESSAGE = """Checkpoint del ciclo: lancia /loom-works:checkpoint-task {member} — richiesta automatica del flusso dell'orchestrator di {head}.
 
@@ -103,7 +111,24 @@ class Engine:
         self.orchestrator = None
         self.orchestrator_alive = False
         self.marks = {}
+        self.repos = task_refs.Repos(project_root)
         self.round_wakes = {row.get("firma") for row in self.round.wakes if row.get("firma")}
+
+    def member_root(self, member):
+        """La cartella del repo del membro, `None` se il suo progetto non si
+        risolve."""
+        return self.repos.root_of(member)
+
+    def identity(self, member):
+        """L'identità dell'orchestrator nel repo del membro: `T<n>` nel proprio
+        repo, `<id>·T<n>` in quello di un membro di un altro repo, con l'`id`
+        del progetto del perimetro."""
+        return self.foreign_identity() if task_refs.project_of(member) else self.head
+
+    def foreign_identity(self):
+        if not self.repos.own:
+            return self.head
+        return f"{self.repos.own}{task_refs.SEPARATOR}{self.head}"
 
     def write(self, kind, **fields):
         row = self.writer.append(kind, **fields)
@@ -176,7 +201,9 @@ class Engine:
             return
         if result.plan is not None:
             self.plan = result.plan
-        self.members = result.members
+        # Un membro di un repo non risolto resta nella lettura del perimetro: non
+        # parte, e il risveglio `fermo` dice perché.
+        self.members = result.members + result.unresolved
         if result.blocking:
             problem = "; ".join(result.errors + [f"{kind} {who}: {detail}" for kind, who, detail in result.diffs])
             if self.plan_ok or problem != self.plan_problem:
@@ -193,7 +220,10 @@ class Engine:
 
     def refresh_snapshot(self):
         members = self.members or (self.plan.ids if self.plan else [])
-        self.snapshot = perimeter.snapshot(self.root, self.head, members)
+        # Una lettura nuova dei repo a ogni giro: un progetto registrato a giro
+        # avviato si risolve al giro dopo, senza riavviare il processo.
+        self.repos = task_refs.Repos(self.root)
+        self.snapshot = perimeter.snapshot(self.root, self.head, members, self.repos)
         if self.round.before is None and self.plan_ok:
             figures = {task_id: {key: self.snapshot["tasks"][task_id][key] for key in ("prog", "dlv", "ac", "title")}
                        for task_id in [self.head] + self.snapshot["members"]}
@@ -206,8 +236,9 @@ class Engine:
         task = self.task(task_id)
         if task is not None:
             return task.get("next") == "chiusa" or task.get("prog") == CLOSED
-        overview = (self.snapshot or {}).get("overview", {})
-        return perimeter.normalize_glyph(overview.get(task_id, ("", ""))[0]) == CLOSED
+        if self.snapshot is None:
+            return False
+        return perimeter.progress_of(self.snapshot, task_id) == CLOSED
 
     def scan(self):
         self.marks = orchestrator_common.load_orchestrator_marks(self.root)
@@ -223,8 +254,73 @@ class Engine:
         self.watch_state["initialized"] = True
         self.watch_state["last_scan"] = started
         live = watch_sessions.own_live
+        self.scan_elsewhere(started)
+        watch_sessions.own_live = live
         self.orchestrator_alive = live is not None and bool(self.orchestrator) \
             and live["session_id"].startswith(self.orchestrator)
+
+    def foreign_roots(self):
+        """id del progetto → cartella, per ogni repo di un membro di un altro
+        repo che si risolve."""
+        roots = {}
+        for member in self.relevant_tasks():
+            project = task_refs.project_of(member)
+            if project and project not in roots:
+                root = self.member_root(member)
+                if root is not None:
+                    roots[project] = root
+        return roots
+
+    def scan_elsewhere(self, started):
+        """Gli scanner del monitor sul repo di ogni membro di un altro repo:
+        sessioni, task file, `tasks.md` e git di quel repo, con uno stato per
+        repo in `altrove`. Senza, una tab aperta dall'utente sul membro nel suo
+        repo non sarebbe una conversazione viva sulla task, e lo script aprirebbe
+        un turno headless in parallelo. Gli id degli eventi escono qualificati.
+        Il contesto dell'orchestrator non si misura qui: l'orchestrator vive nel
+        repo del perimetro."""
+        elsewhere = self.watch_state.setdefault("altrove", {})
+        for project, root in self.foreign_roots().items():
+            state = elsewhere.setdefault(project, {})
+            for section in ("processes", "task_files", "progress", "git_refs"):
+                state.setdefault(section, {})
+            state.setdefault("own_processes", [])
+            docs = self.repos.docs(root)
+            settings = types.SimpleNamespace(
+                project_root=root, docs_root=docs, docs_path=os.path.join(root, docs), repos={project: root},
+                own_session=self.orchestrator or "", stall_minutes=self.settings.stall_minutes,
+                context_threshold=0, poll_seconds=self.poll_seconds)
+            # Prima degli scanner: un evento di una tab aperta dall'orchestrator
+            # nel repo del membro si riconosce dalla marca del suo sidecar.
+            for session, mark in orchestrator_common.load_orchestrator_marks(root).items():
+                if mark == self.foreign_identity():
+                    self.marks[session] = self.head
+            watch_sessions.sink = lambda event, project=project: self.on_event(self.qualified(event, project))
+            for scanner in (watch_sessions.scan_sessions, watch_sessions.scan_task_files,
+                            watch_sessions.scan_progress_table, watch_sessions.scan_git):
+                try:
+                    scanner(state, settings)
+                except Exception as error:  # una fonte che si rompe non ferma il flusso
+                    self.write("guasto", dove=f"{scanner.__name__} {project}", errore=f"{type(error).__name__}: {error}")
+            state["initialized"] = True
+            state["last_scan"] = started
+        watch_sessions.sink = self.on_event
+
+    def qualified(self, event, project):
+        """Un evento di uno scanner sul repo `project`, con le task nella forma
+        con cui le nomina il perimetro: `T5` di antfarm diventa `antfarm·T5`."""
+        tasks = [self.repos.normalize(task_id, project) for task_id in event.get("task") or []]
+        return dict(event, task=[task_id for task_id in tasks if task_id])
+
+    def processes(self):
+        """Ogni processo seguito dagli scanner, col suo legame nella forma del
+        perimetro: quelli del repo del perimetro, poi quelli dei repo dei membri."""
+        for process in self.watch_state.get("processes", {}).values():
+            yield process.get("label"), process
+        for project, state in self.watch_state.get("altrove", {}).items():
+            for process in state.get("processes", {}).values():
+                label = process.get("label") or ""
+                yield (self.repos.normalize(label, project) if task_refs.is_reference(label) else label), process
 
     def relevant_tasks(self):
         tasks = {self.head}
@@ -265,16 +361,15 @@ class Engine:
             self.wake("tab", member=sorted(tasks)[0], session=session, detail=event["testo"])
 
     def live_sessions(self, task_id):
-        """Le sessioni vive sulla task, tab o turni headless: lo stato degli
-        scanner le tiene etichettate con la loro task."""
-        return [process for process in self.watch_state.get("processes", {}).values()
-                if process.get("label") == task_id]
+        """Le sessioni vive sulla task, tab o turni headless, nel repo della
+        task: lo stato degli scanner le tiene etichettate con la loro task."""
+        return [process for label, process in self.processes() if label == task_id]
 
     def taken_in_tab(self, session):
         """La conversazione di un passo dello script ripresa in una tab
         dall'utente: un processo vivo non headless con quel sessionId."""
         return any(process.get("session_id") == session and not process.get("headless")
-                   for process in self.watch_state.get("processes", {}).values())
+                   for _, process in self.processes())
 
     def apply_orders(self):
         for order in flow_log.read_orders(self.paths["orders"], self.round.orders_done):
@@ -325,7 +420,8 @@ class Engine:
             session = step.get("sessione")
             if self.taken_in_tab(session):
                 continue
-            data = flow_deck.turn_status(self.root, session)
+            root = self.member_root(member)
+            data = flow_deck.turn_status(root, session) if root is not None else None
             if data is None:
                 self.write_step(step, fase="abbandonato", dettaglio="conversazione ignota al deck")
                 self.wake("errore", member=member, session=session, detail="loom-deck-headless status non la conosce")
@@ -351,7 +447,10 @@ class Engine:
         Se il deck ha lo stato della conversazione è nata, e si adotta;
         altrimenti l'apertura non è avvenuta, e il passo si riapre da capo."""
         since = flow_log.parse_iso(step.get("ts")) or 0
-        session = flow_deck.adopt_open(self.root, self.head, step["membro"], step["passo"], since)
+        member = step["membro"]
+        root = self.member_root(member)
+        session = None if root is None else flow_deck.adopt_open(
+            root, self.identity(member), task_refs.task_number(member), step["passo"], since)
         if session is None:
             self.write_step(step, fase="abbandonato", dettaglio="apertura non avvenuta")
         else:
@@ -360,12 +459,12 @@ class Engine:
     def facts(self, step):
         member = step["membro"]
         task = self.task(member) or {}
-        marks = flow_deck.dlv_marks(self.root, member) or {}
+        marks = flow_deck.dlv_marks(self.repos, member) or {}
         scope = step.get("dlv") or []
         return {
             "preflight": task.get("preflight"),
             "scope_done": bool(scope) and all(marks.get(number) for number in scope),
-            "progress_grew": flow_deck.progress_entries(self.root, member) > (step.get("avanzamenti") or 0),
+            "progress_grew": flow_deck.progress_entries(self.repos, member) > (step.get("avanzamenti") or 0),
         }
 
     def read_turn(self, step, data):
@@ -379,8 +478,8 @@ class Engine:
         # Il testo sta nella riga: il file d'esito del deck tiene solo l'ultimo
         # turno della conversazione, e il turno dopo lo riscrive.
         self.write("turno", membro=member, sessione=session, turno=turn, genere=genre, esito=outcome.get("cls"),
-                   verdetto=verdict.reason or verdict.outcome, out=flow_deck.output_path(self.root, session),
-                   testo=text)
+                   verdetto=verdict.reason or verdict.outcome,
+                   out=flow_deck.output_path(self.root, self.member_root(member) or self.root, session), testo=text)
         if verdict.outcome == "chiuso":
             self.write_step(step, fase="chiuso", turno=turn, genere=genre, corrente=None)
         elif verdict.outcome == "checkpoint":
@@ -411,11 +510,15 @@ class Engine:
         if holder is not None and holder != member:
             return
         why = CHECKPOINT_WHY[step.get("motivo_checkpoint") or "run"]
-        message = CHECKPOINT_MESSAGE.format(member=member, head=self.head, why=why)
+        # Il comando lo esegue la conversazione nel repo del membro: l'id è
+        # quello del suo repo, l'orchestrator quello che lei conosce.
+        message = CHECKPOINT_MESSAGE.format(member=task_refs.task_number(member), head=self.identity(member), why=why)
         expected = (step.get("turno") or 0) + 1
+        root = self.member_root(member)
         step = self.write_step(step, fase="checkpoint", atteso=expected,
-                               avanzamenti=flow_deck.progress_entries(self.root, member))
-        reason = flow_deck.reply(self.root, self.head, step["sessione"], message, self.orchestrator)
+                               avanzamenti=flow_deck.progress_entries(self.repos, member))
+        reason = flow_deck.reply(self.root, root, self.head, step["sessione"], message, self.orchestrator) \
+            if root is not None else f"repo di {member} non risolto"
         if reason:
             self.write_step(step, fase="attesa", atteso=None)
             self.wake("rifiuto", member=member, session=step["sessione"], detail=reason)
@@ -427,7 +530,7 @@ class Engine:
             self.hold(member.id, "premessa decaduta")
             return None
         if not self.round.has_stepped(member.id) and member.step:
-            marks = flow_deck.dlv_marks(self.root, member.id) or {}
+            marks = flow_deck.dlv_marks(self.repos, member.id) or {}
             open_dlv = [number for number, done in marks.items() if not done]
             if member.step == "preflight" and task["preflight"] != "ok":
                 return "preflight"
@@ -466,7 +569,7 @@ class Engine:
                 if not self.is_closed(dependency.target):
                     return False
                 continue
-            marks = flow_deck.dlv_marks(self.root, dependency.target) or {}
+            marks = flow_deck.dlv_marks(self.repos, dependency.target) or {}
             if not all(marks.get(number) for number in dependency.dlv):
                 return False
             if dependency.target in self.plan.by_id and self.cycle_open(dependency.target):
@@ -504,7 +607,7 @@ class Engine:
                 if member.human or member.id in self.round.held or member.id in self.round.open_steps():
                     continue
                 task = self.task(member.id)
-                if task is None or task.get("next") in NOT_RUNNABLE or self.live_sessions(member.id):
+                if task is None or task.get("next") in NOT_RUNNABLE + (UNRESOLVED,) or self.live_sessions(member.id):
                     continue
                 if not self.after_ok(member) or not self.outside_ok(member, task):
                     continue
@@ -529,19 +632,23 @@ class Engine:
         dlv = None
         spec = None
         if kind == "run":
-            marks = flow_deck.dlv_marks(self.root, member.id) or {}
+            marks = flow_deck.dlv_marks(self.repos, member.id) or {}
             open_dlv = sorted(number for number, done in marks.items() if not done)
             chosen = [number for number in (member.dlv or []) if number in open_dlv]
             dlv = chosen or open_dlv
             spec = orchestration_schedule.format_dlv(chosen) if chosen else None
         step = self.write("passo", membro=member.id, passo=kind, fase="in apertura", dlv=dlv,
-                          avanzamenti=flow_deck.progress_entries(self.root, member.id))
+                          avanzamenti=flow_deck.progress_entries(self.repos, member.id))
         return self.launch(step, spec)
 
     def launch(self, step, spec):
         member = step["membro"]
-        session, title, reason = flow_deck.open_step(self.root, self.head, member, step["passo"], spec,
-                                                     self.orchestrator)
+        root = self.member_root(member)
+        if root is None:
+            session, title, reason = None, None, f"repo di {member} non risolto"
+        else:
+            session, title, reason = flow_deck.open_step(self.root, root, self.head, task_refs.task_number(member),
+                                                         step["passo"], spec, self.orchestrator)
         if reason:
             self.write_step(step, fase="abbandonato", dettaglio=reason)
             self.hold(member, "rifiuto", detail=reason)
@@ -559,7 +666,7 @@ class Engine:
                      if (self.task(member.id) or {}).get("next") not in NOT_RUNNABLE]
         if self.round.cycles > 0 and self.checkpoint_holder() is None and self.head not in self.round.held:
             step = self.write("passo", membro=self.head, passo="checkpoint", fase="in apertura",
-                              avanzamenti=flow_deck.progress_entries(self.root, self.head))
+                              avanzamenti=flow_deck.progress_entries(self.repos, self.head))
             self.launch(step, None)
             return
         if remaining:
@@ -573,6 +680,8 @@ class Engine:
         member = self.plan.by_id.get(task_id)
         if member is not None and member.human:
             return "lo segue l'umano"
+        if (self.task(task_id) or {}).get("next") == UNRESOLVED:
+            return f"{perimeter.UNRESOLVED_REPO}: {task_refs.project_of(task_id)} non è nel registro dei progetti"
         if task_id in self.round.held:
             return self.round.held[task_id] or "fermo"
         if self.live_sessions(task_id):

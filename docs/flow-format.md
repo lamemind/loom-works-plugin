@@ -63,7 +63,7 @@ A ogni giro, ogni `--poll-seconds` (15 di default):
 
 1. **L'orchestrator.** La testa di `T<id>.md` dice chi è: `Stato: attiva · <sid>`, `in passaggio · <sid>`, `passata a <sid>`. Il registro dei vivi dice se è vivo. `Stato: ferma` chiude il processo.
 2. **Il piano**, riletto quando il file cambia, e verificato come fa `orchestration_schedule.py verify`, senza la storia: un `ERRORE` o un `DIFF` mettono in pausa i passi nuovi e svegliano l'orchestrator. La verifica riparte anche quando cambia il task file del perimetro orchestrabile o di un membro.
-3. **Gli scanner del monitor** (`watch_sessions.py`): ogni evento del perimetro orchestrabile e dei suoi membri diventa una riga `evento`. Nessun evento sveglia l'orchestrator da solo, tranne quelli di §I risvegli.
+3. **Gli scanner del monitor** (`watch_sessions.py`): ogni evento del perimetro orchestrabile e dei suoi membri diventa una riga `evento`. Gli scanner girano anche sul repo di ogni membro di un altro repo — sessioni, task file, `tasks.md`, git — con uno stato per repo nella chiave `altrove` di `T<id>-watch.json`, e i loro eventi nominano le task con l'id qualificato (`antfarm·T15`). Una tab aperta dall'utente su quel membro, nel suo repo, è quindi una conversazione viva sulla task. Nessun evento sveglia l'orchestrator da solo, tranne quelli di §I risvegli.
 4. **Gli ordini** nuovi dell'orchestrator.
 5. **I passi aperti**: l'esito di ogni turno headless finito, letto da `loom-deck-headless status`, e la sua classificazione (§La lettura di un turno).
 6. **I passi nuovi**, poi la fine del giro.
@@ -73,20 +73,22 @@ A ogni giro, ogni `--poll-seconds` (15 di default):
 
 Niente parte senza un piano valido e un orchestrator vivo. Un membro riceve un passo nuovo solo se valgono tutte:
 
-- non lo segue l'umano, non è fermo, non ha un passo aperto, e nessuna conversazione viva — tab o turno headless — è legata alla sua task;
+- non lo segue l'umano, non è fermo, non ha un passo aperto, il suo repo si risolve, e nessuna conversazione viva — tab o turno headless — è legata alla sua task;
 - il suo `dopo` è soddisfatto, e nessuna sua dipendenza aperta verso una task fuori dal perimetro orchestrabile lo ferma;
 - per un ciclo di lavoro, nessuna delle sue risorse è occupata da un altro ciclo aperto;
 - per un checkpoint, nessun altro checkpoint è in corso nel perimetro orchestrabile.
 
 Fra i membri pronti parte prima quello che più membri nominano nel loro `dopo`, poi l'ordine del piano. **Il passo** è il `passo` del piano se il membro non ne ha ancora fatto uno nel giro e i file lo permettono, altrimenti quello dei file (`next` di `perimeter.py tree`). Un preflight a premessa decaduta non parte mai da solo: il membro si ferma e l'orchestrator si sveglia. Lo stesso per un membro coi DLV tutti spuntati e la Prog non ✔️: il checkpoint in una conversazione nuova non ha il contesto del run.
 
-Ogni passo è una conversazione headless (`loom-deck-headless open … --orchestrator <id del perimetro orchestrabile>`), con la sessione dell'orchestrator di adesso nel sidecar. Un run usa i DLV del campo `dlv` ancora aperti; senza, tutti gli aperti.
+Ogni passo è una conversazione headless (`loom-deck-headless open … --orchestrator <id del perimetro orchestrabile> --root <root del membro>`), con la sessione dell'orchestrator di adesso nel sidecar. Un run usa i DLV del campo `dlv` ancora aperti; senza, tutti gli aperti.
+
+**Un membro di un altro repo si apre nel suo repo** (`perimeter-format.md` §L'esecuzione nel repo del membro): `open`, `reply` e `status` portano la `--root` del membro e girano con la cartella di lavoro del membro, e `open` e `reply` aggiungono `--orchestrator-root <root del perimetro>`. Il membro si apre col suo id nel suo repo (`open T15 …`), l'orchestrator vi ha l'identità `<id>·T<n>`, e la richiesta di checkpoint nomina l'id del membro nel suo repo. DLV e avanzamenti si leggono nel task file del suo repo. Un membro il cui repo non si risolve non parte, e tiene aperto il giro.
 
 **Il ciclo di lavoro** è run → checkpoint nella stessa conversazione. A run pulito lo script manda da sé la richiesta di checkpoint, l'unico messaggio che parte senza l'orchestrator, e la sua prima riga dice chi lo manda. Il ciclo è chiuso quando il checkpoint è pulito.
 
 **Il checkpoint del perimetro orchestrabile** parte quando niente è lanciabile, nessun passo è aperto, nessun checkpoint è in corso e almeno un ciclo si è chiuso dall'ultimo. Lo si legge come ogni checkpoint, sul task file del perimetro orchestrabile.
 
-**A giro chiuso** — niente aperto, niente lanciabile, nessun ciclo da portare nel perimetro orchestrabile — lo script sveglia l'orchestrator: `fine giro` se i membri sono chiusi, `fermo` coi membri che restano e perché. Una volta per stato.
+**A giro chiuso** — niente aperto, niente lanciabile, nessun ciclo da portare nel perimetro orchestrabile — lo script sveglia l'orchestrator: `fine giro` se i membri sono chiusi, `fermo` coi membri che restano e perché. Una volta per stato. Il perché nomina ogni riferimento che non si risolve: un membro di un progetto che il registro non conosce, una dipendenza `repo non risolto` o scritta con la forma con lo spazio.
 
 ### Senza orchestrator, e col giro in chiusura
 
@@ -136,7 +138,7 @@ Una riga `risveglio` porta il motivo, il membro, la sessione e la prima riga del
 
 ## Gli ordini
 
-L'orchestrator comanda lo script con un ordine per membro, quando la risposta a una conversazione non basta:
+L'orchestrator comanda lo script con un ordine per membro, quando la risposta a una conversazione non basta. Un membro di un altro repo si nomina con l'id qualificato, `antfarm·T15`:
 
 - **`prosegui <membro>`** — l'ultimo turno del passo in attesa vale come pulito: un run passa al checkpoint, un preflight o un checkpoint si chiudono. Su un membro fermo, lo libera: il primo passo dopo l'ordine scavalca il motivo che l'aveva fermato, per esempio un preflight su una premessa decaduta ricostruita, o il checkpoint in una conversazione nuova.
 - **`abbandona <membro>`** — lascia il passo aperto, senza toccare la conversazione, e libera il membro: il passo dopo parte in una conversazione nuova.

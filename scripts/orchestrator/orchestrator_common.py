@@ -624,7 +624,9 @@ def load_orchestrator_marks(project_root):
     """sessionId → id del perimetro orchestrabile dell'orchestrator che ha aperto la conversazione,
     dal campo `orchestrator` del sidecar: il deck lo scrive allo spawn di una
     conversazione chiesta con `--orchestrator`, tab o headless. Last-wins come
-    il legame con la task; un record senza il campo non lo tocca."""
+    il legame con la task; un record senza il campo non lo tocca. Nel repo di
+    un membro di un altro repo il valore è qualificato, `<id>·T<n>`, e chi lo
+    confronta col proprio perimetro lo qualifica allo stesso modo."""
     marks = {}
     try:
         with open(sidecar_path(project_root), encoding="utf-8", errors="replace") as sidecar_handle:

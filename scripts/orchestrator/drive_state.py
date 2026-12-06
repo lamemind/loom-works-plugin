@@ -161,10 +161,13 @@ def task_of_session(project_root, session, bindings):
 
 
 def headless_orchestrator_steps(project_root, task_id):
-    """`(sessionId, orchestrator)` dei turni headless su questa task aperti da un
-    orchestrator: lo stato di `loom-deck-headless` porta il campo `orchestrator` quando il
-    turno l'ha dichiarato. Resta su disco sette giorni dopo la fine del turno,
-    quindi da solo non distingue un passo fermo su domande da uno chiuso."""
+    """`(sessionId, orchestrator, root del perimetro)` dei turni headless su
+    questa task aperti da un orchestrator: lo stato di `loom-deck-headless` porta il
+    campo `orchestrator` quando il turno l'ha dichiarato, `T<n>` per un
+    orchestrator di questo repo e `<id>·T<n>` per uno di un altro repo, che
+    porta accanto la sua root in `orchestratorRoot`. Resta su disco sette giorni
+    dopo la fine del turno, quindi da solo non distingue un passo fermo su
+    domande da uno chiuso."""
     found = []
     for path in sorted(glob.glob(os.path.join(glob.escape(os.path.join(project_root, HEADLESS_DIR)), "*.json"))):
         if path.endswith(".out.json"):
@@ -177,13 +180,28 @@ def headless_orchestrator_steps(project_root, task_id):
         if not isinstance(state, dict) or state.get("task") != task_id:
             continue
         orchestrator = state.get("orchestrator")
-        if isinstance(orchestrator, str) and TASK_ID_PATTERN.match(orchestrator):
-            found.append((str(state.get("sessionId", os.path.basename(path)[:-5])), orchestrator))
+        if isinstance(orchestrator, str) and task_refs.is_reference(orchestrator):
+            root = state.get("orchestratorRoot") if isinstance(state.get("orchestratorRoot"), str) else ""
+            found.append((str(state.get("sessionId", os.path.basename(path)[:-5])), orchestrator, root))
     return found
 
 
-def orchestrator_state_kind(project_root, orchestrator):
-    path = orchestrator_state.state_paths(project_root, orchestrator)["state"]
+def orchestrator_root(project_root, orchestrator, declared_root):
+    """La root del progetto dell'orchestrator: questa per un `T<n>`; per un
+    `<id>·T<n>` quella scritta dal deck nello stato del turno, o quella del
+    registro dei progetti; `None` se nessuna delle due c'è."""
+    if not task_refs.project_of(orchestrator):
+        return project_root
+    if declared_root and os.path.isdir(declared_root):
+        return declared_root
+    return orchestrator_common.project_dir(task_refs.project_of(orchestrator))
+
+
+def orchestrator_state_kind(project_root, orchestrator, declared_root=""):
+    root = orchestrator_root(project_root, orchestrator, declared_root)
+    if root is None:
+        return "repo non risolto"
+    path = orchestrator_state.state_paths(root, task_refs.task_number(orchestrator))["state"]
     if not os.path.exists(path):
         return "assente"
     head = orchestrator_state.read_head(path)
@@ -298,8 +316,8 @@ def command_check(project_root, task_id, own_session):
         if step_live == "tab":
             stops.append(f"il passo {step_session[:8]} è aperto in una tab: si risponde lì")
 
-    for step_id, orchestrator in headless_orchestrator_steps(project_root, task_id):
-        kind = orchestrator_state_kind(project_root, orchestrator)
+    for step_id, orchestrator, declared_root in headless_orchestrator_steps(project_root, task_id):
+        kind = orchestrator_state_kind(project_root, orchestrator, declared_root)
         if kind == "ferma":
             continue
         print(f"ORCHESTRATOR_PASSO|{step_id}|{orchestrator}|{kind}")
