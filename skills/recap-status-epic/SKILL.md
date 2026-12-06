@@ -35,10 +35,11 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh ${taskId} --members
 
 Cascata di famiglia `arg → $LOOM_TASK`, poi il lettore unico dei membri:
 
-- `TASK_MEMBERS_SRC=parent` — un'epica, o una task qualunque: i membri sono le figlie, in ordine numerico
+- `TASK_MEMBERS_SRC=parent` — un'epica, o una task qualunque: i membri sono le figlie, prima quelle del progetto in ordine numerico, poi quelle di altri repo
 - `TASK_MEMBERS_SRC=list` — una lista custom: i membri sono quelli di `## Membri`, nell'ordine del file
-- `TASK_MEMBERS_COUNT=<n>` e una riga `TASK_MEMBER=<id> <path>` per membro
+- `TASK_MEMBERS_COUNT=<n>` e una riga `TASK_MEMBER=<id> <path>` per membro; un membro di un altro repo porta l'`id` del suo progetto, `TASK_MEMBER=antfarm·T15 <path nel suo repo>`
 - `TASK_MEMBER_MISSING=<id>` — un membro dichiarato dalla lista custom senza task file, fuori dal conteggio
+- `TASK_MEMBER_UNRESOLVED=<id>·T<n>` — un membro di un progetto che il registro dei progetti non risolve, fuori dal conteggio (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §Task di un altro repo)
 
 Non riscrivere la lettura a mano: il word boundary sull'id e le regole della lista vivono nello script, e `T7` matcherebbe `T74`.
 
@@ -52,6 +53,7 @@ Fai `Read` di `TASK_FILE` per intero, e poi di ogni task file membro.
 - `TASK_MEMBERS_SRC=list` e `TASK_MEMBERS_COUNT=0` → una lista custom che non dichiara ancora membri. Dillo in una riga e fai il recap del solo file.
 - la task risolta **non** ha `Size: Epic` ma ha figlie → è un cappello che non si è ancora dichiarato tale. Segnalalo come incongruenza da correggere nel file, e procedi normalmente.
 - `TASK_MEMBER_MISSING=<id>` → la lista custom elenca una task che non ha più un task file: purgata da `clean-tasks` dopo la chiusura, o mai creata. Mostrala fra i membri come tale, con la riga di `tasks.md` se c'è ancora, e procedi.
+- `TASK_MEMBER_UNRESOLVED=<id>·T<n>` → il progetto del membro non sta nel registro dei progetti, o la sua cartella dichiara un altro `id`. Mostralo fra i membri come tale: l'orchestrator non lo lancia, e il rimedio è `loom-works init` nella cartella del progetto o un prefisso corretto.
 - un membro `Size: Epic`, `Size: Custom` o `Size: Mandate` (il nome di prima) → è un perimetro orchestrabile a sé, e il lettore non lo espande. Mostralo come una riga, con la sua Prog, e indica il suo recap (`/loom-works:recap-status-epic T{N}`): i suoi membri non entrano in questo recap.
 
 ## 2. Raccogli il contesto reale
@@ -60,7 +62,7 @@ Fai `Read` di `TASK_FILE` per intero, e poi di ogni task file membro.
 ${CLAUDE_PLUGIN_ROOT}/scripts/recap-git-status.sh
 ```
 
-Più `{docs_root}/tasks.md` per la Prog di ogni membro e per l'Execution Plan, se il perimetro orchestrabile vi ha una catena.
+Più `{docs_root}/tasks.md` per la Prog di ogni membro e per l'Execution Plan, se il perimetro orchestrabile vi ha una catena. La Prog di un membro di un altro repo sta nel `tasks.md` del suo repo, nella cartella sopra quella del suo task file: il `tasks.md` del perimetro non lo conosce.
 
 **Lo stato dei membri si legge da `tasks.md` e dai loro task file, mai dal file del perimetro orchestrabile.** Un'epica o una lista custom che porta una colonna di stato o una cifra ricopiata da un membro viola il formato (`perimeter-format.md` §Nessuna copia): la copia resta indietro alla prima modifica. Se ne trovi una, segnala la divergenza come incongruenza da correggere nel file, e scrivi il recap col dato vero.
 

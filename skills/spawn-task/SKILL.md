@@ -43,12 +43,12 @@ Nessun perimetro eseguibile, nessun `--orchestrator`. La richiesta porta il `ses
 Dalla project root, una chiamata sola:
 
 ```bash
-loom-deck-spawn <TaskID> <kind> [perimetro eseguibile] [--model <alias>] [--note '<testo>'] [--orchestrator <id del perimetro orchestrabile>]
+loom-deck-spawn <TaskID> <kind> [perimetro eseguibile] [--model <alias>] [--note '<testo>'] [--orchestrator <id del perimetro orchestrabile> [--orchestrator-root <dir>]] [--root <dir>]
 ```
 
 La nota fra apici singoli.
 
-**`--orchestrator`** dà alla conversazione la sua posizione nell'organigramma: nasce con `LOOM_ORCHESTRATOR=<id del perimetro orchestrabile>` nell'ambiente, l'hook `SessionStart` le dice che le domande vanno in chat a fine turno, dove l'orchestrator le legge, e un hook `PreToolUse` le nega `AskUserQuestion`, che l'orchestrator non può chiudere. Il sidecar del deck registra l'id del perimetro orchestrabile e la sessione dell'orchestrator: la sessione la legge `loom-deck-spawn` dal proprio ambiente, non si passa. Il deck rifiuta un orchestrator che non è un'epica né una lista custom del progetto. Nessuna regola di permesso accompagna il comando: fuori da auto mode Claude Code chiede conferma a ogni spawn, ed è voluto — lo spawn apre una sessione col `permissionMode` del progetto e col prompt del catalogo, `run` compreso.
+**`--orchestrator`** dà alla conversazione la sua posizione nell'organigramma: nasce con `LOOM_ORCHESTRATOR=<id del perimetro orchestrabile>` nell'ambiente, l'hook `SessionStart` le dice che le domande vanno in chat a fine turno, dove l'orchestrator le legge, e un hook `PreToolUse` le nega `AskUserQuestion`, che l'orchestrator non può chiudere. Il sidecar del deck registra l'id del perimetro orchestrabile e la sessione dell'orchestrator: la sessione la legge `loom-deck-spawn` dal proprio ambiente, non si passa. Il deck rifiuta un orchestrator che non è un'epica né una lista custom del progetto. Su un membro di un altro repo la richiesta va al deck acceso su quel repo (`--root <root del suo repo>`), e `--orchestrator-root <dir>` porta la root del progetto del perimetro: il deck verifica lì il perimetro, e la conversazione nasce con `LOOM_ORCHESTRATOR=<id>·T<numero>`, l'`id` del progetto del perimetro (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §L'esecuzione nel repo del membro). Nessuna regola di permesso accompagna il comando: fuori da auto mode Claude Code chiede conferma a ogni spawn, ed è voluto — lo spawn apre una sessione col `permissionMode` del progetto e col prompt del catalogo, `run` compreso.
 
 ## 3. Riporta l'esito
 

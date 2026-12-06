@@ -99,6 +99,7 @@ Per ogni id nominato, nell'ordine in cui l'utente lo nomina:
 - **Prog ✔️** → entra, con un avviso alla conferma: una task chiusa non dà lavoro all'orchestrator.
 - **`Size: Epic` o `Size: Custom`** → entra come riga sola (`perimeter-format.md` §Membri: il lettore non la espande). La conferma dice che l'orchestrator non lancerà i suoi membri: la tratterà come un perimetro orchestrabile da seguire a parte.
 - **«le figlie di T40»** → le leggi da `resolve-task.sh T40 --members` e scrivi le aperte (Prog diversa da ✔️) una per una, nell'ordine del lettore. Una figlia nata dopo non entra da sola: lo dici alla conferma.
+- **Una task di un altro repo** (`antfarm·T15`) → entra con l'`id` del suo progetto attaccato all'id della task (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §Task di un altro repo). `resolve-task.sh` non la risolve: la risolve il lettore dei membri, col registro dei progetti. Alla conferma `TASK_MEMBER_UNRESOLVED` è un progetto da registrare (`loom-works init` nella sua cartella) o un alias da riscrivere con l'`id` del progetto, e `TASK_MEMBER_MISSING` un id sbagliato in un progetto risolto.
 
 Da una lista di id non c'è una fermata qui: la lista la conferma l'utente insieme alla bozza e al piano, in una fermata sola (§3).
 
@@ -199,7 +200,7 @@ Scrivi `orchestration-schedule.md` nella task folder col metodo del §6, con l'i
 In chat, prima della domanda:
 
 - la **bozza** del task file intero, e il **piano** intero;
-- le **note** che l'utente deve leggere prima di dire sì: gli id rimasti fuori senza task file, i membri ✔️, i membri epica o lista custom, le dipendenze aperte verso task fuori dal perimetro orchestrabile con l'offerta di aggiungerle (§6), le dipendenze verso un id che il progetto non conosce (righe `WARN`), i rimandi fra repo che il parser ha saltato (righe `XREF`), le dipendenze non dichiarate che l'analisi ha trovato e che il piano ripete nel `dopo`, i cicli di dipendenze (righe `CYCLE`), i punti ciechi dell'analisi (§6).
+- le **note** che l'utente deve leggere prima di dire sì: gli id rimasti fuori senza task file, i membri ✔️, i membri epica o lista custom, le dipendenze aperte verso task fuori dal perimetro orchestrabile con l'offerta di aggiungerle (§6), le dipendenze che non si risolvono (righe `WARN`: un id che il progetto non conosce, un repo che il registro dei progetti non risolve, una voce con la forma con lo spazio), i membri di un repo non risolto (`TASK_MEMBER_UNRESOLVED`, `next=irrisolto`), le dipendenze non dichiarate che l'analisi ha trovato e che il piano ripete nel `dopo`, i cicli di dipendenze (righe `CYCLE`), i punti ciechi dell'analisi (§6).
 
 Poi la fermata: `AskUserQuestion` con la domanda «Scrivo la lista custom <id>?» e tre opzioni — scrivi · correggo (lista, descrizione, ordine) · annulla. Le preferenze d'ordine l'utente le aggiunge qui, nella risposta.
 
@@ -321,13 +322,13 @@ Il metodo è `${CLAUDE_PLUGIN_ROOT}/docs/orchestration-schedule-analysis.md`: le
 
 In breve:
 
-1. **Le relazioni, metà meccanica** — `tree` con la testa e i membri, la trascrizione delle sue righe `CONFLICT` in prosa e in campi del blocco, e le righe `WARN`, `XREF` e `CYCLE` in prosa e nelle note della conferma:
+1. **Le relazioni, metà meccanica** — `tree` con la testa e i membri, la trascrizione delle sue righe `CONFLICT` in prosa e in campi del blocco, e le righe `WARN` e `CYCLE` in prosa e nelle note della conferma:
 
    ```bash
    "PY" -B -I "R/perimeter.py" tree <testa> --children <membri…>
    ```
 
-   La testa è la lista custom o l'epica: il suo task file deve esistere su disco, ed è per questo che la creazione lo scrive prima (§2c). I membri si passano nell'ordine della lista. `tree` legge e basta, nessun file del repo cambia.
+   La testa è la lista custom o l'epica: il suo task file deve esistere su disco, ed è per questo che la creazione lo scrive prima (§2c). I membri si passano nell'ordine della lista, compresi quelli delle righe `TASK_MEMBER_UNRESOLVED`, e un membro di un altro repo col suo id qualificato. Nel blocco del piano un membro o un `dopo` di un altro repo si scrivono allo stesso modo, `"antfarm·T15"`, `"antfarm·T15:2"`. `tree` legge e basta, nessun file del repo cambia.
 2. **Le relazioni, metà del modello** — il task file intero di ogni membro aperto, e `git grep` sui soli path e simboli che due membri nominano, per sapere se cadono sullo stesso file.
 3. **Le risorse del ciclo di lavoro** — un publish del plugin, una release o una build del deck, dai DLV dei membri.
 4. **Le preferenze dell'utente** — ordine, membri che segue lui, perimetri eseguibili, passi di partenza.

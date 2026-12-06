@@ -82,10 +82,12 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
       ```
       Ogni riga stampata è un oggetto marcato ancora nella folder; senza righe la task si chiude. 💎 vuol dire «portalo fuori prima di chiudere»: la task folder è temporanea e la potatura la elimina, e questa è l'ultima sessione che sa a cosa serve l'oggetto. Spostalo fuori dalla folder, nel path durevole del progetto dove serve dopo la task; riscrivi il path della sua voce in `## Materiale`; aggiungi il path vecchio e quello nuovo alla pathspec dello step 5; poi ripeti il controllo. Se dal contesto non ricavi dove deve vivere l'oggetto, non chiudere la task: lascia Progress com'è e riporta l'oggetto nelle Segnalazioni.
    2. Imposta Progress a `✔️ Done` (nel file task)
-   3. **Se nel task file esiste il campo `**Parent Task**: T{N}`**:
+   3. **Se nel task file esiste il campo `**Parent Task**: T{N}`**, anche nella forma `<id>·T{N}` con l'`id` di questo progetto:
       - Risolvi task parent: `{docs_root}/tasks/T{N}-*.md`
       - Flagga la riga della checkbox in `## Acceptance Criteria` del parent: `[ ]` → `[x]`. **Matcha sull'id, non sulla frase intera**. Riscrivi solo il box, lasciando maniglia e testo intatti.
       - Se nessuna riga porta l'id, log warning ma non bloccare.
+
+      **Un `Parent Task` di un altro repo** (`<id>·T{N}` con l'`id` di un altro progetto, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La parentela fra repo) non si tocca: la checkbox sta nel repo dell'epica, e la spunta `checkpoint-perimeter` dell'epica, che gira in quel repo. Non scrivere nel repo dell'epica: dichiara nel report che la spunta passa al checkpoint del perimetro.
 
 5. **Commit e push — fase codice**
 
@@ -133,7 +135,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
       lw_git_add_n_commit "task(${taskId}): riesame nozioni pre-trasloco" "${task_file}"
       ```
       Poi lo sha di storia: `sha=$(git log -1 --format=%h -- "${task_file}")`.
-   2. **Risolvi il cappello**: leggi `**Parent Task**: T{N}` dal task file. Il cappello è `T{N}` se il campo c'è, `{docs_root}/tasks/T{N}-*.md` esiste, e la sua Prog in `tasks.md` **non** è `✔️`. Altrimenti è la task corrente — dichiaralo in output con quale ramo è scattato.
+   2. **Risolvi il cappello**: leggi `**Parent Task**: T{N}` dal task file. Il cappello è `T{N}` se il campo c'è, `{docs_root}/tasks/T{N}-*.md` esiste, e la sua Prog in `tasks.md` **non** è `✔️`. Altrimenti è la task corrente — dichiaralo in output con quale ramo è scattato. Un `Parent Task` di un altro repo (`<id>·T{N}`) non fa da cappello: l'inbox vive in questo repo, e il cappello è la task corrente.
    3. **Crea il file inbox**:
       ```bash
       printf '%s\n' "<voce 1 per esteso>" "<voce 2 per esteso>" | \

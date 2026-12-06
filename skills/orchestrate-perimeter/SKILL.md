@@ -57,6 +57,8 @@ Exit `0` (`GATE=ok`) → avanti. Exit `2` → **fermati senza lanciare niente** 
 - `OWN_MODE` diverso da `auto` (o `?`, transcript non trovato): fuori da auto mode ogni comando chiede conferma, e l'orchestrator smette di rispondere senza l'utente davanti. Rimedio: passare la sessione in auto mode e rilanciare la skill.
 - `PROJECT_MODE` diverso da `auto`: le conversazioni nascono col `permissionMode` di `.claude/loom-works.json`, e un turno headless non ha nessuno che approva — in `manual` `loom-deck-headless open` rifiuta run e checkpoint. Rimedio: `"permissionMode": "auto"` nel file del progetto.
 
+La riga `HEADLESS_ORCHESTRATOR_ROOT=sì|no` non chiude il gate: dice se `loom-deck-headless` sa aprire un membro di un altro repo (`--orchestrator-root`). Con `no` e almeno un membro di un altro repo (§0d) fermati prima di lanciare: lo script fermerebbe quei membri al primo `open`, col rifiuto del deck. Rimedio: `npm install -g @lamemind/loom-deck@latest`, e rilanciare la skill.
+
 La riga `HANDOFF=sì|no` non chiude il gate: dice se `loom-deck-spawn` sa aprire l'orchestrator successore, che serve al passaggio di consegne (§8). Con `no` parti lo stesso e dillo in una riga: al 100% della soglia avviserai l'utente invece di passare le consegne. Rimedio: `npm install -g @lamemind/loom-deck@latest`.
 
 ### 0d. Il perimetro orchestrabile e i membri
@@ -68,7 +70,9 @@ Gli argomenti portano **un id solo**, e al più la soglia di contesto (`--soglia
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh" <id del perimetro orchestrabile> --members
 ```
 
-Il `Size` del task file del perimetro orchestrabile deve essere `Epic` o `Custom` — o `Mandate`, il nome di prima di `Custom`, che vale uguale e che `prepare-perimeter` riscrive quando passa sul file. Se non lo è, dillo e fermati: una task normale si esegue con `run-task`, e un elenco di task sciolte diventa un perimetro orchestrabile con `prepare-perimeter`. Le righe `TASK_MEMBER=<id> <file>` sono i membri; `TASK_MEMBER_MISSING=<id>` un membro dichiarato senza task file, una riga all'utente; `TASK_MEMBERS_COUNT=0` → dillo e fermati: non c'è niente da portare avanti.
+Il `Size` del task file del perimetro orchestrabile deve essere `Epic` o `Custom` — o `Mandate`, il nome di prima di `Custom`, che vale uguale e che `prepare-perimeter` riscrive quando passa sul file. Se non lo è, dillo e fermati: una task normale si esegue con `run-task`, e un elenco di task sciolte diventa un perimetro orchestrabile con `prepare-perimeter`. Le righe `TASK_MEMBER=<id> <file>` sono i membri; `TASK_MEMBER_MISSING=<id>` un membro dichiarato senza task file, una riga all'utente; `TASK_MEMBER_UNRESOLVED=<id>·T<n>` un membro di un progetto che il registro dei progetti non risolve, una riga all'utente: lo script non lo lancia, e il giro resta aperto finché il progetto non si registra; `TASK_MEMBERS_COUNT=0` → dillo e fermati: non c'è niente da portare avanti.
+
+**Un membro di un altro repo** porta l'`id` del suo progetto (`antfarm·T15`, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §Task di un altro repo). Lo script ne apre i passi nel suo repo, dove l'orchestrator ha l'identità `<id>·T<n>`, con l'`id` di questo progetto; ogni comando che scrivi tu su quel membro porta la root del suo repo e quella di questo progetto (il `reply` e la tab, sotto). Gli ordini allo script lo nominano con l'id qualificato (`flow.py prosegui <id del perimetro orchestrabile> antfarm·T15`), e la sua conversazione si legge nel suo repo: `sessions.py --project-root <root del suo repo> tail <prefisso>`.
 
 #### La soglia
 
@@ -335,6 +339,8 @@ loom-deck-headless reply <sessionId> - --orchestrator T<id del perimetro orchest
 MESSAGGIO
 ```
 
+Per un membro di un altro repo `--root` è la root del suo repo, e si aggiunge `--orchestrator-root "<radice>"`, la radice di questo progetto: il deck del repo del membro verifica il perimetro qui e dà al turno l'identità `<id>·T<n>`.
+
 `--orchestrator` a ogni `reply`: ogni turno è un processo nuovo, e la riga dell'organigramma la porta solo il comando che lo lancia. Nessun `--model`: il turno usa il modello della conversazione. Uscita `0` → turno avviato: lo segue lo script, e lo leggi al risveglio dopo. Uscita `1` → rifiuto, col motivo su stderr: un processo vivo — un turno in corso, o l'utente che ha ripreso la conversazione in una tab — vuol dire che la conversazione non è ferma, e il messaggio aspetta; ogni altro motivo è un ramo fermo. A una tab il messaggio parte con `SendMessage` (§5).
 
 Prima riga con la firma, poi le risposte:
@@ -426,6 +432,8 @@ Una **tab** nasce solo quando l'utente la chiede per **quel** passo, nella chat 
    args:  <TaskID> run [perimetro eseguibile] --orchestrator T<id del perimetro orchestrabile>
    args:  <TaskID> checkpoint --orchestrator T<id del perimetro orchestrabile>
    ```
+
+   Una tab su un membro di un altro repo la apre il deck acceso su quel repo: in coda agli args vanno `--orchestrator-root "<radice>" --root "<root del suo repo>"`, e l'id del membro è quello del suo repo, `T15` per `antfarm·T15`. Senza un deck acceso su quel repo, `loom-deck-spawn` esce `3`.
 
    La tab nasce con `LOOM_ORCHESTRATOR`: un hook vi nega `AskUserQuestion`, e le domande arrivano in chat a fine turno. Una riga `⚠ LOOM_ORCHESTRATOR non impostata` vuol dire che il deck acceso è più vecchio: la tab non riceve la riga dell'organigramma; di' all'utente di riavviare il deck. Uscita `0` → la riga `sessionId` e la riga `titolo:`, il **nome** con cui le scriverai: scrivi la tab in `## Tab dell'orchestrator` con `Stato: in ciclo`. **Uscita `4`** → la tab è in coda: la finestra in focus non era del progetto, o lo schermo è bloccato (la prima riga lo dice), e la tab nasce col `sessionId` della riga `sessionId:` quando torna una finestra del progetto. Scrivila con `Nome` vuoto e `Stato: in coda (scade <ora della riga scade:>)`, una riga all'utente, nessun ritento. Ogni altra uscita → rifiuto: `prosegui` sul membro e sul perimetro orchestrabile per liberarli, e una riga all'utente.
 3. **Gli eventi della tab** ti svegliano col motivo `tab`: fine turno, domanda, permesso, chiusura, stallo. Leggi la tab con `sessions.py tail <prefisso> --chars 6000`. Una tab `in coda` che nasce compare come sessione nuova nella lettura: la riga diventa `in ciclo`, e il nome lo leggi da `ListAgents`. Una tab `in coda` oltre l'ora di `scade:` non nascerà più: `abbandonata (scaduta in coda)`, `prosegui` sul membro e sul perimetro orchestrabile, e una riga all'utente.

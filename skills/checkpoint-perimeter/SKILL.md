@@ -67,7 +67,9 @@ Output vuoto → avanti. Altrimenti fermati e dillo: il file ha modifiche non co
 "PY" -B -I "R/perimeter.py" tree <id> --children <membri, nell'ordine del lettore>
 ```
 
-I membri vengono dal lettore — le figlie di un'epica, quelli elencati da una lista custom —, mai da una lettura a mano. `TASK_MEMBER_MISSING=<id>` è un membro dichiarato senza task file: va nel report come tale, e la lista non si corregge da qui (in una lista custom è di `prepare-perimeter`, in un'epica del `Parent Task` della figlia).
+I membri vengono dal lettore — le figlie di un'epica, quelli elencati da una lista custom —, mai da una lettura a mano. A `tree` passa anche i membri delle righe `TASK_MEMBER_UNRESOLVED`. `TASK_MEMBER_MISSING=<id>` è un membro dichiarato senza task file, e `TASK_MEMBER_UNRESOLVED=<id>·T<n>` un membro di un progetto che il registro dei progetti non risolve: vanno nel report come tali, e la lista non si corregge da qui (in una lista custom è di `prepare-perimeter`, in un'epica del `Parent Task` della figlia).
+
+**Un membro di un altro repo** (`antfarm·T15`, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §Task di un altro repo) si legge nel suo repo: `tree` ne dà la Prog dal `tasks.md` di quel repo, e il suo task file sta nel path della riga `TASK_MEMBER`. Questa skill legge i file e il git di quel repo (rapporto `read`), e non vi scrive niente.
 
 Da `tree` leggi per ogni membro la Prog (`prog=`), il passo successivo (`next=`), le dipendenze aperte (`blocked=`), le righe `DEPS` e le righe `CONFLICT`. Lo stato viene dalla cella Prog della tabella Tasks Overview, che `tree` legge, **mai dai glifi del grafo**: `promote-ready`, `promote-wip` e `checkpoint-task` riscrivono il glifo del grafo insieme alla cella, ma il grafo resta una copia, che manca per una task assente dal grafo e resta indietro su un nodo in una forma che `lw_tasks_md_graph_set` non riconosce.
 
@@ -88,7 +90,7 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
 
 `lw_task_baseline_sha` dà il commit che ha introdotto l'ultimo `### Avanzamento N` del Progress Log del perimetro orchestrabile — l'avanzamento che questa skill scrive (§8) — e, al primo giro, il commit di nascita del file. È l'ancora di ogni task: nessuno sha scritto nel file, nessun marcatore da tenere allineato. Exit non-zero (file mai committato) → dillo e fermati: committa il file del perimetro orchestrabile, poi rilancia.
 
-Per ogni membro che lo `--stat` nomina leggi il suo diff (`git diff <partenza>..HEAD -- <file>`), o il file intero quando è nato dentro la finestra. **Tutto il diff, non solo il Progress Log**: un blocco o una decisione aperta stanno anche in `## Decisions`, nella Description, in `## Dependencies`, nei DLV. Il diff legge `HEAD`: le modifiche non committate di un membro sono il lavoro in corso di un'altra sessione, non ancora un fatto.
+Per ogni membro che lo `--stat` nomina leggi il suo diff (`git diff <partenza>..HEAD -- <file>`), o il file intero quando è nato dentro la finestra. Un membro di un altro repo sta nel git del suo repo, dove `partenza` non esiste: la finestra parte dall'ora del commit di partenza (`git show -s --format=%cI <partenza>`), e il diff è `git -C <root del membro> log --since=<ora> -p -- <file>`. **Tutto il diff, non solo il Progress Log**: un blocco o una decisione aperta stanno anche in `## Decisions`, nella Description, in `## Dependencies`, nei DLV. Il diff legge `HEAD`: le modifiche non committate di un membro sono il lavoro in corso di un'altra sessione, non ancora un fatto.
 
 **Un fatto del perimetro orchestrabile** è ciò che un membro ha scritto e che riguarda il perimetro orchestrabile intero o un altro membro:
 
@@ -181,7 +183,9 @@ Una copia in una sezione che il giro non scrive — un glifo in `## Membri`, una
 
 ## 6. Le checkbox dell'epica
 
-**Solo in un'epica.** Ogni riga dell'Acceptance che nomina una figlia con Prog ✔️ (da `tree`) e porta ancora `[ ]` passa a `[x]`: il checkpoint della figlia doveva spuntarla e non l'ha fatto. Matcha sull'id, il primo `T<numero>` della riga, e riscrivi solo il box, lasciando maniglia e testo intatti.
+**Solo in un'epica.** Ogni riga dell'Acceptance che nomina una figlia con Prog ✔️ (da `tree`) e porta ancora `[ ]` passa a `[x]`: il checkpoint della figlia doveva spuntarla e non l'ha fatto. Matcha sull'id, il primo riferimento a una task della riga, e riscrivi solo il box, lasciando maniglia e testo intatti.
+
+**La figlia di un altro repo** (`- [ ] antfarm·T15 (maniglia) chiusa`) si spunta solo qui: il `checkpoint-task` della figlia lavora nel suo repo e non scrive in questo (`perimeter-format.md` §La parentela fra repo). La sua Prog è quella che `tree` legge nel `tasks.md` del suo repo, e la riga si riconosce dal riferimento qualificato, mai dal solo `T<numero>`, che in questo repo nomina un'altra task.
 
 Una riga `[x]` su una figlia che non è ✔️ — una figlia riaperta — resta com'è, e va nelle Segnalazioni.
 
