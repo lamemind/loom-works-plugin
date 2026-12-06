@@ -25,9 +25,10 @@
 # In un turno headless (`claude -p`) AskUserQuestion non esiste, e questo hook non
 # scatta mai: li' lavora solo la riga dell'organigramma.
 #
-# L'id del perimetro orchestrabile entra nel motivo solo nella forma `T<numero>`: il motivo e' JSON
-# scritto a mano, e un valore arbitrario lo romperebbe. Un valore fuori forma nega
-# lo stesso, senza nominare l'orchestrator.
+# L'id del perimetro orchestrabile entra nel motivo solo nella forma `T<numero>`, o
+# `<id>·T<numero>` nel repo di un membro di un altro repo: il motivo e' JSON scritto a
+# mano, e un valore arbitrario lo romperebbe. Un valore fuori forma nega lo stesso,
+# senza nominare l'orchestrator.
 #
 # NESSUN SOTTOPROCESSO, e lo stdin non si legge: il matcher di hooks.json filtra
 # gia' lo strumento, e il payload non porta niente che cambi la decisione.
@@ -38,7 +39,8 @@
 orchestrator="${LOOM_ORCHESTRATOR:-}"
 [ -n "$orchestrator" ] || exit 0
 
-if [[ "$orchestrator" =~ ^T[0-9]+$ ]]; then
+identity_re='^([A-Za-z0-9][A-Za-z0-9._-]*·)?T[0-9]+$'
+if [[ "$orchestrator" =~ $identity_re ]]; then
   chi="dall'orchestrator di ${orchestrator}"
 else
   chi="da un orchestrator"

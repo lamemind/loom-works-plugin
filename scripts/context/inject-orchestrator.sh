@@ -20,10 +20,11 @@
 #
 # IL VALORE E' L'ID DEL PERIMETRO ORCHESTRABILE E BASTA (`T<numero>`), non la sessione
 # dell'orchestrator: la sessione che fa da orchestrator cambia a un passaggio di
-# consegne, l'id no. Un
-# valore fuori dalla forma `T<numero>` non stampa niente: il testo entra nel
-# contesto, e un valore arbitrario non deve diventare una riga che il modello legge
-# come istruzione.
+# consegne, l'id no. Nel repo di un membro di un altro repo il valore porta l'id
+# del progetto del perimetro, `<id>·T<numero>`: un `T<numero>` nudo li' nominerebbe
+# una task del repo del membro. Un valore fuori da queste due forme non stampa
+# niente: il testo entra nel contesto, e un valore arbitrario non deve diventare
+# una riga che il modello legge come istruzione.
 #
 # DUE RIGHE FISSE per lo script del flusso (`scripts/orchestrator/flow_turns.py`):
 # a fine turno lo script legge il testo finale prima dell'orchestrator, e da'
@@ -46,7 +47,8 @@
 # rompere la sessione.
 
 orchestrator="${LOOM_ORCHESTRATOR:-}"
-[[ "$orchestrator" =~ ^T[0-9]+$ ]] || exit 0
+identity_re='^([A-Za-z0-9][A-Za-z0-9._-]*·)?T[0-9]+$'
+[[ "$orchestrator" =~ $identity_re ]] || exit 0
 
 printf '%s\n' \
   "## Organigramma — conversazione aperta dall'orchestrator di ${orchestrator}" \
