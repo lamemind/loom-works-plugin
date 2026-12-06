@@ -275,7 +275,7 @@ Checkpoint del ciclo: lancia /loom-works:checkpoint-task T<id> — richiesta aut
 
 ### Le segnalazioni
 
-Un report di run o di checkpoint che chiude con delle `S{N}` ferma il ciclo finché non arrivano le risposte. Porti in chat la riga di sintesi e la tabella delle segnalazioni del report, copiate come il report le stampa, perché l'utente decide leggendo i tre valori di ogni riga: gravità, semplicità del rimedio e bloccante. Un report senza tabella non ne ha da copiare. Poi porti ogni `S{N}`, con la sua riga del report, e la risposta che proponi: l'uscita — `subito` · `task` · `scarto` · `ignora` — col perché; sullo `scarto` il motivo che finirà nel registro degli scarti; sullo `scarto` e sull'`ignora` l'ancora, cioè il path che la segnalazione tocca, che scrivi tu nella riga se la segnalazione non lo nomina. Le scrivi nello stato (`## Domande in sospeso`) come le domande, e avvisi l'utente con `PushNotification` quando la risposta aspetta lui (§5).
+Un report di run o di checkpoint che chiude con delle `S{N}` ferma il ciclo finché non arrivano le risposte. Porti in chat la riga di sintesi e la tabella delle segnalazioni del report, copiate come il report le stampa, perché l'utente decide leggendo i tre valori di ogni riga: gravità, semplicità del rimedio e bloccante. Un report senza tabella non ne ha da copiare. Poi porti ogni `S{N}`, con la sua riga del report, e la risposta che proponi: l'uscita — `subito` · `task` · `ignora` — col perché; sull'`ignora` l'ancora, cioè il path che la segnalazione tocca, che scrivi tu nella riga se la segnalazione non lo nomina. Le scrivi nello stato (`## Domande in sospeso`) come le domande, e avvisi l'utente con `PushNotification` quando la risposta aspetta lui (§5).
 
 - **Senza delega** → proposta e via, come per le domande (§5): l'utente risponde in prosa, e le sue parole su ogni segnalazione entrano nella sua riga, alla lettera.
 - **Sotto delega** → scegli tu l'uscita di ogni segnalazione, col metro dell'orchestrator (`orchestrate-perimeter` §3, La delega dell'utente), scrivi in chat il perché di ognuna e mandi subito. La copertura di §5 vale per le domande, non per le segnalazioni: sotto delega una segnalazione non scala perché l'utente non ne ha parlato. Scalano solo i tre casi che restano sempre all'utente (§5).
@@ -295,11 +295,10 @@ Risposte alle segnalazioni di T<id> — decise dalla conversazione <SID corto> c
 Scrivi gli scenari di triage con --chi delega e la riga sopra, intera, in --delega.
 
 S1 → subito: <le tue parole: cosa fare, e perché>
-S2 → scarto: <il perché>
-S3 → ignora: <le tue parole>
+S2 → ignora: <le tue parole>
 ```
 
-La sessione del passo riconosce le due firme (`run-task` §8, `checkpoint-task` §Segnalazioni, `triage-format.md` §La decisione su delega): con la prima scrive scenari `umano`, con la seconda scenari `delega`. Le parole dopo l'uscita diventano l'approfondimento dello scenario, o il perché sullo scarto: scrivile per chi le leggerà senza questa conversazione. Valgono le regole di §5 sul messaggio: la seconda forma appena una riga è decisa su delega, le parole della delega copiate intere dallo stato, la firma «approvate dall'utente» solo dopo il via.
+La sessione del passo riconosce le due firme (`run-task` §8, `checkpoint-task` §Segnalazioni, `triage-format.md` §La decisione su delega): con la prima scrive scenari `umano`, con la seconda scenari `delega`. Le parole dopo l'uscita diventano l'approfondimento dello scenario: scrivile per chi le leggerà senza questa conversazione. Valgono le regole di §5 sul messaggio: la seconda forma appena una riga è decisa su delega, le parole della delega copiate intere dallo stato, la firma «approvate dall'utente» solo dopo il via.
 
 A risposte mandate la sessione del passo scrive gli scenari, esegue i `subito`, apre le `task` e chiude il turno: il turno dopo lo leggi come il passo che segue, run o checkpoint.
 

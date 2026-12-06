@@ -1,29 +1,28 @@
 # Il file degli scenari di triage — formato del record e sede
 
-Contratto per chi **scrive e conta** gli scenari di triage: la sezione del report da cui nascono e la sua tabella delle segnalazioni, la sede su disco, i campi di un record — le parole dell'umano comprese —, la decisione presa su delega dell'utente, la regola che manda lo scarto nel registro degli scarti e tiene l'ignora fuori, l'assenza di ogni default, e l'uscita eseguita in un altro progetto.
+Contratto per chi **scrive e conta** gli scenari di triage: la sezione del report da cui nascono e la sua tabella delle segnalazioni, la sede su disco, i campi di un record — le parole dell'umano comprese —, la decisione presa su delega dell'utente, l'ignora e la ricorrenza, l'assenza di ogni default, gli scenari storici dello scarto e l'uscita eseguita in un altro progetto.
 
-Uno **scenario** è la decisione presa su una segnalazione del report di fine skill: la segnalazione citata alla lettera, l'uscita scelta fra `subito` · `task` · `scarto` · `ignora`, e chi l'ha scelta. Il file degli scenari sta **fuori dal sistema documentale**, per la stessa ragione del registro degli scarti (`scarti-format.md`): un record è datato, cita alla lettera e porta chi ha deciso, e nessuno di questi tratti ha posto in una doc as-is. È stato di task, e nessun attore del sistema doc lo legge, lo misura o lo instrada.
+Uno **scenario** è la decisione presa su una segnalazione del report di fine skill: la segnalazione citata alla lettera, l'uscita scelta fra `subito` · `task` · `ignora`, e chi l'ha scelta. Il file degli scenari sta **fuori dal sistema documentale**: un record è datato, cita alla lettera e porta chi ha deciso, e nessuno di questi tratti ha posto in una doc as-is. È stato di task, e nessun attore del sistema doc lo legge, lo misura o lo instrada.
 
 ## Il report e la risposta
 
-Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta. Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le quattro uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1. In ognuno dei tre report le righe `**S{N}** — ` stanno sotto una riga di sintesi e una tabella che pesa ogni segnalazione (§La tabella delle segnalazioni).
+Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta. Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le tre uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1. In ognuno dei tre report le righe `**S{N}** — ` stanno sotto una riga di sintesi e una tabella che pesa ogni segnalazione (§La tabella delle segnalazioni).
 
-Ciò che l'agente ha corretto di sua iniziativa sta **dentro** la sezione, con «subito» già marcato e `Chi: agente`, mai in un inciso del report: è una decisione già presa, e resta ribaltabile solo se l'umano la vede fra le segnalazioni. Il suo scenario si scrive prima di stampare la sezione. L'agente non scarta e non ignora: una segnalazione che ritiene irrilevante la riporta comunque con le quattro uscite.
+Ciò che l'agente ha corretto di sua iniziativa sta **dentro** la sezione, con «subito» già marcato e `Chi: agente`, mai in un inciso del report: è una decisione già presa, e resta ribaltabile solo se l'umano la vede fra le segnalazioni. Il suo scenario si scrive prima di stampare la sezione. L'agente non ignora: una segnalazione che ritiene irrilevante la riporta comunque con le tre uscite.
 
 **La risposta dell'umano è prosa libera, e nessuno strumento la presidia.** Niente domande a scelta, niente griglie: in un terminale una forma imposta costa più di quanto renda, e la prosa è l'unica che si detta anche a voce. La legge l'agente della stessa conversazione, che riconosce la segnalazione da `S1`, `s1`, `1` o «la prima» e scrive uno scenario per ogni segnalazione decisa. La regola operativa sta nel body delle due skill, non in un contratto iniettato: il body è nel transcript quando la risposta arriva, e una sessione senza la skill non ha nessuna sezione a cui rispondere. `checkpoint-perimeter` ne porta una forma breve, e prima del primo scenario apre questo documento. Una risposta che arriva in un'altra sessione, o dopo un `/clear`, non ha più nessuno che la registri.
 
-Le quattro uscite nel flusso:
+Le tre uscite nel flusso:
 
 - **subito** — operativo: l'agente scrive lo scenario ed esegue.
 - **task** — operativo: l'agente scrive lo scenario e fa senza chiedere ciò che le parole dell'umano dicono; quando non dicono altro, apre la task con `create-task` in modalità YOLO. «task» è già la richiesta: una decisione registrata senza la task che ne segue lascia il lavoro da nessuna parte.
-- **scarto** — vuole il perché, di solito già nella risposta («S2 scarto: capita una volta l'anno»). Lo scenario scrive anche il record dello scarto.
-- **ignora** — vuole l'ancora e nessun perché. Non scrive nessun record nel registro degli scarti: se la segnalazione torna, l'agente la riporta di nuovo.
+- **ignora** — vuole l'ancora. Non scrive niente oltre allo scenario: se la segnalazione torna, l'agente la riporta di nuovo.
 
 **Un'uscita copre forme diverse, e le parole dell'umano dicono quale.** «task» è una task nuova nel progetto, una task in un altro progetto, un DLV aggiunto a una task che esiste già, oppure l'umano che se ne occupa da sé; «subito» può volere un subagente. L'agente esegue la forma che le parole dicono — «task» con «aggiungi un DLV alla task corrente» aggiunge il DLV e non apre nessuna task, «ci penso io» non esegue niente — e lo scenario le registra alla lettera nel campo `Approfondimento` (§Struttura di un record): senza, due scenari `task` della stessa sessione restano indistinguibili, e il criterio con cui l'umano ha scelto resta solo nel transcript. È il dato che la retroazione sul triage cerca, e l'umano lo dichiara da sé, prima di qualunque punteggio dell'agente, quindi senza ancoraggio.
 
-**L'approfondimento di una segnalazione è tutto ciò che l'umano dice su di lei**, alla lettera, parola d'uscita compresa: spesso l'uscita sta dentro la frase («è a metà tra subito e task… quindi task»), e toglierla vorrebbe dire riscrivere. Restano fuori solo l'identificatore (`S1`, «la prima») e la punteggiatura che la separa dalle vicine. È obbligatorio quando la risposta lo porta; un'uscita nuda, una conferma o un rifiuto nudo («subito», «ok», «no») non lo producono. Una frase che copre più segnalazioni entra nello scenario di ognuna, perché ogni scenario si legge da solo; i pezzi non contigui della stessa segnalazione si uniscono nell'ordine in cui compaiono, con ` […] ` a segnare il salto. Sullo scarto le parole dell'umano sono il perché, e stanno nel record dello scarto; sull'ignora nominato («S5 ignora: già gestito in S4») sono un approfondimento, mentre un rifiuto che porta un motivo senza nominare l'ignora resta uno scarto.
+**L'approfondimento di una segnalazione è tutto ciò che l'umano dice su di lei**, alla lettera, parola d'uscita compresa: spesso l'uscita sta dentro la frase («è a metà tra subito e task… quindi task»), e toglierla vorrebbe dire riscrivere. Restano fuori solo l'identificatore (`S1`, «la prima») e la punteggiatura che la separa dalle vicine. È obbligatorio quando la risposta lo porta; un'uscita nuda, una conferma o un rifiuto nudo («subito», «ok», «no») non lo producono. Una frase che copre più segnalazioni entra nello scenario di ognuna, perché ogni scenario si legge da solo; i pezzi non contigui della stessa segnalazione si uniscono nell'ordine in cui compaiono, con ` […] ` a segnare il salto. Sull'ignora («S5 ignora: già gestito in S4») sono un approfondimento come sulle altre uscite.
 
-**Un rifiuto nudo si legge come ignora.** «S2 no», «lascia perdere», «non vale la pena» — nessun motivo e nessuna parola «scarto» — sono un ignora, e l'agente lo scrive senza chiedere niente. Lo scarto si scrive solo quando la risposta lo nomina o porta un perché; nominato senza perché, l'agente lo chiede una volta sola. Fra i due errori possibili si accetta quello che la ricorrenza recupera (§Scarto e ignora): un ignora scritto dove l'umano voleva uno scarto torna nel report se la segnalazione torna, uno scarto scritto dove voleva un ignora è un record dello scarto che nessuna query colpirà.
+**Ogni rifiuto si legge come ignora.** «S2 no», «lascia perdere», «non vale la pena», un rifiuto che porta un motivo («S2 no, capita una volta l'anno») e la parola «scarto» detta per abitudine sono un ignora, e l'agente lo scrive senza chiedere niente: le parole dell'umano, motivo compreso, sono l'approfondimento. Il triage non ha un'uscita che faccia tacere una segnalazione quando torna (§Lo scarto non esiste più).
 
 La conferma vale quanto il ribaltamento: «ok» sulla segnalazione marcata dall'agente è uno scenario `subito` dell'umano accanto a quello dell'agente, e i due record sono il dato che misura quanto l'agente decide come l'umano.
 
@@ -81,43 +80,42 @@ Due conversazioni rispondono alle segnalazioni del report di un'altra sessione a
 
 La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quelle parole in `--delega`. Le due firme hanno le stesse regole e lo stesso autore, `delega`: l'autore dice che l'utente ha affidato la decisione, non quale conversazione l'ha presa.
 
-**Un terzo autore, perché `Chi` separa raccolte che si contano.** Gli scenari `umano` sono il corpus su cui si misura un triage delegato, quelli `agente` il campione delle decisioni che l'agente prende da sé. Una decisione presa su delega non appartiene a nessuno dei due: l'umano non ha letto la segnalazione, e l'agente non ha deciso di sua iniziativa ma su un mandato esplicito. Scritta come `umano` gonfierebbe il corpus con risposte che l'umano non ha dato; scritta come `agente` farebbe passare per scarti autonomi scarti che l'umano ha affidato.
+**Un terzo autore, perché `Chi` separa raccolte che si contano.** Gli scenari `umano` sono il corpus su cui si misura un triage delegato, quelli `agente` il campione delle decisioni che l'agente prende da sé. Una decisione presa su delega non appartiene a nessuno dei due: l'umano non ha letto la segnalazione, e l'agente non ha deciso di sua iniziativa ma su un mandato esplicito. Scritta come `umano` gonfierebbe il corpus con risposte che l'umano non ha dato; scritta come `agente` farebbe passare per decisioni autonome decisioni che l'umano ha affidato.
 
-**Sotto delega valgono le regole dell'umano, uscita per uscita.** Quattro uscite; l'ignora vuole le ancore e nessun perché, lo scarto vuole perché e ancore e scrive il record dello scarto. Le parole di chi decide su delega sono l'approfondimento su `subito`, `task` e `ignora`, e il perché sullo scarto. Il contratto asimmetrico resta legato a `Chi: agente`: è l'agente che decide da sé a non scartare e non ignorare, perché nessuno gli ha affidato quella decisione.
+**Sotto delega valgono le regole dell'umano, uscita per uscita.** Tre uscite; l'ignora vuole le ancore. Le parole di chi decide su delega sono l'approfondimento. Il contratto asimmetrico resta legato a `Chi: agente`: è l'agente che decide da sé a non ignorare, perché nessuno gli ha affidato quella decisione.
 
 **Le parole della delega sono obbligatorie, e viaggiano solo nel messaggio.** Sono ciò che riconduce la decisione all'umano che l'ha affidata, e un record scritto senza non si completa dopo: `--chi delega` senza `--delega` è un rifiuto. Non passano per una variabile d'ambiente perché la delega si dà e si revoca nella chat di chi decide, a sessioni già nate, mentre una variabile si fissa alla nascita del processo. Una sessione che riceve la firma senza le parole non scrive nessuno scenario e lo chiede nel testo finale: non ripiega su `umano` né su `agente`.
 
 ## La sede
 
-`{docs_root}/triage/`, sorella di `scarti/` e `tasks/`. Un file per record, nessuna sottocartella, nessun indice.
+`{docs_root}/triage/`, sorella di `tasks/`. Un file per record, nessuna sottocartella, nessun indice.
 
 Sta sotto la docs-root perché la docs-root è per-progetto: un progetto che tiene la doc in `runtime/` ha gli scenari in `runtime/triage/`. Chi risolve il path non lo cabla — lo chiede a `lw_docs_root`.
 
 **Un file per record, mai un file unico.** Chi scrive uno scenario è una sessione detached per costruzione — spawnata dal deck con `LOOM_TASK`, o con la task nominata per argomento — e in detached più sessioni committano nello stesso worktree: un file unico entrerebbe intero nel commit della prima sessione che lo tocca, record altrui compresi. Le misure restano comandi, perché le fa `triage.sh conta`.
 
-**Il nome del file è l'id del record**: `YYYY-MM-DD-HHMM-<slug>.md`, la stessa grammatica del registro degli scarti. Lo slug lo dà chi scrive. Sullo scarto lo stesso id nomina anche il record dello scarto, quindi la coppia `triage/<id>.md` · `scarti/<id>.md` si legge con un `ls`.
+**Il nome del file è l'id del record**: `YYYY-MM-DD-HHMM-<slug>.md`. Lo slug lo dà chi scrive.
 
 ## Struttura di un record
 
 ```markdown
 # `publish-plugin.sh` non verifica che il branch del plugin sia pushato prima del bump
 
-- **Uscita**: scarto
+- **Uscita**: task
 - **Chi**: umano
 - **Momento**: flusso
 - **Skill**: run-task
 - **Progetto**: loom-works
 - **Sessione**: 0a0f369d-c827-4fd4-ba34-ddc1b3be56c3
 - **Data**: 2026-09-24 18:40
-- **Scarto**: 2026-09-24-1840-publish-branch-pushato
 ```
 
 - **Riga 1 è la segnalazione alla lettera**, byte per byte come stampata nel report dopo `**S{N}** — `: backtick, virgolette e spazi restano com'erano. È la chiave con cui una segnalazione ritrovata in un transcript si accoppia al suo scenario. Per questo il record è markdown e non JSON: un escaper fra il testo stampato e il file renderebbe la citazione un'altra stringa.
-- **L'header è a campi**, nell'ordine canonico della tabella sotto. `Delega` compare solo con `Chi: delega`, `Gravità`, `Semplicità del rimedio` e `Bloccante` solo quando lo scenario copia la riga della tabella delle segnalazioni, `Approfondimento` solo quando chi risponde ha detto qualcosa oltre l'uscita, `Scarto` solo sullo scarto, `Ancore` solo sull'ignora: l'ultimo campo è `Scarto` o `Ancore` quando ci sono, e i due non coesistono mai.
-- **Nessun corpo.** Il perché di uno scarto sta nel record dello scarto: duplicarlo qui lo farebbe divergere al primo record scritto a mano. L'ignora non ha perché: la sua ragione è la marginalità, e chiederla costa più della decisione.
+- **L'header è a campi**, nell'ordine canonico della tabella sotto. `Delega` compare solo con `Chi: delega`, `Gravità`, `Semplicità del rimedio` e `Bloccante` solo quando lo scenario copia la riga della tabella delle segnalazioni, `Approfondimento` solo quando chi risponde ha detto qualcosa oltre l'uscita, `Ancore` solo sull'ignora, e sempre per ultimo.
+- **Nessun corpo.** Le parole di chi risponde, motivo compreso, stanno nell'`Approfondimento`; chi non dice niente oltre l'uscita non lascia niente da scrivere.
 - **Le parole dell'umano, di chi decide su delega e della delega stanno in un campo di header, su una riga, mai in un corpo.** I lettori del record — l'awk di `conta` e i `grep` delle misure — cercano righe `- **Campo**:` su tutto il file, non solo nell'header: in un corpo libero una riga che iniziasse come un campo verrebbe letta come campo, mentre un valore scritto dopo l'etichetta sulla stessa riga non può. Il comando rifiuta un a-capo nel valore, come nella segnalazione: parole dette su più righe si uniscono con uno spazio prima di passarle.
 
-Lo scenario di un ignora chiude con le ancore al posto del campo `Scarto`:
+Lo scenario di un ignora chiude con le ancore:
 
 ```markdown
 # Il messaggio d'errore di `deck-run` cita `--prompt` dove il flag è `--prompt-kind`
@@ -183,8 +181,8 @@ Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, s
 
 | Campo | Dominio | Regola |
 |---|---|---|
-| `Uscita` | `subito` \| `task` \| `scarto` \| `ignora` | vocabolario chiuso |
-| `Chi` | `umano` \| `agente` \| `delega` | obbligatorio, **senza default**; lo scarto e l'ignora con `agente` sono un rifiuto |
+| `Uscita` | `subito` \| `task` \| `ignora` | vocabolario chiuso; `scarto` è un rifiuto, e vale solo negli scenari storici (§Lo scarto non esiste più) |
+| `Chi` | `umano` \| `agente` \| `delega` | obbligatorio, **senza default**; l'ignora con `agente` è un rifiuto |
 | `Delega` | testo libero, una riga | le parole con cui l'utente ha dato la delega, alla lettera; obbligatorio con `Chi: delega`, un rifiuto con gli altri autori |
 | `Momento` | `flusso` \| `posteriori` | obbligatorio, **senza default** |
 | `Skill` | `[a-z0-9-]+` | token libero: il nome della skill del report |
@@ -194,25 +192,20 @@ Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, s
 | `Gravità` | `bassa` \| `media` \| `alta` | il valore della riga della tabella delle segnalazioni, self-report dell'agente; i tre valori della tabella stanno nel record tutti e tre o nessuno |
 | `Semplicità del rimedio` | `bassa` \| `media` \| `alta` | come `Gravità` |
 | `Bloccante` | `no` \| `sì, per <cosa blocca>` | come `Gravità`; su una riga, con `<cosa blocca>` non vuoto |
-| `Approfondimento` | testo libero, una riga | le parole di chi risponde alla lettera; solo con `Chi: umano` o `delega` e `Uscita` diversa da `scarto`, presente solo quando la risposta le porta |
-| `Scarto` | id di un record in `scarti/` | solo con `Uscita: scarto`; lo scrive il comando |
+| `Approfondimento` | testo libero, una riga | le parole di chi risponde alla lettera; solo con `Chi: umano` o `delega`, presente solo quando la risposta le porta |
 | `Ancore` | path relativi alla project root, separati da `, ` | solo con `Uscita: ignora`, almeno uno, ognuno deve esistere |
-
-**`Scarto` si chiamava `ADR`.** Gli scenari nati prima del nome nuovo portano lo stesso valore, l'id del record, nel campo `ADR`, e non si riscrivono perché il file degli scenari è append-only. Nessuno script legge il campo — `conta` ne legge altri —, quindi i due nomi convivono senza un lettore da adattare; chi ne legge uno legge anche l'altro.
 
 **`Uscita` e `Chi` sono chiusi perché si contano.** `Skill` no: dice solo da quale report viene lo scenario, e una skill che adotti la sezione delle segnalazioni non deve richiedere una modifica del comando.
 
 **`Chi` non ha default**, ed è ciò che separa i tre usi del file: gli scenari con `umano` sono il corpus su cui si misura un triage delegato, quelli con `agente` sono il campione delle decisioni che l'agente ha già preso da sé, quelli con `delega` le decisioni che l'orchestrator, o la conversazione che guida un passo di `drive-task`, ha preso su un mandato dell'utente (§La decisione su delega).
 
-**`Momento` distingue la decisione che ha avuto effetto da quella che non l'ha avuto.** Nel flusso — l'umano risponde al report nella stessa conversazione — «subito» e «task» sono operativi: l'agente esegue il primo e apre la task del secondo. A posteriori — una sessione aperta dopo, che rilegge i transcript — le stesse parole sono un esito: registrano che si sarebbe voluto farlo, e nessuno lo esegue. La data non basta a distinguerli, perché una risposta a posteriori sulla segnalazione di ieri porta la data di oggi. Il campo sta nel formato dal primo record per la stessa ragione di `Supera` nel registro degli scarti: aggiunto dopo, lascerebbe su disco due generazioni di record che un parser legge in modo diverso.
+**`Momento` distingue la decisione che ha avuto effetto da quella che non l'ha avuto.** Nel flusso — l'umano risponde al report nella stessa conversazione — «subito» e «task» sono operativi: l'agente esegue il primo e apre la task del secondo. A posteriori — una sessione aperta dopo, che rilegge i transcript — le stesse parole sono un esito: registrano che si sarebbe voluto farlo, e nessuno lo esegue. La data non basta a distinguerli, perché una risposta a posteriori sulla segnalazione di ieri porta la data di oggi. Il campo sta nel formato dal primo record: aggiunto dopo, lascerebbe su disco due generazioni di record che un parser legge in modo diverso.
 
 **`Uscita` è il solo campo che si conta; le parole dell'umano si registrano, non si classificano.** «Fallo subito ma in un subagente» resta `subito`: il modo di esecuzione non ha un campo strutturato, perché aprirebbe un dominio che nessuno sa contare — e lo stesso vale per il progetto dove l'uscita si esegue e per ciò che ha prodotto. Quando l'umano li dice, entrano nell'`Approfondimento` alla lettera, con tutto il resto delle sue parole.
 
-**`Approfondimento` porta solo parole di chi ha risposto**: l'umano, o chi decide su delega. Con `Chi: agente` è un rifiuto: lo scenario dell'agente si scrive prima di stampare la sezione, quando una risposta ancora non esiste. Sullo scarto è un rifiuto con ogni autore: le parole di chi decide sono il perché, il record dello scarto le porta e lo scenario lo raggiunge col campo `Scarto` — una seconda copia divergerebbe.
+**`Approfondimento` porta solo parole di chi ha risposto**: l'umano, o chi decide su delega. Con `Chi: agente` è un rifiuto: lo scenario dell'agente si scrive prima di stampare la sezione, quando una risposta ancora non esiste.
 
-**`Delega` sta anche nel record dello stesso scarto, in `scarti/`.** Lo scenario e il record portano la stessa riga, scritta dalla stessa invocazione: `scarti.sh scarta` si chiama anche da solo, senza scenario, e su quella via un record col solo autore non porterebbe le parole da nessuna parte. Un record non si riscrive, quindi il campo che manca alla nascita non si aggiunge più.
-
-**`Ancore` è lo stesso campo del record dello scarto**: stesso nome, stesso separatore `, `, stessa grafia relativa alla project root, e la stessa normalizzazione — `lw_norm_ancora` in `lib.sh`, che `scarti.sh` e `triage.sh` chiamano entrambi. Lo stesso file produce quindi la stessa stringa nei due registri, e un solo pattern `^- \*\*Ancore\*\*:` li legge tutti e due: accoppiare due ignora sullo stesso path, o un ignora a uno scarto, è un confronto fra stringhe. Sull'ignora le ancore sono obbligatorie perché sono la chiave che accoppia una segnalazione che torna allo scenario di prima, e un record scritto senza non si completa dopo. Sullo scarto non si scrivono: stanno nel record dello scarto, e una copia divergerebbe come il perché. Su `subito` e `task` sono un rifiuto, perché nessuno le legge.
+**`Ancore` porta path relativi alla project root**, separati da `, ` e normalizzati da `lw_norm_ancora` in `lib.sh`: lo stesso file produce sempre la stessa stringa, e accoppiare due ignora sullo stesso path è un confronto fra stringhe. Sull'ignora le ancore sono obbligatorie perché sono la chiave che accoppia una segnalazione che torna allo scenario di prima, e un record scritto senza non si completa dopo. Su `subito` e `task` sono un rifiuto, perché nessuno le legge.
 
 **`Sessione` e `Progetto` assenti su entrambi i canali sono un rifiuto**, non un valore di comodo: un «assente» scritto nel record renderebbe invisibile proprio l'ambiente che non porta la variabile.
 
@@ -222,31 +215,30 @@ Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, s
 
 L'ignora non è un default: è sempre una risposta dell'umano. È anche ciò che separa «vista, e non è niente» dalla segnalazione che nessuno ha letto — la non-risposta non scrive niente, e nel file degli scenari le due sarebbero indistinguibili.
 
-## Scarto e ignora — la ricorrenza
+## L'ignora e la ricorrenza
 
-Scarto e ignora chiudono entrambi una segnalazione con «non si fa», e li separa una domanda sola: la segnalazione tornerà? Il record dello scarto rende solo se torna, perché serve a farla tacere al giro dopo — l'agente interroga il registro prima di stampare, trova il record e tace.
+**ignora** — «non si fa, e se torna parla»: scrive solo lo scenario, con le ancore. Una segnalazione che torna arriva di nuovo all'umano e viene rivalutata.
 
-- **scarto** — «tornerà, e deve tacere»: scrive il record dello scarto col perché, immutabile.
-- **ignora** — «non tornerà, e se torna parla»: scrive solo lo scenario, con le ancore. La segnalazione che torna non trova nessun record nel registro degli scarti, arriva di nuovo all'umano e viene rivalutata.
+**La ricorrenza è il falsificatore dell'ignora.** Un ignora sbagliato si smentisce da solo: la segnalazione torna nel report, e l'umano decide di nuovo.
 
-**La ricorrenza è il falsificatore dell'ignora.** Un ignora sbagliato si smentisce da solo: la segnalazione torna nel report, e l'umano decide di nuovo. Uno scarto usato su una segnalazione che non torna non si smentisce mai: resta un record immutabile che nessuna query colpisce, e il registro cresce di decisioni che nessuno consulta.
+## L'agente non ignora
 
-## Lo scarto passa per il registro degli scarti
+Le uscite sbagliano a costi diversi: una task in più si cancella, un «subito» sbagliato si ripristina con un diff, un ignora dell'agente è una segnalazione non stampata, che nessuno vede. Quindi **l'agente non ignora**: il comando rifiuta un ignora con `Chi: agente` (exit 1) prima di scrivere qualunque cosa, e l'agente riporta tutto.
 
-Le uscite sbagliano a costi diversi: una task in più si cancella, un «subito» sbagliato si ripristina con un diff, uno scarto sbagliato è un segnale perso che nessuno recupera. Quindi **l'agente non scarta**: il comando rifiuta uno scarto con `Chi: agente` (exit 1) prima di scrivere qualunque cosa. Per la stessa ragione **l'agente non ignora**: un suo ignora è una segnalazione non stampata, e l'agente riporta tutto.
+Le ancore valgono solo sull'ignora; passate con un'altra uscita sono un rifiuto, perché il record non ha un campo dove metterle e accettarle le perderebbe in silenzio.
 
-Lo scarto di un umano, o di chi decide su delega, scrive due record, e la sequenza è fissa:
+## Lo scarto non esiste più
 
-1. il comando valida tutti i campi dello scenario, il perché, le ancore e le parole della delega, e verifica che né `triage/<id>.md` né `scarti/<id>.md` esistano;
-2. chiama `scarti.sh scarta --no-commit` con lo stesso slug, lo stesso istante, lo stesso autore e, su delega, le stesse parole della delega;
-3. scrive lo scenario col campo `Scarto` preso dall'output di `scarti.sh` — mai ricopiato da chi chiama;
-4. committa i due file in un commit solo.
+Il triage aveva una quarta uscita, **scarto**, che scriveva il perché in un registro su disco (`{docs_root}/scarti/`) e faceva tacere la segnalazione quando tornava: l'agente interrogava il registro prima di stampare il report. Il registro conteneva però decisioni, cioè record che stabilivano anche che cosa fare al posto di ciò che veniva scartato. Uno scarto motivato è un sottoinsieme di un ADR, e le decisioni appartengono alle figure agentiche, non a loom-works: il registro è stato eliminato, e con lui l'uscita.
 
-La validazione precede la chiamata: su un input sbagliato non si scrive niente, né lo scenario né il record dello scarto. Il perché vale solo sullo scarto, le ancore su scarto e ignora; passati con un'altra uscita sono un rifiuto, perché il record non ha un campo dove metterli e accettarli li perderebbe in silenzio. L'ignora non chiama `scarti.sh`: scrive lo scenario e committa quel file solo.
+- **`triage.sh scenario --uscita scarto` è un rifiuto** (exit 1), con un messaggio che lo dice, prima di ogni scrittura.
+- **Una segnalazione già scartata può tornare**, e viene decisa come le altre: nessun record la fa tacere.
+- **Gli scenari storici restano.** Il file degli scenari è append-only: i record scritti con `Uscita: scarto` restano su disco com'erano, col campo `Scarto` (o `ADR`, il suo nome di prima) che porta l'id di un record del registro eliminato. Nessuno script legge quel campo. `conta` li conta ancora come validi, nelle righe `scarto.<chi>`: togliere `scarto` dal vocabolario del filtro li farebbe passare per malformati.
+- **La cartella `adr/` appartiene alle figure agentiche**: loom-works non la crea e non la legge.
 
 ## Immutabilità
 
-**Il file degli scenari è append-only.** Il comando rifiuta un path che esiste già (exit 2), sullo scenario come sul record in `scarti/` con lo stesso id.
+**Il file degli scenari è append-only.** Il comando rifiuta un path che esiste già (exit 2).
 
 Una decisione che ne ribalta un'altra — l'umano che risponde «task» dove l'agente aveva già marcato «subito» — è un record nuovo accanto al vecchio, senza un campo di rimando. I due si accoppiano per `Sessione` più riga 1, che è una citazione byte per byte: un campo di rimando sarebbe una seconda chiave per la stessa coppia, e le due divergerebbero al primo record scritto a mano. Tenere entrambi è il dato: la decisione dell'agente e quella dell'umano sulla stessa segnalazione sono ciò che si confronta per sapere quanto l'agente decide come l'umano.
 
@@ -255,31 +247,30 @@ Una decisione che ne ribalta un'altra — l'umano che risponde «task» dove l'a
 Un solo script, `scripts/task/triage.sh`, con due sottocomandi. Il dettaglio d'uso e gli exit code stanno nel suo header; qui il contratto di forma.
 
 ```bash
-triage.sh scenario --slug <slug> --uscita subito|task|scarto|ignora --chi umano|agente|delega \
+triage.sh scenario --slug <slug> --uscita subito|task|ignora --chi umano|agente|delega \
                    --momento flusso|posteriori --skill <nome> [--delega <testo>] \
                    [--progetto <id>] [--sessione <id>] \
                    [--gravita bassa|media|alta --semplicita bassa|media|alta \
                     --bloccante 'no'|'sì, per <cosa blocca>'] \
                    [--ancora <path>]... [--no-commit] <<'SCENARIO'
 <la segnalazione alla lettera, su una riga>
-<le parole di chi decide: il perché dello scarto, anche su più righe;
- l'approfondimento su subito, task e ignora, su una riga>
+<le parole di chi decide, l'approfondimento, su una riga>
 SCENARIO
 
 triage.sh conta [--dal <YYYY-MM-DD[ HH:MM]>] [--sessione <id>]
 ```
 
-**`--ancora` va solo con `scarto` e `ignora`, e lì è obbligatoria.** Su `subito` e `task` il comando la rifiuta ed esce `1`: lo scenario di quelle due uscite non ha dove scriverla — il campo `Ancore` sta solo sull'ignora, e sullo scarto l'ancora va nel record dello scarto.
+**`--ancora` va solo con `ignora`, e lì è obbligatoria.** Su `subito` e `task` il comando la rifiuta ed esce `1`: lo scenario di quelle due uscite non ha dove scriverla, perché il campo `Ancore` sta solo sull'ignora.
 
-**La segnalazione arriva su stdin**, riga 1, e le righe dopo sono le parole di chi decide, che l'uscita smista: il perché sullo scarto, l'approfondimento su `subito`, `task` e `ignora`. Una grammatica sola per le quattro uscite, perché le parole di chi decide portano backtick e apostrofi quanto la segnalazione e vogliono lo stesso canale. Un heredoc col delimitatore fra apici è l'unico canale che porta un testo arbitrario intatto: fra virgolette doppie la shell eseguirebbe i backtick come comandi, fra apici singoli ogni apostrofo va spezzato a mano. `--segnalazione`, `--perche` e `--approfondimento` esistono per chi chiama da uno script; lo stesso campo passato sui due canali è un rifiuto.
+**La segnalazione arriva su stdin**, riga 1, e le righe dopo sono le parole di chi decide, cioè l'approfondimento. Una grammatica sola per le tre uscite, perché le parole di chi decide portano backtick e apostrofi quanto la segnalazione e vogliono lo stesso canale. Un heredoc col delimitatore fra apici è l'unico canale che porta un testo arbitrario intatto: fra virgolette doppie la shell eseguirebbe i backtick come comandi, fra apici singoli ogni apostrofo va spezzato a mano. `--segnalazione` e `--approfondimento` esistono per chi chiama da uno script; lo stesso campo passato sui due canali è un rifiuto.
 
 **I tre valori della tabella passano tutti e tre o nessuno.** `--gravita`, `--semplicita` e `--bloccante` vengono dalla stessa riga della tabella, e uno o due soli sono un rifiuto (exit 1), come un valore fuori vocabolario: `si` senza accento, `sì` senza ciò che blocca, una maiuscola. Valgono con ogni uscita e con ogni autore. I nomi dei flag non hanno accenti perché si digitano; i nomi dei campi nel record li hanno, perché si leggono.
 
 **Le parole della delega passano solo da `--delega`**, perché lo stdin porta già segnalazione e parole di chi decide. Per tenerle intatte chi chiama le legge prima in una variabile da un heredoc fra apici, nella stessa invocazione: `DELEGA="$(cat <<'DELEGA'` … `DELEGA` `)"`, poi `--delega "$DELEGA"`. Una variabile fra virgolette doppie non riesegue il suo contenuto: backtick e `$` restano testo.
 
-**`scenario` committa da sé** i propri file, con pathspec e senza push. Chi batcha — la skill che scrive più scenari dopo un report — passa `--no-commit` e committa i path che il comando stampa.
+**`scenario` committa da sé** il proprio file, con pathspec e senza push. Chi batcha — la skill che scrive più scenari dopo un report — passa `--no-commit` e committa i path che il comando stampa.
 
-**`conta` stampa una tabella a tab**, una riga per chiave: il totale, `umano`, `agente` e `delega`, le dodici coppie `<uscita>.<chi>`, i due momenti, gli scenari dell'umano con l'approfondimento (`approfondimento`) e quelli su delega (`approfondimento.delega`), i record malformati, la data del primo e dell'ultimo record. Con `--dal` aggiunge la colonna dei soli record da quella data in poi. Le righe `scarto.agente` e `ignora.agente` valgono 0 per costruzione. I tre valori della tabella non hanno righe: li legge chi decide un'uscita, non chi conta. La riga `approfondimento` conta le sole parole dell'umano e non include gli scarti, le cui parole stanno nel record dello scarto: chi vuole tutte le risposte dell'umano con parole registrate la somma a `scarto.umano`. L'autore `delega` ha righe sue e non entra in nessuna riga dell'umano o dell'agente: chi legge una cella per nome la trova col significato di sempre.
+**`conta` stampa una tabella a tab**, una riga per chiave: il totale, `umano`, `agente` e `delega`, le dodici coppie `<uscita>.<chi>` — le tre `scarto.<chi>` contano gli scenari storici (§Lo scarto non esiste più) —, i due momenti, gli scenari dell'umano con l'approfondimento (`approfondimento`) e quelli su delega (`approfondimento.delega`), i record malformati, la data del primo e dell'ultimo record. Con `--dal` aggiunge la colonna dei soli record da quella data in poi. Le righe `scarto.agente` e `ignora.agente` valgono 0 per costruzione. I tre valori della tabella non hanno righe: li legge chi decide un'uscita, non chi conta. La riga `approfondimento` conta le sole parole dell'umano; gli scenari storici dello scarto non ci entrano, perché le loro parole stavano nel record dello scarto. L'autore `delega` ha righe sue e non entra in nessuna riga dell'umano o dell'agente: chi legge una cella per nome la trova col significato di sempre.
 
 **Il filtro di validità tiene il vocabolario dei campi chiusi**: un record con un valore fuori dominio conta in `malformati` e in nessun'altra riga. Lo stesso vale per un record `delega` senza il campo `Delega`, per un campo `Delega` su un altro autore, per un `Approfondimento` con `Chi: agente`, e per un record coi tre valori della tabella fuori vocabolario o presenti solo in parte — la regola con cui lo scenario si scrive. Ne discende che ogni record cade in una riga: o conta in `scenari` con ogni suo campo, o conta in `malformati`.
 
@@ -302,4 +293,4 @@ Lo script è `scripts/task/triage-altrove.sh`, con quattro sottocomandi — `ris
 
 ## Il file degli scenari non entra nel sistema doc
 
-Nessuno script del sistema doc percorre `triage/`, come per il registro degli scarti: `build-index.sh` indicizza `reference/` e la cartella inbox, e nessuno misura la docs-root intera. Il file degli scenari non ha quindi bisogno di un'esclusione.
+Nessuno script del sistema doc percorre `triage/`: `build-index.sh` indicizza `reference/` e la cartella inbox, e nessuno misura la docs-root intera. Il file degli scenari non ha quindi bisogno di un'esclusione.

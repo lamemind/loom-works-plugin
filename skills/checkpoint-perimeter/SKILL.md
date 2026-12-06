@@ -324,7 +324,7 @@ La sezione chiude il report sempre, anche vuota: a zero segnalazioni è la riga 
 | S{N} <la segnalazione in poche parole> | <gravità> | <semplicità> | <bloccante> |
 
 **S{N}** — <la segnalazione, su una riga>
-  subito · task · scarto · ignora
+  subito · task · ignora
 ```
 
 **La tabella e la riga di sintesi stanno fra il titolo e le righe `**S{N}** — `, con almeno una segnalazione.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola così si applica riga per riga solo a valori chiusi.
@@ -341,16 +341,15 @@ La sezione chiude il report sempre, anche vuota: a zero segnalazioni è la riga 
 Il contratto completo — forma, sede degli scenari, risposta, uscite, uscita in un altro progetto — è `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`. Qui le regole per stampare la sezione:
 
 - `S{N}` numera da 1 dentro questo report; il testo dopo `— ` è quello che lo scenario cita byte per byte.
-- **Prima di stampare interroga il registro ADR** su ogni segnalazione (`adr.sh cerca`, regola in contesto): exit `0` vuol dire già scartata con un motivo, e non la riporti.
-- **Tu non scarti e non ignori**: ogni segnalazione esce con le quattro uscite.
+- **Tu non ignori**: ogni segnalazione esce con le tre uscite.
 - **Ogni voce di `## Doc Impact` del perimetro orchestrabile è una segnalazione**, una per voce: `**S{N}** — voce di Doc Impact del perimetro orchestrabile, «<la nozione in breve>»: la rilascia T<n> (<maniglia>)`. Il membro che la rilascia è quello il cui lavoro rende vero il fatto: lo trovi confrontando l'ancora della voce coi DLV e col `## Materiale` dei membri. Se nessun membro la rilascia, la riga dice `nessun membro la rilascia`. La voce resta nel file: spostarla è una decisione dell'umano.
 - Sono segnalazioni anche: un caso incerto che il giro non ha deciso (un fatto che non sai dove scrivere, una frase che non sai se il diff smentisce, un fatto dello stato dell'orchestrator che i file forse smentiscono); uno stato dell'orchestrator `illeggibile`; una regola d'ordine cambiata che il piano non porta (§3); un difetto nel task file di un membro (una dipendenza non dichiarata, una copia di stato); una copia o una checkbox in una sezione che il giro non scrive; una figlia `[x]` non chiusa; un hook `taskDone` fallito (§9).
 - Il giro non corregge niente di sua iniziativa fuori dalle sezioni che possiede, quindi non stampa righe `☑ subito (agente)`.
 
-**La risposta dell'umano** è prosa libera, e la leggi nel turno dopo. Prima di scrivere il primo scenario apri `triage-format.md` per intero: le regole della risposta — nessun default, l'approfondimento alla lettera, «subito» e «task» operativi, lo scarto col perché, l'ignora con l'ancora, l'uscita in un altro progetto — sono quelle, identiche a `run-task` e `checkpoint-task`. Ogni scenario:
+**La risposta dell'umano** è prosa libera, e la leggi nel turno dopo. Prima di scrivere il primo scenario apri `triage-format.md` per intero: le regole della risposta — nessun default, l'approfondimento alla lettera, «subito» e «task» operativi, ogni rifiuto letto come ignora, l'ignora con l'ancora, l'uscita in un altro progetto — sono quelle, identiche a `run-task` e `checkpoint-task`. Ogni scenario:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|scarto|ignora --chi umano \
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|ignora --chi umano \
   --momento flusso --skill checkpoint-perimeter --gravita <gravità> --semplicita <semplicità> --bloccante "<bloccante>" \
   [--ancora <path>]... --no-commit <<'SCENARIO'
 <la segnalazione, identica al testo della riga S{N}>
@@ -365,7 +364,7 @@ DELEGA="$(cat <<'DELEGA'
 <le parole della delega, dalla riga sotto la firma, intere>
 DELEGA
 )"
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|scarto|ignora --chi delega \
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|ignora --chi delega \
   --delega "$DELEGA" --momento flusso --skill checkpoint-perimeter --gravita <gravità> --semplicita <semplicità> \
   --bloccante "<bloccante>" [--ancora <path>]... --no-commit <<'SCENARIO'
 <la segnalazione, identica al testo della riga S{N}>

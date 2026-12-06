@@ -206,19 +206,18 @@ expect_foreign_staged "scarti migra"
   && pass "il file non-scarto resta in adr/, fuori dal commit" || fail "il file non-scarto e' stato toccato"
 rm -f -- "$REPO/docs/adr/figura.md"
 
-# Stesso chiamante di scarti.sh — il modello in chat, in una sessione detached —
-# ma sullo scarto il commit porta DUE file, lo scenario e il record dello scarto:
-# si misura che siano quei due e nient'altro.
-echo "3d. triage.sh scenario scarto (commit dello scenario + record dello scarto)"
+# triage.sh committa per conto del modello in chat, non di una skill, ed e' il
+# caso in cui l'indice sporco e' piu' probabile — una sessione detached che
+# registra la risposta a un report mentre altre lavorano nello stesso worktree.
+echo "3d. triage.sh scenario ignora (commit del solo scenario)"
 TRI_NOW=1756512000
 TRI_ID="$(date -d "@$TRI_NOW" '+%Y-%m-%d-%H%M')-gate-triage"
 LOOM_TRIAGE_NOW="$TRI_NOW" "$TASK_SCRIPTS/triage.sh" scenario --slug gate-triage \
-  --uscita scarto --chi umano --momento flusso --skill run-task --sessione gate \
+  --uscita ignora --chi umano --momento flusso --skill run-task --sessione gate \
   --ancora src/code.txt \
-  --segnalazione "Segnalazione scartata dal clic dentro il gate di perimetro" \
-  --perche "Scenario e record dello scarto devono entrare da soli nel commit." \
+  --segnalazione "Segnalazione ignorata dentro il gate di perimetro" \
   </dev/null >/dev/null 2>&1 || fail "triage.sh scenario exit $?"
-expect "commit = scenario + record dello scarto" "$(committed HEAD)" "docs/triage/$TRI_ID.md" "docs/scarti/$TRI_ID.md"
+expect "commit = solo lo scenario" "$(committed HEAD)" "docs/triage/$TRI_ID.md"
 expect_foreign_staged "triage scenario"
 
 echo "4. checkpoint-task-commit.sh detached (\$LOOM_TASK, pathspec dopo --)"
