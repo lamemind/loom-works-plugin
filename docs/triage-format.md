@@ -89,6 +89,22 @@ La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quell
 
 **Le parole della delega sono obbligatorie.** Quelle di una delega data in chat viaggiano solo nel messaggio. Le parole sono ciò che riconduce la decisione all'umano che l'ha affidata, e un record scritto senza non si completa dopo: `--chi delega` senza `--delega` è un rifiuto. Non passano per una variabile d'ambiente perché la delega si dà e si revoca nella chat di chi decide, a sessioni già nate, mentre una variabile si fissa alla nascita del processo. Una sessione che riceve la firma senza le parole non scrive nessuno scenario e lo chiede nel testo finale: non ripiega su `umano` né su `agente`.
 
+## Le direttive
+
+**Una direttiva è una delega che l'utente scrive prima, fuori da ogni conversazione: nomina una classe di segnalazioni e l'uscita che le spetta, e vale fino a revoca.** Il record, la sede, la valutazione, la firma e il percorso di una segnalazione sono definiti in factory, in `triage/directives-contract.md`, e questo documento contiene il lato di loom-works. In esecuzione loom-works legge di factory solo i record della sede. Una direttiva `judgment` viene applicata dalla session di un antenato (`escalation-format.md`). Una direttiva `mechanical` viene applicata da un comando prima che il report venga stampato, e il resto della sezione riguarda questo caso.
+
+`scripts/task/evaluate-signals.sh <TaskID> --skill <nome>` riceve da stdin le segnalazioni del report e stampa un outcome per ognuna. Lo chiamano `run-task`, `checkpoint-task` e `checkpoint-perimeter`, una volta per report, prima di comporre la sezione. La forma della dichiarazione e le righe stampate sono descritte in testa a `scripts/orchestrator/signal_evaluation.py`.
+
+**L'agente dichiara i valori, e il comando applica le direttive** (`directives-contract.md` §La dichiarazione dei field). L'agente dichiara `severity`, `simplicity` e `blocking`, cioè i tre valori della tabella, i path che la segnalazione tocca e `reserved`, che vale `sì` quando il rimedio spetta all'utente. Il testo delle direttive non gli arriva: l'output del comando nomina una direttiva con il solo id. Un agente che conosce la regola può dichiarare il valore che produce l'uscita voluta, e il valore smette di misurare la segnalazione.
+
+| Outcome | La segnalazione |
+|---|---|
+| `decide <uscita> <id>` | è decisa: la session del report esegue l'uscita |
+| `uncovered` · `conflict <id>, <id>…` | resta aperta, e passa dall'antenato e poi dall'utente |
+| `interpella <id>` · `reserved` | resta aperta, e arriva all'utente senza passare dall'antenato |
+
+La precedenza fra le direttive è quella di `directives-contract.md` §La valutazione.
+
 ## La sede
 
 `{docs_root}/triage/`, sorella di `tasks/`. Un file per record, nessuna sottocartella, nessun indice.

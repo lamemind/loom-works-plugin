@@ -213,6 +213,38 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
   && lw_git_push "$(lw_current_branch)"
 ```
 
+### Le direttive dell'umano, prima della sezione
+
+**Con almeno una segnalazione, prima di comporre la sezione, un comando confronta le segnalazioni con le direttive dell'umano.** Una direttiva è una regola permanente, che nomina una classe di segnalazioni e la loro uscita. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §Le direttive.
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/evaluate-signals.sh" ${taskId} --skill run-task <<'SEGNALAZIONI'
+S{N}: <la segnalazione, identica al testo della riga S{N}>
+slug: <slug>
+severity: <gravità>
+simplicity: <semplicità>
+blocking: <bloccante>
+reserved: sì|no
+path: <path>
+SEGNALAZIONI
+```
+
+- **Una sola chiamata per report, con un blocco per segnalazione**, e una riga vuota fra un blocco e l'altro. Ne restano fuori le segnalazioni che hai già corretto di tua iniziativa, perché il loro rimedio è già stato eseguito.
+- **`severity`, `simplicity` e `blocking`** sono la Gravità, la Semplicità del rimedio e il Bloccante della riga della tabella. Assegnali prima della chiamata, e non cambiarli dopo.
+- **`reserved` vale `sì`** quando il rimedio richiede un atto dell'umano, per esempio un acquisto o una firma, oppure un'azione irreversibile, un cambio dello scope del parent della task, una decisione architetturale di alto livello, l'approvazione di un permesso o un'azione negata dal controllo dei permessi (`directives-contract.md` di factory, §La dichiarazione dei field e §Il parent). Nessuna direttiva decide quella segnalazione. Nel dubbio `sì`.
+- **`path`** è un path che la segnalazione tocca, relativo alla project root ed esistente: una riga per path, e nessuna riga quando la segnalazione non ne tocca.
+- **Non leggere le direttive**, né nella loro sede né negli scenari: chi conosce la regola può dichiarare, senza accorgersene, il valore che produce l'uscita voluta.
+
+Lo script stampa:
+
+| Riga | Che cosa fai |
+|---|---|
+| `OUTCOME\|S{N}\|decide <uscita> <id>` | una direttiva ha deciso la segnalazione |
+| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta |
+| `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
+
+**Con un exit diverso da zero nessuna segnalazione è stata decisa.** Se il messaggio dice che la dichiarazione è malformata, correggine la forma, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
+
 ### L'antenato che decide prima dell'umano
 
 **Con almeno una segnalazione, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni: una direttiva `judgment`. Lo script cerca l'antenato più vicino che ne ha una e chiede al deck una session di quell'antenato. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
