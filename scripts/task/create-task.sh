@@ -84,6 +84,10 @@ if ! lw_git_add_n_commit "task(${TASK_ID}): create - ${TASK_DESC}" "$TASK_FILE" 
     echo "ERROR: commit di creazione fallito per ${TASK_ID}" >&2
     exit 1
 fi
-lw_git_push
+if ! lw_git_push; then
+    echo "ERROR: push fallito: ${TASK_ID} è creata, ma il suo commit $(git log -1 --format=%h -- "$TASK_FILE") resta locale." >&2
+    echo "       Ripeti il solo push: rilanciare questo script aggiungerebbe una seconda riga a tasks.md" >&2
+    exit 1
+fi
 
 echo "-> ✔️task=${TASK_ID} file=$(lw_docs_root)/tasks/${TASK_ID}-${TASK_NAME}.md"
