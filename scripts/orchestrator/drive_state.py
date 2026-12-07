@@ -275,11 +275,16 @@ def command_check(project_root, task_id, own_session):
         print(f"IGNORE_RULE={orchestrator_state.GITIGNORE_RULE}")
         stops.append("git non ignora .claude/loom/")
 
-    registry = orchestrator_common.read_registry(project_root)
+    # Il registro si legge intero, perché un passo può essere guidato da un altro
+    # progetto; sulla task di questo lavorano solo le sue sessioni.
+    registry = orchestrator_common.read_registry()
     if not registry.readable:
         print("ERROR: registro delle sessioni illeggibile: ~/.claude/sessions", file=sys.stderr)
         return 1
     live_ids = [session.session_id for session in registry.sessions]
+    project_sessions = sorted((session for session in registry.sessions
+                               if orchestrator_common.is_within(session.cwd, project_root)),
+                              key=lambda live: live.session_id)
     with open(orchestrator_common.find_task_file(project_root, docs, task_id), encoding="utf-8", errors="replace") as task_handle:
         created_on = orchestrator_common.header_field(task_handle.read().splitlines(), "Created on")
     state = read_state(path) if os.path.exists(path) else None
@@ -300,7 +305,7 @@ def command_check(project_root, task_id, own_session):
 
     bindings = orchestrator_common.load_task_bindings(project_root)
     step_live = "no"
-    for session in sorted(registry.sessions, key=lambda live: live.session_id):
+    for session in project_sessions:
         if orchestrator_state.same_session(session.session_id, own_session):
             continue
         if task_of_session(project_root, session, bindings) != task_id:
@@ -323,7 +328,7 @@ def command_check(project_root, task_id, own_session):
         print(f"ORCHESTRATOR_PASSO|{step_id}|{orchestrator}|{kind}")
         stops.append(f"l'orchestrator di {orchestrator} ({kind}) ha aperto il passo {step_id[:8]} su {task_id}")
 
-    for session in sorted(registry.sessions, key=lambda live: live.session_id):
+    for session in project_sessions:
         if orchestrator_state.same_session(session.session_id, own_session):
             continue
         orchestrated, stopped = sessions.orchestrator_of_transcript(
