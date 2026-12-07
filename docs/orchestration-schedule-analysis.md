@@ -75,8 +75,8 @@ Oltre ai file, un ciclo di lavoro occupa ciò che il suo run fa fuori dal codice
 
 | Risorsa | Quando un membro la prende | Perché due cicli non la condividono |
 |---|---|---|
-| `publish-plugin` | un DLV pubblica il plugin (`publish-plugin.sh`, un bump) | il publish committa tutto il working tree del plugin: un rilascio porterebbe fuori il lavoro a metà dell'altro run |
-| `release-deck` | un DLV rilascia il deck (publish npm, tag) | stessa ragione, sul repo del deck |
+| `publish-plugin` | un DLV pubblica il plugin (`publish-plugin.sh`, un bump) | lo script si ferma se il repo del plugin contiene file modificati o commit locali che il rilascio non dichiara: il lavoro a metà dell'altro run bloccherebbe il rilascio |
+| `release-deck` | un DLV rilascia il deck (publish npm, tag) | il rilascio del deck pubblica tutti i commit di `main`, compreso il lavoro a metà dell'altro run |
 | `build-deck` | un DLV builda o collauda il deck (`npm test`, gate pty) | i gate pty avviano il deck dalla build: una build dell'altro run cambia il codice sotto un collaudo in corso |
 
 Una riga di prosa in `## Ordine` dice perché ogni risorsa c'è: `- T52 e T64 pubblicano il plugin: risorsa publish-plugin`. Un nome fuori da questa tabella è ammesso — un comportamento, un servizio condiviso — se due membri lo scrivono uguale.
