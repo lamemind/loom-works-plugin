@@ -48,6 +48,15 @@ def unresolved_reason(project):
     return f"la cartella registrata per «{project}» non dichiara quell'id: {directory}"
 
 
+def stop_warning(repos, chain):
+    """La riga del report su una catena interrotta, stringa vuota se la catena
+    è arrivata alla root."""
+    if chain.stop is None:
+        return ""
+    node, reference, reason = chain.stop
+    return f"la catena degli antenati si ferma a {repos.qualify(node)}, parent «{reference}»: {reason}"
+
+
 def read_chain(repos, task):
     """La catena di `task`, `T<n>` del progetto di `repos`; `None` se il suo
     task file non c'è."""

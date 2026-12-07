@@ -19,7 +19,7 @@ La session della task non lancia nessuna session: la richiede. Il lancio spetta 
 
 - **La catena** segue il campo `**Parent Task**` di ogni task file, anche negli altri repo, con la forma `<id>·T<n>` e il registro dei progetti (`perimeter-format.md` §Task di un altro repo). La catena si ferma alla task senza parent, oppure alla task il cui parent non si può leggere: in quel caso vale la parte letta, e il report nomina l'arresto.
 - **La sede** si trova con `TRIAGE_DIRECTIVES_ROOT`, poi con il symlink `~/.triage-directives`. Una sede non dichiarata equivale a nessuna direttiva, e il report tace. Una sede dichiarata che non si legge e un record malformato compaiono nel report.
-- **Lo scarto** non esiste in loom-works (`triage-format.md`): fra le uscite di una direttiva valgono `subito`, `task` e `ignora`. Quando la direttiva del più vicino nomina solo lo scarto, le segnalazioni restano all'utente.
+- **Una direttiva che nomina lo scarto** è un record malformato, perché le uscite sono `subito`, `task` e `ignora` (`directives-contract.md` di factory, §Le uscite ammesse).
 
 `scripts/task/escalate.sh parent <TaskID>` stampa l'antenato e le sue direttive, senza scrivere niente. Le righe sono descritte in testa a `scripts/orchestrator/escalation.py`.
 

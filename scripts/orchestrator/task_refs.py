@@ -75,6 +75,13 @@ class Repos:
             return match.group(2)
         return f"{project}{SEPARATOR}{match.group(2)}"
 
+    def qualify(self, reference):
+        """`<id>·T<n>`, anche per una task del progetto stesso; `T<n>` se il
+        progetto non dichiara un id."""
+        if project_of(reference) or not self.own:
+            return reference
+        return f"{self.own}{SEPARATOR}{reference}"
+
     def root_of(self, reference):
         """La cartella del repo della task, `None` se il suo progetto non si
         risolve."""

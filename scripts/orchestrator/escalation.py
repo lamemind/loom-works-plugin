@@ -67,9 +67,6 @@ import orchestrator_common  # noqa: E402
 import orchestrator_state  # noqa: E402
 import task_refs  # noqa: E402
 
-# Le uscite che loom-works registra: una direttiva può nominare anche lo
-# scarto, che qui non esiste.
-EXITS = ("subito", "task", "ignora")
 NO_PARENT = 3
 DECK_COMMAND = "loom-deck-escalate"
 REQUEST_ID = re.compile(r"^richiesta:\s*(\S+)", re.M)
@@ -90,17 +87,6 @@ class Decider:
         self.warnings = []
 
 
-def usable_exits(directive):
-    return [name for name in directive.exits if name in EXITS]
-
-
-def qualified(repos, reference):
-    """`<id>·T<n>`, anche per una task del progetto stesso."""
-    if task_refs.project_of(reference):
-        return reference
-    return f"{repos.own}{task_refs.SEPARATOR}{reference}" if repos.own else reference
-
-
 def find_decider(project_root, task):
     """Il `Decider` di `task`; `None` se il suo task file non c'è."""
     repos = task_refs.Repos(project_root)
@@ -108,36 +94,22 @@ def find_decider(project_root, task):
     if chain is None:
         return None
     seat = directives.read_seat()
-    decider = Decider(qualified(repos, task), seat)
-    decider.chain = [qualified(repos, reference) for reference in chain.ancestors]
-    if seat.absent:
+    decider = Decider(repos.qualify(task), seat)
+    decider.chain = [repos.qualify(reference) for reference in chain.ancestors]
+    decider.warnings = seat.warnings()
+    if seat.absent or seat.unreachable:
         return decider
-    if seat.unreachable:
-        decider.warnings.append(f"la sede delle direttive è dichiarata ma non si legge: {seat.path}")
-        return decider
-    for name, rule in seat.malformed:
-        decider.warnings.append(f"il record `{name}` delle direttive non viene applicato: {rule}")
-    if chain.stop is not None:
-        node, reference, reason = chain.stop
-        decider.warnings.append(f"la catena degli antenati si ferma a {qualified(repos, node)}, "
-                                f"parent «{reference}»: {reason}")
+    stopped = ancestors.stop_warning(repos, chain)
+    if stopped:
+        decider.warnings.append(stopped)
     for reference in chain.ancestors:
-        name = qualified(repos, reference)
+        name = repos.qualify(reference)
         project, number = task_refs.project_of(name), task_refs.task_number(name)
         declared = seat.judgment_for(project, number) if project else []
-        if not declared:
-            continue
-        for directive in declared:
-            if not usable_exits(directive):
-                decider.warnings.append(f"la direttiva `{directive.id}` nomina solo lo scarto, "
-                                        "che loom-works non registra")
-        usable = [directive for directive in declared if usable_exits(directive)]
-        # Un antenato più lontano non decide al posto del più vicino: senza
-        # uscite usabili le segnalazioni restano all'umano.
-        if usable:
+        if declared:
             decider.reference, decider.task = name, number
-            decider.root, decider.directives = repos.root_of(reference), usable
-        break
+            decider.root, decider.directives = repos.root_of(reference), declared
+            break
     return decider
 
 
@@ -155,7 +127,7 @@ def print_decider(decider):
         print(f"DIRECTIVE={directive.id}")
         print(f"LABEL={directive.label}")
         print(f"TRIGGER={directive.trigger}")
-        print(f"EXITS={', '.join(usable_exits(directive))}")
+        print(f"EXITS={', '.join(directive.exits)}")
         print(f"WORDS={directive.words}")
 
 

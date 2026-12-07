@@ -24,7 +24,7 @@ HOME_LINK = ".triage-directives"
 FIELDS = ("Trigger", "Territory", "Detection", "Action", "Words", "Session", "Date", "Confirmation",
           "Confirmation session", "Confirmation date", "Supersedes")
 RULE_FIELDS = ("Trigger", "Territory", "Detection", "Confirmation", "Confirmation session", "Confirmation date")
-EXITS = ("subito", "task", "scarto", "ignora")
+EXITS = ("subito", "task", "ignora")
 SIGNAL_VALUES = {"severity": ("alta", "media", "bassa"), "simplicity": ("alta", "media", "bassa"),
                  "blocking": ("sì", "no")}
 
@@ -57,6 +57,35 @@ class Directive:
     def trigger(self):
         return self.fields.get("Trigger", "")
 
+    @property
+    def conditions(self):
+        """Le uguaglianze del trigger di una direttiva `mechanical`:
+        `{field della segnalazione: valore}`."""
+        return dict(EQUALITY.match(part).groups() for part in self.trigger.split(" and "))
+
+    def breadth(self, node, ancestors):
+        """L'ampiezza della direttiva per un nodo: quella dell'elemento più
+        stretto del `Territory` che lo contiene, `None` se nessuno lo contiene.
+        Le ampiezze si confrontano fra loro, e la minore è la più stretta.
+
+        `node` e gli `ancestors`, dal più vicino, sono coppie `(progetto, id)`."""
+        lineage = [node, *ancestors]
+        found = []
+        for element in self.territory:
+            kind, _, place = element.partition(":")
+            if kind == "all":
+                found.append((3, 0))
+            elif kind == "project":
+                if place == node[0]:
+                    found.append((2, 0))
+            elif tuple(place.split("/")) in lineage:
+                distance = lineage.index(tuple(place.split("/")))
+                if kind == "subtree":
+                    found.append((1, distance))
+                elif distance == 0:
+                    found.append((0, 0))
+        return min(found, default=None)
+
 
 class Seat:
     """Una lettura della sede. `path` è vuoto quando la sede non è dichiarata:
@@ -78,6 +107,16 @@ class Seat:
         """Le direttive attive, dalla più vecchia: l'id comincia con la data."""
         return [self.records[identifier] for identifier in sorted(self.records)
                 if identifier not in self.superseded]
+
+    def warnings(self):
+        """Ciò che il report deve dire della sede: che non si legge, e quali
+        record non vengono applicati."""
+        if self.unreachable:
+            return [f"la sede delle direttive è dichiarata ma non si legge: {self.path}"]
+        return [f"il record `{name}` delle direttive non viene applicato: {rule}" for name, rule in self.malformed]
+
+    def mechanical(self):
+        return [directive for directive in self.active() if directive.detection == "mechanical"]
 
     def judgment_for(self, project, node):
         """Le direttive `judgment` attive radicate nel nodo `node` del progetto
@@ -142,8 +181,6 @@ def check_rule(fields, action, exits):
         check_mechanical_trigger(fields["Trigger"])
         if action == "decide" and len(exits) != 1:
             raise Malformed("una direttiva `mechanical` nomina una sola uscita")
-        if exits == ["scarto"]:
-            raise Malformed("una direttiva `mechanical` non ammette lo scarto")
         return
     if action == "interpella":
         raise Malformed("`interpella` è ammesso solo con `mechanical`")
