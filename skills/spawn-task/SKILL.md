@@ -3,7 +3,6 @@ name: spawn-task
 description: Chiede al deck attivo sul progetto di aprire una nuova conversazione su una task (preflight, run di tutti i DLV o di un perimetro eseguibile, recap, checkpoint, l'orchestrator successore in un passaggio di consegne), come se l'utente premesse il tasto nel deck. Gestisce una task per invocazione, senza domande né conferme. Da invocare quando una conversazione deve avviare un piano già approvato, per esempio la conversazione di un'epica: «lancia il preflight di T12», «apri il run dei DLV 1-3 di T14».
 argument-hint: "<TaskID> <kind> [perimetro eseguibile] [--model <alias>] [--note <testo>] [--orchestrator <id del perimetro orchestrabile>]"
 ---
-
 Argomenti:
 ~~~human
 $ARGUMENTS
@@ -11,70 +10,70 @@ $ARGUMENTS
 
 ## Cosa fa, e cosa non fa
 
-Lo spawn resta del **deck**: la skill è un client. Il deck acceso sul progetto ascolta un endpoint locale — named pipe su Windows, socket Unix su Linux, un indirizzo per progetto — e apre la conversazione col percorso del tasto: binding della task nel sidecar prima della tab, `--session-id` pinnato, titolo, modello con l'override di progetto. Senza un deck acceso sul progetto non si apre niente.
+Lo spawn resta compito del **deck**: la skill è un client. Il deck acceso sul progetto ascolta su un endpoint locale (una named pipe su Windows, un socket Unix su Linux, con un indirizzo per progetto) e avvia la conversazione con lo stesso percorso del tasto: registra il binding della task nel sidecar prima di aprire la tab, fissa il `--session-id`, imposta il titolo e sceglie il modello con l'override di progetto. Senza un deck acceso sul progetto non viene avviata nessuna conversazione.
 
-**Un'invocazione, uno spawn.** Più spawn sono più invocazioni, una dopo l'altra. La skill non pone domande, non chiede conferme e non fa piani: la conferma è già avvenuta nella conversazione che la invoca. Quali task possono girare in parallelo sullo stesso branch, e in che ordine, lo decide chi orchestra, a monte — la skill non lo controlla.
+**Un'invocazione, uno spawn.** Più spawn richiedono più invocazioni, una dopo l'altra. Durante l'esecuzione della skill non poni domande, non chiedi conferme e non redigi piani: la conferma è già avvenuta nella conversazione che invoca la skill. Chi orchestra decide, a monte, quali task possono essere eseguite in parallelo sullo stesso branch e in che ordine, e la skill non lo controlla.
 
 ## 1. Componi la riga
 
 Dagli argomenti ricavi, nell'ordine:
 
 - **`<TaskID>`** — `T` più il numero.
-- **`<kind>`** — uno di `preflight` · `run` · `recap` · `recap-task` · `recap-epic` · `checkpoint` · `none` (`none` apre la task senza prompt) · `orchestrator`, solo per il passaggio di consegne (§Il kind `orchestrator`).
-- **`[perimetro eseguibile]`** — solo con `run`: i DLV nella grammatica di `run-task`, **un token solo** senza spazi (`2`, `1,3-5`). Assente = tutti i DLV aperti. «DLV da 1 a 3» diventa `1-3`.
-- **`--model <alias>`** — `fable` · `opus` · `sonnet` · `haiku`, solo se l'utente lo nomina. Assente = il modello che il deck userebbe col tasto.
-- **`--note <testo>`** — la nota del titolo della tab, solo se l'utente la detta. Assente = il titolo dell'azione.
-- **`--orchestrator <id del perimetro orchestrabile>`** — l'id dell'epica o della lista custom dell'orchestrator che chiede lo spawn, solo quando chi invoca è un orchestrator (`orchestrate-perimeter`) e lo dichiara. Assente = nessun orchestrator. Mai col kind `orchestrator`: la conversazione che si apre è a sua volta un orchestrator, e il deck scarterebbe la dichiarazione.
+- **`<kind>`** — uno di `preflight` · `run` · `recap` · `recap-task` · `recap-epic` · `checkpoint` · `none` (`none` apre la task senza prompt) · `orchestrator`, che è ammesso solo per il passaggio di consegne (§Il kind `orchestrator`).
+- **`[perimetro eseguibile]`** — solo con `run`: i DLV nella grammatica di `run-task`, scritti in **un token solo** senza spazi (`2`, `1,3-5`). Se è assente, vale per tutti i DLV aperti. «DLV da 1 a 3» diventa `1-3`.
+- **`--model <alias>`** — `fable` · `opus` · `sonnet` · `haiku`, solo se l'utente lo nomina. Se è assente, vale il modello che il deck userebbe con il tasto.
+- **`--note <testo>`** — la nota del titolo della tab, solo se l'utente la detta. Se è assente, vale il titolo dell'azione.
+- **`--orchestrator <id del perimetro orchestrabile>`** — l'id dell'epica o della lista custom dell'orchestrator che chiede lo spawn, solo quando chi invoca è un orchestrator (`orchestrate-perimeter`) e lo dichiara. Se è assente, non c'è nessun orchestrator. Il flag non va mai usato con il kind `orchestrator`: la conversazione che viene avviata è a sua volta un orchestrator, e il deck scarterebbe la dichiarazione.
 
-Argomenti che non si traducono in questa forma (un kind fuori elenco, un perimetro eseguibile con un kind diverso da `run`, un prompt libero) → riporta cosa manca ed esci, senza invocare niente: la skill non ha un prompt libero, e un'interpretazione tua aprirebbe una conversazione diversa da quella chiesta.
+Quando gli argomenti non si traducono in questa forma (un kind fuori elenco, un perimetro eseguibile con un kind diverso da `run`, un prompt libero), riporta che cosa manca ed esci, senza invocare nessun comando: la skill non ha un prompt libero, e una tua interpretazione avvierebbe una conversazione diversa da quella chiesta.
 
 ### Il kind `orchestrator`
 
-Apre un **orchestrator nuovo** sul perimetro orchestrabile — un'epica o una lista custom — come il tasto `direct` del deck: la tab lancia l'orchestrator (`orchestrate-perimeter <id>`) col modello dell'azione `orchestrator` del catalogo. Lo chiede solo un orchestrator che passa le consegne al successore (`orchestrate-perimeter`, §Il passaggio di consegne), dalla propria conversazione:
+Con questo kind il deck avvia un **orchestrator nuovo** sul perimetro orchestrabile, cioè su un'epica o su una lista custom, come con il tasto `direct`: nella tab viene lanciato l'orchestrator (`orchestrate-perimeter <id>`) con il modello dell'azione `orchestrator` del catalogo. Questo kind viene chiesto solo da un orchestrator che passa le consegne al successore (`orchestrate-perimeter`, §Il passaggio di consegne), dalla propria conversazione:
 
 ```bash
 loom-deck-spawn <id del perimetro orchestrabile> orchestrator
 ```
 
-Nessun perimetro eseguibile, nessun `--orchestrator`. La richiesta porta il `sessionId` della conversazione che chiede, che `loom-deck-spawn` legge dal proprio ambiente (`CLAUDE_CODE_SESSION_ID`) e non si passa: il deck, a successore annunciato, scrive su quel `sessionId` la marca `origin: orchestrator` nel suo sidecar. È la marca che rende l'orchestrator che chiede chiudibile con `close-session` dal successore, anche se l'utente l'aveva aperto a mano: una conversazione marca solo sé stessa. Il deck rifiuta il kind su una task che non è un perimetro orchestrabile, e una richiesta senza il `sessionId` di chi chiede; `loom-deck-spawn` esce `2` se l'ambiente non lo porta.
+Il comando non riceve nessun perimetro eseguibile e nessun `--orchestrator`. Nella richiesta è incluso il `sessionId` della conversazione da cui parte lo spawn: `loom-deck-spawn` legge il `sessionId` dal proprio ambiente (`CLAUDE_CODE_SESSION_ID`), e il valore non va passato come argomento. Quando il successore è stato annunciato, il deck scrive su quel `sessionId` la marca `origin: orchestrator` nel suo sidecar. Grazie a questa marca il successore può chiudere con `close-session` l'orchestrator che chiede, anche se l'utente l'aveva aperto a mano: una conversazione marca solo sé stessa. Il deck rifiuta il kind su una task che non è un perimetro orchestrabile, e rifiuta una richiesta senza il `sessionId` di chi chiede; `loom-deck-spawn` esce con `2` se l'ambiente non lo contiene.
 
 ## 2. Chiedi lo spawn
 
-Dalla project root, una chiamata sola:
+Dalla project root, esegui una chiamata sola:
 
 ```bash
 loom-deck-spawn <TaskID> <kind> [perimetro eseguibile] [--model <alias>] [--note '<testo>'] [--orchestrator <id del perimetro orchestrabile> [--orchestrator-root <dir>]] [--root <dir>]
 ```
 
-La nota fra apici singoli.
+La nota va scritta fra apici singoli.
 
-**`--orchestrator`** dà alla conversazione la sua posizione nell'organigramma: nasce con `LOOM_ORCHESTRATOR=<id del perimetro orchestrabile>` nell'ambiente, l'hook `SessionStart` le dice che le domande vanno in chat a fine turno, dove l'orchestrator le legge, e un hook `PreToolUse` le nega `AskUserQuestion`, che l'orchestrator non può chiudere. Il sidecar del deck registra l'id del perimetro orchestrabile e la sessione dell'orchestrator: la sessione la legge `loom-deck-spawn` dal proprio ambiente, non si passa. Il deck rifiuta un orchestrator che non è un'epica né una lista custom del progetto. Su un membro di un altro repo la richiesta va al deck acceso su quel repo (`--root <root del suo repo>`), e `--orchestrator-root <dir>` porta la root del progetto del perimetro: il deck verifica lì il perimetro, e la conversazione nasce con `LOOM_ORCHESTRATOR=<id>·T<numero>`, l'`id` del progetto del perimetro (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §L'esecuzione nel repo del membro). Nessuna regola di permesso accompagna il comando: fuori da auto mode Claude Code chiede conferma a ogni spawn, ed è voluto — lo spawn apre una sessione col `permissionMode` del progetto e col prompt del catalogo, `run` compreso.
+**`--orchestrator`** assegna alla conversazione la sua posizione nell'organigramma: la conversazione viene avviata con `LOOM_ORCHESTRATOR=<id del perimetro orchestrabile>` nell'ambiente, l'hook `SessionStart` le comunica che le domande vanno scritte in chat a fine turno, dove l'orchestrator le legge, e un hook `PreToolUse` le nega `AskUserQuestion`, che l'orchestrator non può chiudere. Il sidecar del deck registra l'id del perimetro orchestrabile e la sessione dell'orchestrator: `loom-deck-spawn` legge la sessione dal proprio ambiente, e la sessione non va passata come argomento. Il deck rifiuta un orchestrator che non è un'epica né una lista custom del progetto. Per un membro di un altro repo la richiesta va inviata al deck acceso su quel repo (`--root <root del suo repo>`), e `--orchestrator-root <dir>` indica la root del progetto del perimetro: il deck verifica lì il perimetro, e la conversazione viene avviata con `LOOM_ORCHESTRATOR=<id>·T<numero>`, dove l'`id` è quello del progetto del perimetro (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §L'esecuzione nel repo del membro). Nessuna regola di permesso accompagna il comando: fuori da auto mode Claude Code chiede conferma a ogni spawn, e questo comportamento è voluto, perché con lo spawn viene avviata una sessione con il `permissionMode` del progetto e con il prompt del catalogo, `run` compreso.
 
 ## 3. Riporta l'esito
 
-Secondo l'uscita del comando, senza ritentare:
+Riporta l'esito secondo l'uscita del comando, senza ritentare:
 
 | Uscita | Esito | Cosa scrivi |
 |---|---|---|
-| `0` | tab aperta | le righe di stdout così come sono: `sessionId`, task, kind e modello, prompt, titolo, comando in-tab, la riga `orchestrator:` quando l'orchestrator è impostato, la riga `consegne:` col kind `orchestrator`, e le righe `⚠` quando ci sono |
-| `1` | il deck ha rifiutato o non ha risposto | il motivo da stderr così com'è (task assente, DLV chiusi o fuori range, spawn spento sulla piattaforma, finestra del progetto non in focus con un compass senza la coda) |
+| `0` | tab aperta | le righe di stdout così come sono: `sessionId`, task, kind e modello, prompt, titolo, comando in-tab, la riga `orchestrator:` quando l'orchestrator è impostato, la riga `consegne:` con il kind `orchestrator`, e le righe `⚠` quando sono presenti |
+| `1` | il deck ha rifiutato o non ha risposto | il motivo da stderr così com'è (task assente, DLV chiusi o fuori range, spawn disattivato sulla piattaforma, finestra del progetto non in focus con un compass senza la coda) |
 | `2` | errore d'uso | il messaggio da stderr: la riga composta al passo 1 era sbagliata |
-| `3` | nessun deck in ascolto sul progetto | che serve il deck acceso sul progetto, o aggiornato: l'endpoint c'è da `loom-deck` 0.87.0 |
-| `4` | in coda: la tab non c'è ancora | le righe di stdout così come sono: `⏳ in coda`, `sessionId`, task, kind e modello, prompt, la riga `orchestrator:` quando l'orchestrator è impostato, `scade:`. La conversazione nascerà con quel `sessionId`; col kind `orchestrator` la marca `origin: orchestrator` si scrive allora, allo spawn vero |
+| `3` | nessun deck in ascolto sul progetto | che il deck deve essere acceso sul progetto, o aggiornato: l'endpoint esiste da `loom-deck` 0.87.0 |
+| `4` | in coda: la tab non esiste ancora | le righe di stdout così come sono: `⏳ in coda`, `sessionId`, task, kind e modello, prompt, la riga `orchestrator:` quando l'orchestrator è impostato, `scade:`. La conversazione verrà avviata con quel `sessionId`; con il kind `orchestrator` la marca `origin: orchestrator` viene scritta in quel momento, allo spawn vero |
 | `127` | `loom-deck-spawn` non trovato | che il deck installato è più vecchio dell'endpoint: `npm install -g @lamemind/loom-deck@latest` |
 
-**`consegne: <sessionId> marcata origin orchestrator`** (kind `orchestrator`, uscita `0`) dice che il deck ha scritto la marca sull'orchestrator che chiede: il successore lo potrà chiudere. Un deck acceso più vecchio del kind `orchestrator` lo rifiuta con uscita `1`, e nessuna marca si scrive.
+**`consegne: <sessionId> marcata origin orchestrator`** (kind `orchestrator`, uscita `0`) è la riga con cui viene confermato che il deck ha scritto la marca sull'orchestrator che chiede: il successore potrà chiuderlo. Un deck acceso più vecchio del kind `orchestrator` rifiuta il kind con uscita `1`, e nessuna marca viene scritta.
 
-Una riga `⚠ spawn inerte` in testa allo stdout vuol dire che il deck gira col freno dei test (`LOOM_DECK_NO_SPAWN`): il binding è scritto, la tab no. Riportalo com'è.
+Una riga `⚠ spawn inerte` in testa allo stdout indica che il deck è in esecuzione con il freno dei test (`LOOM_DECK_NO_SPAWN`): il binding è stato scritto, la tab non è stata aperta. Riporta la riga com'è.
 
-**Finestra del progetto non in focus — in coda** (Linux, uscita `4`). Ptyxis apre la tab nella sua finestra attiva, e il deck non sposta il focus per conto proprio: prima di aprire chiede a compass se la finestra in focus è del progetto, e se non lo è mette la richiesta in coda. compass mostra all'utente una notifica dello spawn in attesa col bottone «Vai», e la tab nasce quando una finestra del progetto torna in focus, col `sessionId` già stampato: la finestra la porta davanti l'utente, col bottone o a mano. Non c'è ancora la riga `titolo:`: il titolo lo compone il deck quando la tab nasce. Riporta le righe e che la tab aspetta una finestra del progetto in focus, e **non ritentare**: una seconda richiesta aprirebbe una seconda conversazione sulla stessa task, quando arriva il focus. Una richiesta in coda scade all'ora della riga `scade:` — trenta minuti —, e allora nessuna tab nasce: il deck lo dice all'utente con una notifica, a chi ha chiesto non arriva niente.
+**Finestra del progetto non in focus — in coda** (Linux, uscita `4`). Ptyxis apre la tab nella sua finestra attiva, e il deck non sposta il focus di propria iniziativa: prima di aprire la tab chiede a compass se la finestra in focus appartiene al progetto e, se non vi appartiene, mette la richiesta in coda. compass mostra all'utente una notifica dello spawn in attesa con il bottone «Vai», e la tab viene aperta quando una finestra del progetto torna in focus, con il `sessionId` già stampato: è l'utente a portare la finestra in primo piano, con il bottone o a mano. La riga `titolo:` non è ancora presente: il deck compone il titolo all'apertura della tab. Riporta le righe, riporta che la tab aspetta una finestra del progetto in focus, e **non ritentare**: una seconda richiesta avvierebbe una seconda conversazione sulla stessa task, quando arriva il focus. Una richiesta in coda scade all'ora indicata dalla riga `scade:`, cioè dopo trenta minuti, e in quel caso non viene aperta nessuna tab: il deck avvisa l'utente con una notifica, e chi ha chiesto lo spawn non riceve nessun avviso.
 
-**Schermo bloccato — in coda** (Linux, uscita `4`). Con lo schermo bloccato GNOME Shell spegne compass, e nessuno può dire in quale finestra nascerebbe la tab: il deck mette la richiesta in coda allo stesso modo, e la prima riga lo dice — `schermo bloccato`. Allo sblocco vale la regola della coda: se la finestra in focus è del progetto la tab nasce subito, altrimenti compass mostra «Vai» e la richiesta aspetta. La scadenza non cambia, trenta minuti dalla richiesta: un blocco più lungo la fa scadere senza nessuna tab. Riporta le righe e che la tab aspetta lo sblocco, e **non ritentare**, per la stessa ragione.
+**Schermo bloccato — in coda** (Linux, uscita `4`). Quando lo schermo è bloccato GNOME Shell disattiva compass, e nessuno può sapere in quale finestra verrebbe aperta la tab: il deck mette la richiesta in coda allo stesso modo, e la prima riga lo segnala con `schermo bloccato`. Allo sblocco vale la regola della coda: se la finestra in focus appartiene al progetto la tab viene aperta subito, altrimenti compass mostra «Vai» e la richiesta aspetta. La scadenza non cambia e resta di trenta minuti dalla richiesta: con un blocco più lungo la richiesta scade senza che venga aperta nessuna tab. Riporta le righe, riporta che la tab aspetta lo sblocco, e **non ritentare**, per la stessa ragione.
 
-**Finestra del progetto non in focus — rifiuto** (Linux, uscita `1`). Con un compass che ha il controllo della finestra ma non la coda, il deck rifiuta come prima della coda: il motivo porta l'istruzione per l'utente — portare davanti una finestra del progetto e richiedere lo spawn — e il motivo `compass senza AwaitProjectFocus, da aggiornare`. Riportalo e non ritentare, perché solo l'utente può cambiare la finestra in focus.
+**Finestra del progetto non in focus — rifiuto** (Linux, uscita `1`). Con un compass che ha il controllo della finestra ma non la coda, il deck rifiuta la richiesta, come avveniva prima dell'introduzione della coda: il motivo contiene l'istruzione per l'utente, cioè portare in primo piano una finestra del progetto e richiedere lo spawn, e il motivo `compass senza AwaitProjectFocus, da aggiornare`. Riportalo e non ritentare, perché solo l'utente può cambiare la finestra in focus.
 
-**`⚠ LOOM_ORCHESTRATOR non impostata`** in stdout vuol dire che la richiesta dichiarava l'orchestrator e il deck acceso è più vecchio: l'ha ignorata, e la tab è aperta senza `LOOM_ORCHESTRATOR` — lì `AskUserQuestion` funziona, e una domanda posta così resta ferma nella tab finché l'utente non ci va. L'uscita è `0` perché la tab esiste già. Riportalo com'è: il rimedio è riavviare il deck.
+**`⚠ LOOM_ORCHESTRATOR non impostata`** in stdout indica che la richiesta dichiarava l'orchestrator e che il deck acceso è più vecchio: il deck ha ignorato la dichiarazione e la tab è stata aperta senza `LOOM_ORCHESTRATOR`. In quella tab `AskUserQuestion` funziona, e una domanda posta così resta ferma nella tab finché l'utente non la raggiunge. L'uscita è `0` perché la tab esiste già. Riporta la riga com'è: il rimedio è riavviare il deck.
 
-**`⚠ finestra non verificata`** in stdout vuol dire che il deck non ha potuto chiedere — compass assente, più vecchio del controllo, o che non conosce il progetto — e ha aperto comunque: la tab è nata nella finestra di terminale attiva, che può essere di un altro progetto. Riportalo com'è.
+**`⚠ finestra non verificata`** in stdout indica che il deck non ha potuto interrogare compass, perché compass è assente, è più vecchio del controllo o non conosce il progetto, e ha aperto comunque la tab: la tab è stata aperta nella finestra di terminale attiva, che può appartenere a un altro progetto. Riporta la riga com'è.
 
-Su Windows il controllo non c'è: la tab nasce nella finestra di Windows Terminal usata per ultima.
+Su Windows il controllo non esiste: la tab viene aperta nella finestra di Windows Terminal usata per ultima.
