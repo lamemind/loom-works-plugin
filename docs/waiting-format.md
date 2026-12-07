@@ -15,7 +15,7 @@ La coda ha due lettori: `scripts/waiting/waiting.py list`, che la skill `show-wa
 
 Il primo motivo non ha un record: Claude Code scrive e cancella `waiting` da sé, mentre un record scritto da un hook sopravvivrebbe a un ESC, che non esegue nessun hook. Gli altri tre non compaiono nel registro, dove la conversazione risulta `idle` come una conversazione conclusa.
 
-Un report le cui segnalazioni sono tutte `☑ subito (agente)` non aspetta nessuno. Una domanda in prosa che il pattern non riconosce non compare nella coda. I blocchi di codice del messaggio non vengono letti, perché citano report e domande di altre conversazioni.
+Un report le cui segnalazioni hanno tutte un `☑`, perché l'agente le ha corrette o una direttiva le ha decise (`triage-format.md` §Le direttive), non aspetta nessuno. Una domanda in prosa che il pattern non riconosce non compare nella coda. I blocchi di codice del messaggio non vengono letti, perché citano report e domande di altre conversazioni.
 
 ## Il record
 
@@ -30,7 +30,7 @@ Un file JSON per conversazione, `~/.local/state/loom-works/waiting/<sessionId>.j
 | `project` · `projectDir` | l'etichetta `<emoji> <nome>` e la root del progetto; l'etichetta è il nome della cartella dove il progetto non ha `.claude/loom-works.json` |
 | `task` | l'id della task della conversazione, vuoto se non ne ha una |
 | `reason` | `report`, `preflight` o `question` |
-| `signals` · `blocking` | solo con `report`: quante segnalazioni contiene il report e quante sono bloccanti |
+| `signals` · `blocking` | solo con `report`: quante segnalazioni contiene il report e quante sono bloccanti, senza contare quelle decise da una direttiva |
 | `questions` | solo con `preflight`: quante `D{N}`; `0` per un turno di sole proposte |
 | `tasksFile` | solo headless: il `tasks.md` del progetto |
 | `guideFile` | solo headless: il file di stato di chi guida il turno, vuoto se nessuno lo guida (§Dove si risponde) |

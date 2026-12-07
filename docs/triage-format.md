@@ -6,7 +6,7 @@ Uno **scenario** è la decisione presa su una segnalazione del report di fine sk
 
 ## Il report e la risposta
 
-Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta. Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le tre uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1. In ognuno dei tre report le righe `**S{N}** — ` stanno sotto una riga di sintesi e una tabella che pesa ogni segnalazione (§La tabella delle segnalazioni).
+Il report finale di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter` chiude con la sezione **`🚦 Segnalazioni`**, presente anche quando è vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, così l'assenza è dichiarata e non presunta, e con tutte le segnalazioni decise dalle direttive dell'utente il titolo è `**🚦 Segnalazioni** — tutte decise` (§Le direttive). Ogni segnalazione è una riga `**S{N}** — <segnalazione>`, numerata da 1 dentro il singolo report, con le tre uscite sulla riga sotto. Il testo dopo `— ` è quello che lo scenario cita in riga 1. In ognuno dei tre report le righe `**S{N}** — ` stanno sotto una riga di sintesi e una tabella che pesa ogni segnalazione (§La tabella delle segnalazioni).
 
 Ciò che l'agente ha corretto di sua iniziativa sta **dentro** la sezione, con «subito» già marcato e `Chi: agente`, mai in un inciso del report: è una decisione già presa, e resta ribaltabile solo se l'umano la vede fra le segnalazioni. Il suo scenario si scrive prima di stampare la sezione. L'agente non ignora: una segnalazione che ritiene irrilevante la riporta comunque con le tre uscite.
 
@@ -106,6 +106,25 @@ La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quell
 La precedenza fra le direttive è quella di `directives-contract.md` §La valutazione.
 
 **Lo scenario di una segnalazione decisa lo scrive il comando** (`directives-contract.md` §La firma), con `Chi: delega`, le parole della direttiva in `Delega`, il suo id in `Directive` e i tre valori che il trigger ha letto. L'agente lo committa senza aprirlo, perché contiene le parole della direttiva: in un passo guidato il run e il checkpoint sono la stessa conversazione, e le parole lette dopo il primo report peserebbero sui valori del secondo. Lo scenario non ha un `Approfondimento`, perché nessuno ha risposto. Quando `triage.sh` rifiuta lo scenario, per esempio per un path dell'ignora che non esiste, la direttiva non viene applicata, la segnalazione è `uncovered` e il report ne stampa il motivo.
+
+**Le segnalazioni decise restano visibili nel report** (`directives-contract.md` §La visibilità delle decision), in un blocco fra la tabella e le segnalazioni aperte:
+
+```markdown
+Decise dalle tue direttive:
+
+**S{N}** — <la segnalazione>
+  ☑ subito · direttiva `2026-12-06-0206-le-bloccanti`
+
+Da decidere:
+
+**S{N}** — <la segnalazione>
+  subito · task · ignora
+```
+
+- **Due righe per segnalazione, e non una**, perché il testo dopo `— ` deve coincidere con la riga 1 dello scenario.
+- **Prima delle aperte, e non in fondo**: la coda di ciò che aspetta l'utente attribuisce un `☑` alla segnalazione che lo precede, e un `☑` dopo l'ultima aperta toglierebbe il report dalla coda.
+- **Con tutte le segnalazioni decise** il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, che lo script del flusso e `drive-task` leggono come `nessuna`: il lavoro prosegue, perché nessuno deve rispondere.
+- **Una risposta dell'utente su una segnalazione decisa** è uno scenario nuovo con `Chi: umano`, accanto a quello della direttiva.
 
 ## La sede
 

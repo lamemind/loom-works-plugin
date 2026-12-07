@@ -16,6 +16,8 @@ Le righe fisse:
   🛫 Nessuna ambiguità rilevata       preflight-task, nessuna decisione
   🚦 Segnalazioni — nessuna           run-task e checkpoint-task, nessuna
                                       segnalazione nel report
+  🚦 Segnalazioni — tutte decise      le direttive dell'utente le hanno decise
+                                      tutte, e nessuna aspetta una risposta
   ✅ Risposte registrate              un turno che ha registrato le risposte alle
                                       segnalazioni, e non ne lascia all'utente
   ❓ Domanda per l'orchestrator       un turno che chiude su una domanda: vince
@@ -36,7 +38,7 @@ import re
 QUESTION_LINE = "❓ Domanda per l'orchestrator"
 ANSWERS_LINE = "✅ Risposte registrate"
 PREFLIGHT_DONE = ("✅ Preflight completato", "🛫 Nessuna ambiguità rilevata")
-SIGNALS_NONE = re.compile(r"^🚦\s*Segnalazioni\s*[—–-]+\s*nessuna\.?$")
+SIGNALS_CLOSED = re.compile(r"^🚦\s*Segnalazioni\s*[—–-]+\s*(?:nessuna|tutte decise)\.?$")
 QUESTION_ITEM = re.compile(r"^(?:[-*]\s*)?D\d+\b")
 PROPOSAL_ITEM = re.compile(r"^(?:[-*]\s*)?P\d+\b")
 SIGNAL_ITEM = re.compile(r"^(?:[-*]\s*)?S\d+\b")
@@ -60,8 +62,8 @@ def has_line(text, fixed):
     return any(line.startswith(fixed) for line in plain_lines(text))
 
 
-def signals_none(text):
-    return any(SIGNALS_NONE.match(line) for line in plain_lines(text))
+def signals_closed(text):
+    return any(SIGNALS_CLOSED.match(line) for line in plain_lines(text))
 
 
 def preflight_done(text):
@@ -131,7 +133,7 @@ def classify(step_kind, genre, last_genre, outcome_class, text, facts):
         if count_items(text, PROPOSAL_ITEM):
             return wake("proposte")
         return wake("non classificato")
-    clean_line = signals_none(text) or (genre == "risposta" and has_line(text, ANSWERS_LINE))
+    clean_line = signals_closed(text) or (genre == "risposta" and has_line(text, ANSWERS_LINE))
     if effective == "run":
         if clean_line and facts.get("scope_done"):
             return Verdict("checkpoint")

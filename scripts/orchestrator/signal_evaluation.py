@@ -32,6 +32,7 @@ Stampa:
                                   reserved · interpella <id> ·
                                   decide <uscita> <id> · conflict <id>, <id>… ·
                                   uncovered
+  LINE|S<n>|<riga>                la riga da stampare sotto la segnalazione, com'è
   SCENARIO=<path>                 lo scenario di una segnalazione decisa, da
                                   committare; `triage.sh` lo ha scritto
   REPORT|<riga>                   una riga da stampare nel report, com'è
@@ -52,6 +53,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ancestors  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
 import directives  # noqa: E402
 import orchestrator_common  # noqa: E402
+import report_section  # noqa: E402
 import task_refs  # noqa: E402
 
 SIGNAL_START = re.compile(r"^(S\d+): (.*\S)\s*$")
@@ -236,6 +238,7 @@ def command(project_root, task, skill, text):
                 warnings.append(f"{signal.id} non viene decisa con la direttiva `{directive.id}`: {reason}")
         print(f"OUTCOME|{signal.id}|{outcome}")
         if path:
+            print(f"LINE|{signal.id}|{report_section.decided_line(outcome.exit, outcome.directives[0].id)}")
             print(f"SCENARIO={path}")
     for warning in warnings:
         print(f"REPORT|⚠ Direttive del triage: {warning}")

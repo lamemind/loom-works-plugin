@@ -67,7 +67,7 @@ CHECKPOINT_MESSAGE = """Checkpoint del ciclo: lancia /loom-works:checkpoint-task
 
 {why} Il ciclo passa quindi al checkpoint in questa conversazione, che ha il contesto del run."""
 CHECKPOINT_WHY = {
-    "run": "Il tuo run si è chiuso con «🚦 Segnalazioni — nessuna» e con tutti i DLV del suo perimetro eseguibile spuntati.",
+    "run": "Il tuo run si è chiuso senza segnalazioni a cui rispondere e con tutti i DLV del suo perimetro eseguibile spuntati.",
     "risposta": "Le risposte alle segnalazioni del tuo run sono registrate, e i DLV del suo perimetro eseguibile sono spuntati.",
     "ordine": "L'orchestrator ha letto il tuo ultimo turno e lascia proseguire il ciclo.",
 }

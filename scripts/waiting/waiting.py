@@ -33,6 +33,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "orchestrator"))
 
 import orchestrator_common  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import report_section  # noqa: E402
 
 WAITING_DIR = os.path.join(os.path.expanduser("~"), ".local", "state", "loom-works", "waiting")
 RECORD_MAX_AGE_S = 30 * 24 * 60 * 60
@@ -47,9 +48,8 @@ STRETCH = re.compile(r"\{\{([^{}|]*)\|[^{}]*\}\}")
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 
 REPORT_TITLE = re.compile(r"^.*🚦 Segnalazioni.*$", re.M)
-SIGNAL_LINE = re.compile(r"^\s*(?:[-*]\s+)?\*\*S(\d+)\*\*\s+—", re.M)
 DECIDED_MARK = "☑"
-BLOCKING_ROW = re.compile(r"^\|\s*S\d+\b.*\|\s*sì\b[^|]*\|\s*$", re.M)
+BLOCKING_ROW = re.compile(r"^\|\s*(S\d+)\b.*\|\s*sì\b[^|]*\|\s*$", re.M)
 
 ITEM_LINE = re.compile(r"^\s*[-*]\s+\*\*([DP])(\d+)\*\*\s+—", re.M)
 PREFLIGHT_MARK = re.compile(r"^#{2,4}\s.*\b(?:Domand[ae]|Propost[ae])\b|Strade viste|Smentibile con una parola", re.M)
@@ -73,12 +73,12 @@ def report_wait(text):
     if not titles:
         return None
     section = text[titles[-1].end():]
-    lines = list(SIGNAL_LINE.finditer(section))
-    ends = [line.start() for line in lines[1:]] + [len(section)]
-    undecided = [line for line, end in zip(lines, ends) if DECIDED_MARK not in section[line.start():end]]
-    if not undecided:
+    signals = report_section.signals(section)
+    if all(DECIDED_MARK in body for _, body in signals):
         return None
-    return {"reason": "report", "signals": len(lines), "blocking": len(BLOCKING_ROW.findall(section))}
+    to_answer = [signal for signal, body in signals if not report_section.decided_by_directive(body)]
+    blocking = [signal for signal in BLOCKING_ROW.findall(section) if signal in to_answer]
+    return {"reason": "report", "signals": len(to_answer), "blocking": len(blocking)}
 
 
 def preflight_wait(text):
@@ -91,6 +91,8 @@ def preflight_wait(text):
 
 
 def question_wait(text):
+    # Una segnalazione già decisa può contenere un punto di domanda.
+    text = report_section.SIGNAL_LINE.sub("", text)
     paragraphs = [paragraph for paragraph in re.split(r"\n\s*\n", text) if paragraph.strip()]
     if not paragraphs or not PROSE_QUESTION.search(INLINE_CODE.sub("", paragraphs[-1])):
         return None

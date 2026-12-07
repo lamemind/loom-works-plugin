@@ -374,10 +374,30 @@ Lo script stampa:
 |---|---|
 | `OUTCOME\|S{N}\|decide <uscita> <id>` | una direttiva ha deciso la segnalazione, e lo scenario è già scritto |
 | `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta |
+| `LINE\|S{N}\|<riga>` | stampi `<riga>` sotto la segnalazione, com'è |
 | `SCENARIO=<path>` | committi `<path>` insieme agli altri scenari, senza aprirlo |
 | `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
 
 **Con un exit diverso da zero nessuna segnalazione è stata decisa.** Se il messaggio dice che la dichiarazione è malformata, correggine la forma, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
+
+**Le segnalazioni decise vengono stampate fra la tabella e quelle aperte**, e a loro l'umano non deve rispondere:
+
+```
+Decise dalle tue direttive:
+
+**S{N}** — <la segnalazione, su una riga>
+  ☑ <uscita> · direttiva `<id>`
+
+Da decidere:
+
+**S{N}** — <la segnalazione, su una riga>
+  subito · task · ignora
+```
+
+- **Le due etichette compaiono solo con almeno una segnalazione decisa.** Una segnalazione che hai corretto di tua iniziativa va sotto `Da decidere:`.
+- **L'ordine è fisso**: chi rilegge il report attribuisce un `☑` alla segnalazione che lo precede, e un `☑` in fondo farebbe sembrare decisa l'ultima segnalazione aperta.
+- **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo quelle da decidere.
+- **Se le direttive hanno deciso tutte le segnalazioni**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e mancano la riga di sintesi e la parte `Da decidere:`.
 
 ### La risposta dell'umano
 

@@ -102,8 +102,10 @@ Ogni passo è una conversazione headless (`loom-deck-headless open … --orchest
 | Passo | Chiuso quando | Prova su disco |
 |---|---|---|
 | preflight | `✅ Preflight completato` o `🛫 Nessuna ambiguità rilevata` | un blocco datato in `## Decisions`, non a premessa decaduta |
-| run | `🚦 Segnalazioni — nessuna` → lo script chiede il checkpoint | tutti i DLV del perimetro eseguibile del run spuntati |
-| checkpoint | `🚦 Segnalazioni — nessuna` | un `### Avanzamento` in più dal checkpoint chiesto |
+| run | `🚦 Segnalazioni — nessuna` o `🚦 Segnalazioni — tutte decise` → lo script chiede il checkpoint | tutti i DLV del perimetro eseguibile del run spuntati |
+| checkpoint | `🚦 Segnalazioni — nessuna` o `🚦 Segnalazioni — tutte decise` | un `### Avanzamento` in più dal checkpoint chiesto |
+
+`tutte decise` è il titolo di un report le cui segnalazioni sono state decise tutte dalle direttive dell'utente (`triage-format.md` §Le direttive): nessuna aspetta una risposta. Con una sola segnalazione aperta il titolo non ha quella coda, e lo script sveglia l'orchestrator.
 
 Le due righe che la riga dell'organigramma chiede a ogni conversazione aperta dall'orchestrator:
 

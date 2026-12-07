@@ -344,10 +344,30 @@ Lo script stampa:
 |---|---|
 | `OUTCOME\|S{N}\|decide <uscita> <id>` | una direttiva ha deciso la segnalazione, e lo scenario è già scritto |
 | `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta |
+| `LINE\|S{N}\|<riga>` | stampi `<riga>` sotto la segnalazione, com'è |
 | `SCENARIO=<path>` | committi `<path>` insieme agli altri scenari, senza aprirlo |
 | `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
 
 **Con un exit diverso da zero nessuna segnalazione è stata decisa.** Se il messaggio dice che la dichiarazione è malformata, correggine la forma, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
+
+**Le segnalazioni decise vengono stampate fra la tabella e quelle aperte**, e a loro l'umano non deve rispondere:
+
+```
+Decise dalle tue direttive:
+
+**S{N}** — <la segnalazione, su una riga>
+  ☑ <uscita> · direttiva `<id>`
+
+Da decidere:
+
+**S{N}** — <la segnalazione, su una riga>
+  subito · task · ignora
+```
+
+- **Le due etichette compaiono solo con almeno una segnalazione decisa.** Una segnalazione che hai corretto di tua iniziativa va sotto `Da decidere:`.
+- **L'ordine è fisso**: chi rilegge il report attribuisce un `☑` alla segnalazione che lo precede, e un `☑` in fondo farebbe sembrare decisa l'ultima segnalazione aperta.
+- **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo quelle da decidere.
+- **Se le direttive hanno deciso tutte le segnalazioni**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e mancano la riga di sintesi e la parte `Da decidere:`.
 
 ### L'antenato che decide prima dell'umano
 
@@ -384,7 +404,7 @@ SCENARIO
 - **«subito» nel flusso è operativo**: scrivi lo scenario ed esegui, nella forma che le parole dicono.
 - **«task» nel flusso è operativo come «subito»**: scrivi lo scenario e fai senza chiedere niente ciò che le parole dicono. Quando non dicono altro, apri la task: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento, una task per segnalazione. «task» è già la richiesta della task: aspettare una seconda conferma lascerebbe la decisione registrata e il lavoro da nessuna parte.
 - **«ignora», e ogni rifiuto** — «S2 no», «lascia perdere», «non vale la pena», un rifiuto con un motivo («S2 no, capita una volta l'anno») e la parola «scarto» detta per abitudine: lo scrivi subito, senza chiedere niente. Vuole l'ancora, il path che la segnalazione tocca. Le parole con cui l'umano accompagna il rifiuto, motivo compreso («S5 ignora: già gestito in S4»), sono l'approfondimento. Se la segnalazione torna la riporti di nuovo: nessuna uscita la fa tacere.
-- **La conferma e il ribaltamento valgono uguale.** Sulla segnalazione che avevi marcato `☑ subito (agente)`, «ok» è uno scenario `subito` e «fanne una task» uno scenario `task`, entrambi `--chi umano`, accanto al tuo: non si riscrive niente, i due record sono il dato.
+- **La conferma e il ribaltamento valgono uguale.** Sulla segnalazione che avevi marcato `☑ subito (agente)`, «ok» è uno scenario `subito` e «fanne una task» uno scenario `task`, entrambi `--chi umano`, accanto al tuo: non si riscrive niente, i due record sono il dato. Lo stesso vale per una segnalazione decisa da una direttiva.
 - **Detta a posteriori, la stessa parola è un esito e non un'azione.** Chi rilegge il report da un'altra sessione registra con `--momento posteriori` e non esegue niente.
 
 **Una risposta firmata «su delega» non è dell'umano.** Un messaggio che apre con una di queste tre firme arriva da una conversazione che decide al posto dell'umano, perché l'umano gliel'ha delegato:
