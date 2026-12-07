@@ -119,7 +119,8 @@ La risoluzione esiste in due linguaggi, con la stessa regola: `lw_project_dir` i
 Un `<id>·T<n>` il cui `id` non si risolve non viene letto come un id del progetto, perché il progetto ha spesso una sua `T<n>`:
 
 - **fra i membri** — il lettore lo stampa in una riga propria, `TASK_MEMBER_UNRESOLVED`, distinta da `TASK_MEMBER_MISSING` perché il rimedio è un altro. `orchestration_schedule.py verify` dà un `AVVISO`, il membro non parte, chi lo aspetta nel `dopo` resta fermo, e gli altri membri partono;
-- **in `## Dependencies`** — `perimeter.py tree` stampa `WARN|<membro>|<id>·T<n>|repo non risolto`, la dipendenza resta aperta, e il membro non parte.
+- **in `## Dependencies`** — `perimeter.py tree` stampa `WARN|<membro>|<id>·T<n>|repo non risolto`, la dipendenza resta aperta, e il membro non parte;
+- **in `**Parent Task**`** — il checkpoint che chiude la task non può cercare la checkbox, e il report apre una segnalazione che nomina il riferimento (§La parentela fra repo).
 
 Quando non resta altro da lanciare, lo script del flusso sveglia l'orchestrator con `fermo`, e il risveglio nomina il riferimento. Il rimedio è registrare il progetto, cioè lanciare `loom-works init` nella sua cartella, oppure correggere il prefisso.
 
@@ -143,6 +144,20 @@ Quando non resta altro da lanciare, lo script del flusso sveglia l'orchestrator 
 Una figlia di un altro repo nomina l'epica nel proprio `**Parent Task**` con l'`id` del progetto dell'epica: `**Parent Task**: loom-works·T40`. Il lettore delle figlie cerca nei task file del progetto dell'epica e in quelli di ogni progetto del registro, e stampa la figlia di un altro repo con l'`id` del suo progetto.
 
 La checkbox della figlia nell'Acceptance dell'epica (`- [ ] antfarm·T15 (maniglia) chiusa`) viene spuntata da `checkpoint-perimeter` dell'epica, che gira nel repo dell'epica e legge la Prog della figlia nel `tasks.md` del repo della figlia. Il `checkpoint-task` della figlia non scrive nel repo dell'epica, e lo dichiara nel report. Fra la chiusura della figlia e il checkpoint del perimetro la checkbox resta quindi indietro.
+
+**Il parent di un altro repo non è sempre un'epica.** Il campo può nominare anche una task di Size S, M o L, oppure una lista custom: in quel caso nessun componente spunta la checkbox, e la spunta viene eseguita a mano da chi lavora nel repo del parent. Nemmeno un'epica che non contiene la riga della task la spunta, perché `checkpoint-perimeter` modifica solo righe esistenti: in quel caso la checkbox può stare in un antenato dell'epica.
+
+Il checkpoint che chiude la task (`checkpoint-task`, oppure `checkpoint-perimeter` quando si chiude un'epica o una lista custom) cerca la checkbox in sola lettura con `scripts/task/parent-checkbox.sh <TaskID>`, e riporta la frase che lo script stampa. Prima della chiusura la checkbox non viene cercata. Gli esiti sono quattro:
+
+| `OUTCOME` | Quando | Chi spunta | Nel report |
+|---|---|---|---|
+| `epica` | il parent è un'epica, e la sua Acceptance contiene la checkbox | `checkpoint-perimeter` dell'epica | una riga |
+| `a-mano` | la checkbox sta in un parent che non è un'epica, o in un antenato del parent | chi lavora nel repo che la contiene | una riga, con il repo, il task file e il numero di riga |
+| `non-trovata` | nessuna Acceptance letta contiene la checkbox | nessuno: prima va corretto il dato | una segnalazione |
+| `non-registrato` | il registro dei progetti non risolve il progetto del parent | nessuno: prima va registrato il progetto | una segnalazione |
+
+- **La ricerca parte dal parent, risale la catena dei `**Parent Task**`, anche in un terzo repo, e si ferma alla prima checkbox trovata.** La checkbox può infatti trovarsi in un'epica che la task non nomina: se loom-works·T80 ha per parent antfarm·T15, che non è un'epica ed è figlia di antfarm·T3, la checkbox di T80 può stare nell'Acceptance di antfarm·T3. Va spuntata a mano, perché loom-works·T80 non è una figlia di antfarm·T3.
+- **La checkbox si riconosce dal riferimento `<id>·T<n>` che ne apre il testo.** Una riga che cita la task più avanti è un criterio che ne parla. In lettura valgono anche gli spazi attorno al `·`, i backtick e il grassetto; chi scrive una checkbox usa la forma senza spazi.
 
 Il deck non legge `<id>·T<n>` come un id del proprio progetto, né in `**Parent Task**` né in `## Membri`: nella gerarchia del deck la figlia di un'epica di un altro repo resta senza cappello, e un membro di un altro repo non compare sotto la lista custom.
 
