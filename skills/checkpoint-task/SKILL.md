@@ -87,7 +87,22 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
       - Flagga la riga della checkbox in `## Acceptance Criteria` del parent: `[ ]` → `[x]`. **Matcha sull'id, non sulla frase intera**. Riscrivi solo il box, lasciando maniglia e testo intatti.
       - Se nessuna riga porta l'id, log warning ma non bloccare.
 
-      **Un `Parent Task` di un altro repo** (`<id>·T{N}` con l'`id` di un altro progetto, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La parentela fra repo) non si tocca: la checkbox sta nel repo dell'epica, e la spunta `checkpoint-perimeter` dell'epica, che gira in quel repo. Non scrivere nel repo dell'epica: dichiara nel report che la spunta passa al checkpoint del perimetro.
+      **Con un `Parent Task` di un altro repo** (`<id>·T{N}` con l'`id` di un altro progetto, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La parentela fra repo) non scrivere nel repo del parent. Uno script cerca la casella in quel repo, in sola lettura, e stampa la frase del report:
+
+      ```bash
+      "${CLAUDE_PLUGIN_ROOT}/scripts/task/parent-checkbox.sh" ${taskId}
+      ```
+
+      La frase è il testo della riga `REPORT|`, senza il prefisso, e va copiata com'è. La riga `OUTCOME=` ne stabilisce il posto:
+
+      | `OUTCOME` | Che cosa significa | Dove va la frase |
+      |---|---|---|
+      | `epica` | il parent è un'epica che contiene la casella, e il suo `checkpoint-perimeter` la spunta | in una riga del feedback (step 9) |
+      | `a-mano` | nessun componente spunta la casella, che spetta a chi lavora in quel repo | in una riga del feedback (step 9) |
+      | `non-trovata` | nessun antenato della task contiene la casella | in una segnalazione, come testo della riga `S{N}` |
+      | `non-registrato` | il registro dei progetti non risolve il progetto del parent | in una segnalazione, come testo della riga `S{N}` |
+
+      Con un exit diverso da zero, nel feedback va la riga `⚠ Casella del parent non cercata: <messaggio dello script>`, e il checkpoint prosegue.
 
 5. **Commit e push — fase codice**
 
@@ -239,7 +254,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
    `<sha>` è l'ultimo commit che lo step 8 stampa — `-> commit 2 (doc-nozione, …)` se c'è, altrimenti `-> commit 1 (…)` — cioè lo stato finale della chiusura; con lo step 8 saltato, l'ultimo dello step 5. Le skill si invocano come dice §Hook di progetto. Un checkpoint che non chiude non solleva `taskDone`.
 
 9. **Feedback finale**
-   Riporta: avanzamento registrato, su quale sede è girato il riesame e cosa ha riscritto o eliminato, se il trasloco ha creato l'inbox e con quali marker, e — se la task si è chiusa — quali inbox sono diventati drainable e quali sono stati saltati (assenti, o congelati da `branch:`). Se il progetto dichiara hook, riporta anche quelli invocati in questo giro, evento per evento, col loro esito. Il feedback chiude con la sezione `🚦 Segnalazioni` (§🚦 Segnalazioni, sotto), sempre. Poi il ping TTS:
+   Riporta: avanzamento registrato, su quale sede è girato il riesame e cosa ha riscritto o eliminato, se il trasloco ha creato l'inbox e con quali marker, e — se la task si è chiusa — quali inbox sono diventati drainable e quali sono stati saltati (assenti, o congelati da `branch:`). Se la task si è chiusa con un parent di un altro repo, riporta su una riga propria la frase che lo step 4.3 assegna al feedback. Se il progetto dichiara hook, riporta anche quelli invocati in questo giro, evento per evento, col loro esito. Il feedback chiude con la sezione `🚦 Segnalazioni` (§🚦 Segnalazioni, sotto), sempre. Poi il ping TTS:
    ```bash
    source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "checkpoint $(say_id ${taskId}) done"
    ```

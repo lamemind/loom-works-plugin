@@ -31,7 +31,7 @@ Confini:
 - **I task file dei membri non si toccano mai**, nemmeno per correggere un difetto che il giro trova: il difetto va nelle Segnalazioni, e lo corregge chi lavora su quel membro.
 - **Nessuna fase doc.** Un perimetro orchestrabile non rilascia niente, e la doc segue il rilascio dei membri: niente riesame, niente trasloco, niente `drainable`. Le voci del suo `## Doc Impact` restano dove sono e vanno nelle Segnalazioni.
 - **Nessuna domanda.** Il comportamento è lo stesso chiunque lanci la skill — l'utente a mano, l'orchestrator a fine giro, il deck —, perché l'unico input oltre all'id è la parola «chiudi», che l'orchestrator non passa mai. Un caso incerto non si chiede: va nelle Segnalazioni.
-- **Il commit porta il solo file del perimetro orchestrabile e `tasks.md`**, più il file del padre quando si chiude un'epica che ne ha uno (§7).
+- **Il commit porta il solo file del perimetro orchestrabile e `tasks.md`**, più il file del padre quando si chiude un'epica che ne ha uno in questo repo (§7).
 - **Nessuna copia di stato o di cifre** nel file del perimetro orchestrabile (`perimeter-format.md` §Nessuna copia): il giro le toglie, non le aggiorna.
 
 ## 0. Avvio
@@ -231,7 +231,24 @@ lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
 1. Header del file: `- **Progress**: ✔️ Done`. La data la aggiunge lo script del commit (§9), che riscrive la riga in `✔️ Done at <data>`.
 2. Prog ✔️ in `tasks.md` e nel grafo dell'Execution Plan: lo snippet sopra con `G="✔️"`.
 3. Se il symlink `{docs_root}/current-task.md` risolve a questo file, eliminalo (`rm`). Se punta altrove, o non esiste, non toccarlo: è il binding di un'altra task.
-4. Se l'header porta `**Parent Task**: T<n>`, nel file del padre la checkbox della riga che porta l'id del perimetro orchestrabile passa a `[x]` — matcha sull'id, riscrivi solo il box — e il file del padre entra nella pathspec del §9. È la stessa regola di `checkpoint-task`: alla chiusura di una task il suo checkpoint spunta la riga del padre. Nessuna riga con l'id → un avviso nel report, nessun blocco.
+4. Se l'header porta `**Parent Task**: T<n>`, anche nella forma `<id>·T<n>` con l'`id` di questo progetto, nel file del padre la checkbox della riga che porta l'id del perimetro orchestrabile passa a `[x]` — matcha sull'id, riscrivi solo il box — e il file del padre entra nella pathspec del §9. È la stessa regola di `checkpoint-task`: alla chiusura di una task il suo checkpoint spunta la riga del padre. Nessuna riga con l'id → un avviso nel report, nessun blocco.
+
+   **Con un `Parent Task` di un altro repo** (`<id>·T<n>` con l'`id` di un altro progetto, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La parentela fra repo) non scrivere nel repo del parent, e nemmeno nella `T<n>` di questo repo, che è un'altra task: nella pathspec del §9 non entra nessun file del padre. Uno script cerca la casella nel repo del parent, in sola lettura, e stampa la frase del report:
+
+   ```bash
+   "${CLAUDE_PLUGIN_ROOT}/scripts/task/parent-checkbox.sh" <id>
+   ```
+
+   La frase è il testo della riga `REPORT|`, senza il prefisso, e va copiata com'è. La riga `OUTCOME=` ne stabilisce il posto:
+
+   | `OUTCOME` | Che cosa significa | Dove va la frase |
+   |---|---|---|
+   | `epica` | il parent è un'epica che contiene la casella, e il suo `checkpoint-perimeter` la spunta | in una riga del report |
+   | `a-mano` | nessun componente spunta la casella, che spetta a chi lavora in quel repo | in una riga del report |
+   | `non-trovata` | nessun antenato del perimetro orchestrabile contiene la casella | in una segnalazione, come testo della riga `S{N}` |
+   | `non-registrato` | il registro dei progetti non risolve il progetto del parent | in una segnalazione, come testo della riga `S{N}` |
+
+   Con un exit diverso da zero, nel report va la riga `⚠ Casella del parent non cercata: <messaggio dello script>`, e la chiusura prosegue.
 
 **Senza chiusura**, la Prog dice se il lavoro del perimetro orchestrabile è cominciato:
 
@@ -266,7 +283,7 @@ Gira se il giro ha cambiato il file del perimetro orchestrabile. La pathspec la 
 
 - **Il file del perimetro orchestrabile va scritto dopo `--` anche se `--task` lo aggiunge da sé.** Con una pathspec vuota lo script cade nel regime linked e fa `git add -A`, che porterebbe nel commit tutto il worktree (in detached esce in errore).
 - **`tasks.md` entra solo se il giro ne ha riscritto la cella** (§7). È un file condiviso: nominato senza averlo toccato, porterebbe nel commit le modifiche non committate di un'altra sessione.
-- **Il file del padre** entra solo alla chiusura di un perimetro orchestrabile con `Parent Task` (§7).
+- **Il file del padre** entra solo alla chiusura di un perimetro orchestrabile con un `Parent Task` di questo repo (§7).
 - **`--task`** è obbligatorio anche in linked: alla chiusura il symlink può essere sparito.
 - Nessun `--doc-message`: il giro non scrive file doc, e lo script fa un commit solo.
 
@@ -299,6 +316,7 @@ In quest'ordine:
 - il **piano**: il verdetto del §4, con le righe che lo motivano e il rimedio; le sezioni fuori formato, se ci sono;
 - le **checkbox** spuntate, in un'epica;
 - la **Prog**, da → a, e se il perimetro orchestrabile si è chiuso; gli hook `taskDone` invocati, col loro esito;
+- la **casella nel repo del parent**, alla chiusura con un parent di un altro repo: la frase che il §7 assegna al report;
 - il **commit**, o `nessun commit: niente di nuovo dall'avanzamento <N>`;
 - la sezione `🚦 Segnalazioni`, sempre.
 
