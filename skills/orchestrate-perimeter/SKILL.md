@@ -291,7 +291,7 @@ Cosa fai per motivo:
 |---|---|
 | `domande` | un preflight chiude con delle `D{N}`: la proposta di risposta (§3), inviata col via o sotto delega |
 | `proposte` | un preflight chiude con sole `P{N}`: leggile. Se nessuna contraddice una decisione già congelata in un altro membro, il silenzio le accetta: `prosegui`. Se una la contraddice, la nomini all'utente con le due decisioni a confronto, e aspetti il via |
-| `segnalazioni` | un report chiude con delle `S{N}`: la proposta di risposta (§3). Inviata la risposta, il membro scrive gli scenari e chiude con `✅ Risposte registrate`: lo script legge quella riga e passa al checkpoint, o chiude il checkpoint |
+| `segnalazioni` | un report chiude con delle `S{N}`: senza delega, prima la richiesta all'antenato del membro (§3, L'antenato prima dell'utente); poi la proposta di risposta (§3). Inviata la risposta, il membro scrive gli scenari e chiude con `✅ Risposte registrate`: lo script legge quella riga e passa al checkpoint, o chiude il checkpoint |
 | `domanda` | un turno chiude con `❓ Domanda per l'orchestrator`: la proposta di risposta (§3) |
 | `dlv aperti` | un run chiude pulito ma lascia aperto un DLV del suo perimetro eseguibile: leggi perché. Un DLV lasciato all'utente → `prosegui` per il checkpoint, poi `tieni`, una riga in `## Rami fermi` e la scalata (§6): senza il `tieni` lo script rilancerebbe un run sul DLV rimasto. Un DLV lasciato per un guasto → ramo fermo (sotto) |
 | `non classificato` | leggi il testo: un report chiuso con parole diverse dalla riga fissa → `prosegui`, per un run solo coi DLV del suo perimetro eseguibile spuntati (`"${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh" <membro>`); una domanda → come `domanda`; altro → ramo fermo |
@@ -355,6 +355,30 @@ D3 → <strada nuova, in prosa>
 Per le segnalazioni la prima riga è `Risposte alle segnalazioni di T<id> — approvate dall'utente, inviate dall'orchestrator di T<id del perimetro orchestrabile>.`, poi una riga per `S{N}` con l'uscita e le parole dell'utente, che il membro scriverà come approfondimento dello scenario. Per una domanda in prosa, `Risposta alla tua domanda — approvata dall'utente, inviata dall'orchestrator di T<id del perimetro orchestrabile>.` La firma tiene la decisione all'utente anche quando la porta l'orchestrator. **Un messaggio di risposta non nomina mai lo slash command di una skill**: lo script ricava il genere di un turno dal suo prompt, e un messaggio che nomina `/loom-works:checkpoint-task` sarebbe letto come un checkpoint (`flow-format.md` §La lettura di un turno).
 
 La firma è vera solo dopo il via dato in questa chat: il classificatore di auto mode blocca un messaggio che dichiara un'approvazione mai data, ed è giusto così. Mai la firma su un testo che l'utente non ha visto. Dopo l'invio togli la proposta dalla memoria.
+
+### L'antenato prima dell'utente
+
+Un antenato del membro può avere una direttiva `judgment`, cioè una delega permanente dell'utente sulle segnalazioni delle sue task (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`). **Senza una delega in questa chat, le segnalazioni di un membro passano prima dall'antenato e poi dall'utente.** Al risveglio `segnalazioni` invii la richiesta per conto del membro:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" --project-root "<root del membro>" request T<id del membro nel suo repo> --guide \
+  --session <sessionId del membro> --skill run-task|checkpoint-task <<'SEGNALAZIONI'
+<la sezione 🚦 Segnalazioni del turno, copiata>
+SEGNALAZIONI
+```
+
+Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
+
+- **`inviata`** → nessuna proposta. Scrivi in `## Proposte in sospeso` la riga `<membro> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e lancia un Bash in background (timeout `7200000` ms) accanto a quello di `wait`:
+
+  ```bash
+  loom-deck-escalate status <REQUEST_ID> --wait 7000 --root "<PARENT_ROOT>"
+  ```
+
+  Alla fine del comando togli la riga dalla memoria. Uscita `0`: non fai altro, perché la risposta dell'antenato apre un turno nel membro e lo script legge quel turno come ogni altro. Un'altra uscita: prepari la proposta per l'utente, col motivo.
+- **`nessuna`**, **`rifiutata`** o un exit diverso da zero → la proposta per l'utente.
+
+Una segnalazione passa dall'antenato una volta sola: quelle che chiudono un turno di risposte, con il pacchetto dell'antenato, vanno all'utente. Se l'utente risponde mentre l'antenato decide, mandi la sua risposta, e il membro non registra la decisione dell'antenato sulle stesse segnalazioni.
 
 ### La delega dell'utente
 

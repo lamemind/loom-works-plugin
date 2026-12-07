@@ -425,7 +425,9 @@ class Registry:
         self.readable = True
 
 
-def read_registry(project_root):
+def read_registry(project_root=None):
+    """Il registro delle sessioni vive del progetto; senza `project_root`,
+    quelle di ogni progetto."""
     registry = Registry()
     registry_dir = os.path.join(claude_home(), "sessions")
     try:
@@ -453,7 +455,7 @@ def read_registry(project_root):
                 registry.unreadable.add(pid)  # scrittura a metà: si rilegge al giro dopo
             continue
         kind = process_class(entry)
-        if kind is None or not is_within(entry["cwd"], project_root):
+        if kind is None or (project_root is not None and not is_within(entry["cwd"], project_root)):
             continue
         alive = process_is_alive(pid, entry["procStart"])
         if alive is False:

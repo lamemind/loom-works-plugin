@@ -31,8 +31,8 @@
 # un passo per chiuso solo sulle righe che riconosce. `❓ Domanda per
 # l'orchestrator` dice che il turno chiede qualcosa anche quando chiude con la
 # riga fissa di un report; `✅ Risposte registrate` chiude il turno che ha
-# scritto gli scenari delle risposte dell'orchestrator alle segnalazioni, che
-# nessuna skill chiude con una riga sua. Senza le due righe lo script
+# scritto gli scenari delle risposte alle segnalazioni, che nessuna skill chiude
+# con una riga sua. Senza le due righe lo script
 # sveglierebbe l'orchestrator, che e' il ripiego e non un guasto.
 #
 # Entry PROPRIA e non una sezione di inject-task.sh: quella satura il budget sui
@@ -55,5 +55,5 @@ printf '%s\n' \
   "" \
   "Questa conversazione è stata aperta dall'orchestrator di ${orchestrator}: scrivi le domande in chat a fine turno, e l'orchestrator le legge e ti risponde. Non usare \`AskUserQuestion\`: l'orchestrator non risponde alle domande poste con quello strumento, e in questa conversazione l'uso dello strumento viene negato." \
   "" \
-  "Il testo finale di ogni turno viene letto prima da uno script, che vi riconosce due righe fisse. Quando il turno termina con una domanda, scrivi la riga \`❓ Domanda per l'orchestrator\` in testa al testo finale, anche quando il testo finale termina con il report di una skill. Quando nel turno hai registrato le risposte dell'orchestrator alle segnalazioni — cioè hai scritto e committato gli scenari — e non hai altre domande, scrivi la riga \`✅ Risposte registrate\` in fondo al testo finale."
+  "Il testo finale di ogni turno viene letto prima da uno script, che vi riconosce due righe fisse. Quando il turno termina con una domanda, scrivi la riga \`❓ Domanda per l'orchestrator\` in testa al testo finale, anche quando il testo finale termina con il report di una skill. Quando nel turno hai registrato le risposte alle segnalazioni — cioè hai scritto e committato gli scenari —, nessuna segnalazione resta all'utente e non hai altre domande, scrivi la riga \`✅ Risposte registrate\` in fondo al testo finale."
 exit 0

@@ -16,8 +16,8 @@ Le righe fisse:
   🛫 Nessuna ambiguità rilevata       preflight-task, nessuna decisione
   🚦 Segnalazioni — nessuna           run-task e checkpoint-task, nessuna
                                       segnalazione nel report
-  ✅ Risposte registrate              un turno che ha registrato le risposte
-                                      dell'orchestrator alle segnalazioni
+  ✅ Risposte registrate              un turno che ha registrato le risposte alle
+                                      segnalazioni, e non ne lascia all'utente
   ❓ Domanda per l'orchestrator       un turno che chiude su una domanda: vince
                                       su ogni altra riga
 

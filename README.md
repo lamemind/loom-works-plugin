@@ -87,13 +87,14 @@ Skills read the blocks with `scripts/config/project-config.sh`. Contract — res
 
 ## Runtime dependencies
 
-Everything under `scripts/` is bash and needs nothing beyond a POSIX shell, `git` and `jq` — with one exception, Python with the standard library only. Two skills, the orchestrator and `drive-task`, also need a command from the deck package.
+Everything under `scripts/` is bash and needs nothing beyond a POSIX shell, `git` and `jq` — with one exception, Python with the standard library only. The orchestrator, `drive-task` and the escalation of a report's signals also need commands from the deck package.
 
 | Dependency | Required by | Without it |
 |---|---|---|
-| `python3` (or `python` on Windows) | `scripts/orchestrator/flow.py` — the flow script of an orchestrator, with the scanners of `watch_sessions.py` that follow the live sessions of a project; `scripts/orchestrator/orchestration_schedule.py` — the orchestrable perimeter's plan; `scripts/orchestrator/sessions.py` — `list`/`tail` on the live sessions; `scripts/orchestrator/drive_state.py` — the entry checks of `drive-task`; `scripts/waiting/waiting.py` — the queue of the conversations that wait for the user, written by the `Stop` hook | No orchestrator, no `prepare-perimeter`, no `drive-task`: whoever launches them reports the missing interpreter. The queue stays empty, with no message. |
+| `python3` (or `python` on Windows) | `scripts/orchestrator/flow.py` — the flow script of an orchestrator, with the scanners of `watch_sessions.py` that follow the live sessions of a project; `scripts/orchestrator/orchestration_schedule.py` — the orchestrable perimeter's plan; `scripts/orchestrator/sessions.py` — `list`/`tail` on the live sessions; `scripts/orchestrator/drive_state.py` — the entry checks of `drive-task`; `scripts/orchestrator/escalation.py` — the ancestor that decides a report's signals; `scripts/waiting/waiting.py` — the queue of the conversations that wait for the user, written by the `Stop` hook | No orchestrator, no `prepare-perimeter`, no `drive-task`: whoever launches them reports the missing interpreter. The queue stays empty, with no message. The signals of a report stay with the user, and the report says so where the triage directives are declared. |
 | `loom-deck-headless` (npm `@lamemind/loom-deck`) | `orchestrate-perimeter` — opens and continues the members' conversations without a tab | The orchestrator stops at launch: `perimeter.py gate` prints `HEADLESS=assente` and closes the gate. |
 | `loom-deck-headless` ≥ 0.99.0, with `open --context` | `drive-task` — opens the step with the conversation's context in its user notes | `drive-task` stops at launch: `drive_state.py check` prints `HEADLESS_CONTEXT=no` (or `HEADLESS=assente`). |
+| `loom-deck-escalate` (npm `@lamemind/loom-deck`) | `run-task`, `checkpoint-task`, `drive-task`, `orchestrate-perimeter` — queue a report's signals for the session of the ancestor that decides them | The signals stay with the user, and the report names the missing command. |
 
 ## TTS support
 

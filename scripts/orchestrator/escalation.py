@@ -10,6 +10,11 @@ session che ha prodotto le segnalazioni non le decide. Contratto:
 
 Uso:
   python -I escalation.py [--project-root <root>] parent <TaskID>
+  python -I escalation.py [--project-root <root>] request <TaskID> --skill <nome>
+                          [--session <sessionId>] [--guide] < sezione delle segnalazioni
+
+Chi scrive il comando da una skill passa da `scripts/task/escalate.sh`, che
+trova l'interprete.
 
 `parent` stampa l'antenato che decide e le sue direttive, e non scrive niente:
 
@@ -23,12 +28,32 @@ Uso:
                                   si ripetono per ogni direttiva dell'antenato
   LABEL= · TRIGGER= · EXITS= · WORDS=
 
-Exit: 0 antenato trovato · 3 nessun antenato con una direttiva · 1 errore d'uso
-o task file mancante.
+  Exit: 0 antenato trovato · 3 nessun antenato con una direttiva · 1 errore
+  d'uso o task file mancante.
+
+`request` chiede la session dell'antenato a `loom-deck-escalate`, il comando del
+deck che la lancia: questo script non lancia nessuna session.
+
+  REQUEST=inviata                 l'antenato decide: con REQUEST_ID, PARENT e
+                                  PARENT_ROOT
+  REQUEST=nessuna                 nessun antenato con una direttiva
+  REQUEST=guidata                 chi guida il passo decide, o chiede lui
+                                  all'antenato: con GUIDE
+  REQUEST=rifiutata               l'antenato c'è, ma la sua session non si può
+                                  lanciare: le segnalazioni restano all'umano
+  REPORT|<riga>                   una riga da stampare nel report, com'è
+
+  `--session` è la session a cui torna la risposta: assente,
+  `CLAUDE_CODE_SESSION_ID`. `--guide` lo passa chi guida il passo, quando
+  chiede per conto della sua session.
+
+  Exit: 0 · 1 errore d'uso o task file mancante.
 """
 
 import argparse
 import os
+import re
+import shutil
 import sys
 
 sys.dont_write_bytecode = True
@@ -36,13 +61,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import ancestors  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
 import directives  # noqa: E402
+import drive_state  # noqa: E402
+import flow_deck  # noqa: E402
 import orchestrator_common  # noqa: E402
+import orchestrator_state  # noqa: E402
 import task_refs  # noqa: E402
 
 # Le uscite che loom-works registra: una direttiva può nominare anche lo
 # scarto, che qui non esiste.
 EXITS = ("subito", "task", "ignora")
 NO_PARENT = 3
+DECK_COMMAND = "loom-deck-escalate"
+REQUEST_ID = re.compile(r"^richiesta:\s*(\S+)", re.M)
 
 
 class Decider:
@@ -138,6 +168,82 @@ def command_parent(project_root, task):
     return 0 if decider.reference else NO_PARENT
 
 
+def guide_of(project_root, task, session):
+    """Chi guida il passo di `session` su `task`, stringa vuota se nessuno: un
+    orchestrator, o la conversazione viva che lo tiene con `drive-task`. Chi
+    guida può avere una delega sulle segnalazioni, e solo lui lo sa."""
+    orchestrator = os.environ.get("LOOM_ORCHESTRATOR", "")
+    if task_refs.is_reference(orchestrator):
+        return f"l'orchestrator di {orchestrator}"
+    path = drive_state.state_path(project_root, task)
+    state = drive_state.read_state(path) if os.path.exists(path) else None
+    if state is None or state["kind"] != "aperto" \
+            or not orchestrator_state.same_session(state.get("step_session", ""), session):
+        return ""
+    # Chi guida può stare in un altro progetto: il registro si legge intero.
+    live = any(orchestrator_state.same_session(state["holder"], one.session_id)
+               for one in orchestrator_common.read_registry().sessions)
+    return f"la conversazione {state['holder'][:8]}" if live else ""
+
+
+def deck_request(decider, task, project_root, session, skill, section):
+    """`(id della richiesta, None)` o `(None, motivo)`."""
+    command = shutil.which(DECK_COMMAND)
+    if command is None:
+        return None, f"{DECK_COMMAND} non è sul PATH (npm install -g @lamemind/loom-deck@latest)"
+    arguments = [command, "request", decider.task, "--root", decider.root, "--from-task", task,
+                 "--from-root", project_root, "--from-session", session, "--skill", skill]
+    for directive in decider.directives:
+        arguments += ["--directive", directive.id]
+    code, out, err = flow_deck.run_command(arguments, project_root, stdin_text=section)
+    found = REQUEST_ID.search(out)
+    if code == 0 and found:
+        return found.group(1), None
+    reason = flow_deck.last_line(err) or flow_deck.last_line(out) or f"{DECK_COMMAND} uscita {code}"
+    return None, reason.removeprefix(f"{DECK_COMMAND}: ").removeprefix("richiesta rifiutata: ")
+
+
+def directive_names(decider):
+    names = ", ".join(f"`{directive.id}`" for directive in decider.directives)
+    return f"con la direttiva {names}" if len(decider.directives) == 1 else f"con le direttive {names}"
+
+
+def command_request(project_root, task, skill, session, as_guide, section):
+    if not section.strip():
+        print("ERROR: nessuna segnalazione su stdin", file=sys.stderr)
+        return 1
+    if not session:
+        print("ERROR: sessione ignota: --session, o CLAUDE_CODE_SESSION_ID nell'ambiente", file=sys.stderr)
+        return 1
+    decider = find_decider(project_root, task)
+    if decider is None:
+        print(f"ERROR: task file di {task} non trovato in {project_root}", file=sys.stderr)
+        return 1
+    for warning in decider.warnings:
+        print(f"REPORT|⚠ Direttive del triage: {warning}")
+    if not decider.reference:
+        print("REQUEST=nessuna")
+        return 0
+    guide = "" if as_guide else guide_of(project_root, task, session)
+    if guide:
+        print("REQUEST=guidata")
+        print(f"GUIDE={guide}")
+        return 0
+    identifier, reason = deck_request(decider, task, project_root, session, skill, section)
+    if identifier is None:
+        print("REQUEST=rifiutata")
+        print(f"REPORT|⚠ Le segnalazioni aspettano la tua risposta: la session di {decider.reference}, "
+              f"che le deciderebbe {directive_names(decider)}, non si può lanciare: {reason}")
+        return 0
+    print("REQUEST=inviata")
+    print(f"REQUEST_ID={identifier}")
+    print(f"PARENT={decider.reference}")
+    print(f"PARENT_ROOT={decider.root}")
+    print(f"REPORT|📨 Segnalazioni inoltrate a {decider.reference}, che le decide {directive_names(decider)}. "
+          "Se rispondi prima tu, vale la tua risposta.")
+    return 0
+
+
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Le segnalazioni di una task scalate all'antenato che decide")
     parser.add_argument("--project-root", default="",
@@ -145,6 +251,13 @@ def parse_arguments():
     subcommands = parser.add_subparsers(dest="command", required=True)
     parent_parser = subcommands.add_parser("parent")
     parent_parser.add_argument("task", help="l'id della task che ha prodotto le segnalazioni")
+    request_parser = subcommands.add_parser("request")
+    request_parser.add_argument("task", help="l'id della task che ha prodotto le segnalazioni")
+    request_parser.add_argument("--skill", required=True, help="la skill del report")
+    request_parser.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
+                                help="la session a cui torna la risposta (default: CLAUDE_CODE_SESSION_ID)")
+    request_parser.add_argument("--guide", action="store_true",
+                                help="la richiesta viene da chi guida il passo")
     return parser.parse_args()
 
 
@@ -158,7 +271,11 @@ def main():
     if task is None or task_refs.project_of(task):
         print(f"ERROR: id task malformato: '{arguments.task}' (atteso T<numero> del progetto)", file=sys.stderr)
         return 1
-    return command_parent(project_root, task)
+    if arguments.command == "parent":
+        return command_parent(project_root, task)
+    sys.stdin.reconfigure(encoding="utf-8")
+    return command_request(project_root, task, arguments.skill, arguments.session, arguments.guide,
+                           sys.stdin.read())
 
 
 if __name__ == "__main__":

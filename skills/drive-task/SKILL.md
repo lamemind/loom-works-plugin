@@ -277,8 +277,30 @@ Checkpoint del ciclo: lancia /loom-works:checkpoint-task T<id> — richiesta aut
 
 Un report di run o di checkpoint che chiude con delle `S{N}` ferma il ciclo finché non arrivano le risposte. Porti in chat la riga di sintesi e la tabella delle segnalazioni del report, copiate come il report le stampa, perché l'utente decide leggendo i tre valori di ogni riga: gravità, semplicità del rimedio e bloccante. Un report senza tabella non ne ha da copiare. Poi porti ogni `S{N}`, con la sua riga del report, e la risposta che proponi: l'uscita — `subito` · `task` · `ignora` — col perché; sull'`ignora` l'ancora, cioè il path che la segnalazione tocca, che scrivi tu nella riga se la segnalazione non lo nomina. Le scrivi nello stato (`## Domande in sospeso`) come le domande, e avvisi l'utente con `PushNotification` quando la risposta aspetta lui (§5).
 
-- **Senza delega** → proposta e via, come per le domande (§5): l'utente risponde in prosa, e le sue parole su ogni segnalazione entrano nella sua riga, alla lettera.
+- **Senza delega** → prima l'antenato della task, poi l'utente (sotto, L'antenato prima dell'utente). Quando la decisione spetta all'utente, proposta e via, come per le domande (§5): l'utente risponde in prosa, e le sue parole su ogni segnalazione entrano nella sua riga, alla lettera.
 - **Sotto delega** → scegli tu l'uscita di ogni segnalazione, col metro dell'orchestrator (`orchestrate-perimeter` §3, La delega dell'utente), scrivi in chat il perché di ognuna e mandi subito. La copertura di §5 vale per le domande, non per le segnalazioni: sotto delega una segnalazione non scala perché l'utente non ne ha parlato. Scalano solo i tre casi che restano sempre all'utente (§5).
+
+**L'antenato prima dell'utente.** Un antenato della task può avere una direttiva `judgment`, cioè una delega permanente dell'utente sulle segnalazioni delle sue task (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`). Senza delega in questa chat, invia la richiesta all'antenato per conto del passo:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" --project-root "<PROJECT_ROOT>" request <TaskID> --guide \
+  --session <sessionId del passo> --skill run-task|checkpoint-task <<'SEGNALAZIONI'
+<la sezione 🚦 Segnalazioni del report, copiata>
+SEGNALAZIONI
+```
+
+Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
+
+- **`inviata`** → porti in chat le segnalazioni senza proporre risposte, scrivi nello stato `turno: <n> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e aspetti con un comando Bash in background (`run_in_background: true`, timeout `7200000` ms):
+
+  ```bash
+  loom-deck-escalate status <REQUEST_ID> --wait 7000 --root "<PARENT_ROOT>"
+  ```
+
+  Uscita `0`: la session dell'antenato ha risposto alla session del passo, che sta registrando le decisioni in un turno nuovo. Aspetta la fine di quel turno (§4) e leggilo: le segnalazioni che l'antenato ha lasciato all'utente vi compaiono con un pacchetto, e per quelle valgono proposta e via. Un'altra uscita: riporta il motivo, poi proposta e via su tutte.
+- **`nessuna`**, **`rifiutata`** o un exit diverso da zero → proposta e via.
+
+L'utente può rispondere mentre l'antenato decide: mandi la sua risposta come sempre, e la session del passo non registra la decisione dell'antenato sulle stesse segnalazioni. Una segnalazione passa dall'antenato una volta sola: quelle che chiudono un turno di risposte vanno all'utente.
 
 Il messaggio parte con `reply`, come in §5:
 
@@ -330,7 +352,7 @@ Task: T<id> · Created on <CREATED_ON>
 - passo: preflight | run
 - sessionId: <sessionId del passo>
 - titolo: <titolo>
-- turno: <n> · in corso | domande in sospeso | segnalazioni in sospeso | risposte mandate | fermo · <motivo> | chiuso
+- turno: <n> · in corso | domande in sospeso | segnalazioni in sospeso | segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT> | risposte mandate | fermo · <motivo> | chiuso
 - aperto alle: <ora>
 - perimetro: <SCOPE_RESOLVED> · <la spec dell'utente | tutti gli aperti>
 - fase: run | checkpoint dal turno <n> · avanzamenti <m>
@@ -363,4 +385,4 @@ In una ripresa leggi lo stato con `Read`, riscrivi la testa `Stato: aperto · SI
 loom-deck-headless status <STEP_SESSION> --root "<PROJECT_ROOT>"
 ```
 
-`in corso` → l'attesa (§4); `turno chiuso` → il testo finale, da §5: domande o segnalazioni da portare in chat, il ciclo del run (§6), o la chiusura (§7); `errore` e `permesso negato` come in §5. Il passo di una ripresa è quello dello stato (`STEP_KIND`), anche quando la skill è rilanciata col solo `<TaskID>`. Su un run conta anche la fase: con `fase: checkpoint dal turno <n>` e un turno del deck minore di `<n>` — il campo `state.turn` di `status <STEP_SESSION> --json` — la richiesta di checkpoint non è partita, e la mandi (§6).
+`in corso` → l'attesa (§4); `turno chiuso` → il testo finale, da §5: domande o segnalazioni da portare in chat, il ciclo del run (§6), o la chiusura (§7); `errore` e `permesso negato` come in §5. Il passo di una ripresa è quello dello stato (`STEP_KIND`), anche quando la skill è rilanciata col solo `<TaskID>`. Con `segnalazioni all'antenato` nella riga `turno:` riprendi l'attesa della richiesta (§6, L'antenato prima dell'utente). Su un run conta anche la fase: con `fase: checkpoint dal turno <n>` e un turno del deck minore di `<n>` — il campo `state.turn` di `status <STEP_SESSION> --json` — la richiesta di checkpoint non è partita, e la mandi (§6).

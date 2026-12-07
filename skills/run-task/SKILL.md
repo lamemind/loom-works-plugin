@@ -213,6 +213,20 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
   && lw_git_push "$(lw_current_branch)"
 ```
 
+### L'antenato che decide prima dell'umano
+
+**Con almeno una segnalazione, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni: una direttiva `judgment`. Lo script cerca l'antenato più vicino che ne ha una e chiede al deck una session di quell'antenato. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" request ${taskId} --skill run-task <<'SEGNALAZIONI'
+<la sezione, identica a quella che stamperai>
+SEGNALAZIONI
+```
+
+- **Ogni riga `REPORT|<testo>` entra in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non ne stampa, la sezione resta com'è.
+- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione, e il turno si chiude senza attendere la risposta dell'antenato.
+- **Un exit diverso da zero non ferma il report**: in fondo alla sezione va la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
+
 ### La risposta — prosa libera, lo scenario lo scrivi tu
 
 L'umano risponde come vuole: in prosa, dettando a voce, in ordine sparso, su una parte sola delle segnalazioni. Nessuna domanda a scelta e nessuna griglia da compilare — nessuno strumento presidia la risposta, la leggi tu nel turno dopo. Riconosci la segnalazione da `S1`, `s1`, `1` o «la prima», e per ogni segnalazione decisa scrivi uno scenario `--chi umano --momento flusso`:
