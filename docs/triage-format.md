@@ -56,16 +56,18 @@ Le definizioni operative, un valore per riga:
 
 | Colonna | Valore | Quando |
 |---|---|---|
-| Gravità | `alta` | il problema segnalato, lasciato com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono |
-| | `media` | il problema produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare |
-| | `bassa` | il problema non ha effetto sul comportamento: forma, leggibilità, un residuo |
-| Semplicità del rimedio | `alta` | il rimedio è noto, sta in pochi punti di un file, non richiede nessuna decisione e si chiude nella conversazione del report |
-| | `media` | il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede un banco di test da scrivere |
-| | `bassa` | il rimedio non è noto, oppure richiede una decisione di design, una misura o un lavoro in un altro progetto |
+| Gravità | `alta` | la segnalazione, lasciata com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono |
+| | `media` | la segnalazione produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare |
+| | `bassa` | la segnalazione non ha effetto sul comportamento: forma, leggibilità, un residuo |
+| Semplicità del rimedio | `alta` | il rimedio è noto, riguarda pochi punti di un file, non richiede nessuna decision e si chiude nella conversazione del report |
+| | `media` | il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede test da scrivere |
+| | `bassa` | il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto |
 | Bloccante | `sì, per <cosa blocca>` | un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task |
 | | `no` | nessun lavoro aspetta la segnalazione |
 
-**I valori sono il self-report dell'agente che ha prodotto la segnalazione.** Li assegna l'agente che scrive il report, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita, e non la decidono al posto suo. Un valore che l'umano contesta resta com'era, nella tabella e nello scenario: la correzione dell'umano sta nelle sue parole, e quindi nell'`Approfondimento`. Il confronto fra i valori dell'agente e le parole dell'umano misura quanto l'agente pesa le segnalazioni come l'umano, e un valore riscritto dopo la risposta cancellerebbe proprio quella misura.
+**Le definizioni sono quelle di `triage/directives-contract.md` di factory, §I field della segnalazione**, perché il trigger di una direttiva legge gli stessi valori: `severity` è la Gravità, `simplicity` la Semplicità del rimedio e `blocking` il Bloccante. Questa copia, e quella nel body delle tre skill, esistono perché in esecuzione loom-works non apre file di factory. Il banco `plugin-tests/triage` del cappello confronta tutte le copie, parola per parola.
+
+**I valori sono il self-report dell'agente che ha prodotto la segnalazione.** Li assegna l'agente che scrive il report, e nessun altro attore li verifica: guidano l'umano che decide l'uscita, e il trigger di una direttiva li legge così come sono (§Le direttive). Un valore che l'umano contesta resta com'era, nella tabella e nello scenario: la correzione dell'umano sta nelle sue parole, e quindi nell'`Approfondimento`. Il confronto fra i valori dell'agente e le parole dell'umano misura quanto l'agente pesa le segnalazioni come l'umano, e un valore riscritto dopo la risposta cancellerebbe proprio quella misura.
 
 **La tabella viaggia con le segnalazioni.** Quando `drive-task` o l'orchestrator di un perimetro orchestrabile portano nella propria chat le segnalazioni di un report, copiano la riga di sintesi e la tabella come il report le stampa, prima delle `S{N}` e delle risposte proposte: chi decide in quella chat, l'utente o la conversazione che ha la delega, legge gli stessi valori del report.
 

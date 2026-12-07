@@ -1,6 +1,6 @@
 # L'escalation delle segnalazioni — la session di un antenato decide al posto dell'utente
 
-Contratto per chi **chiede, lancia, decide e riceve** un'escalation: il report di una task chiude con delle segnalazioni, e una session di un antenato della task le decide su una delega permanente dell'utente. Le regole della delega, cioè la direttiva, la sede delle direttive e il percorso di una segnalazione, appartengono a factory (`triage/directives-contract.md`); questo documento contiene il lato di loom-works. In esecuzione loom-works legge di factory solo i record della sede.
+Contratto per chi **chiede, lancia, decide e riceve** un'escalation: il report di una task chiude con delle segnalazioni, e una session di un antenato della task le decide su una delega permanente dell'utente. Le regole della delega, cioè la direttiva, la sede delle direttive e il percorso di una segnalazione, appartengono a factory (`triage/directives-contract.md`); questo documento contiene il lato di loom-works, e ripete una regola, con la sua sezione, solo dove serve a chi la applica. In esecuzione loom-works legge di factory solo i record della sede.
 
 Quattro attori, ognuno con un compito:
 
@@ -15,11 +15,11 @@ La session della task non lancia nessuna session: la richiede. Il lancio spetta 
 
 ## L'antenato che decide
 
-**Decide l'antenato più vicino alla task che ha nella sede una direttiva `judgment` attiva, col `Territory` radicato in sé** (`subtree:<id del progetto>/T<n>`). Di solito è il parent diretto; un antenato più alto decide quando il parent diretto non ha una direttiva. La task stessa è esclusa, perché la session che ha prodotto le segnalazioni non le decide.
+**Decide l'antenato più vicino alla task che ha nella sede una direttiva `judgment` attiva, col `Territory` radicato in sé** (`subtree:<id del progetto>/T<n>`). Di solito è il parent diretto; un antenato più alto decide quando il parent diretto non ha una direttiva. La task stessa è esclusa, perché la session che ha prodotto le segnalazioni non le decide (`directives-contract.md` §Il parent).
 
-- **La catena** segue il campo `**Parent Task**` di ogni task file, anche negli altri repo, con la forma `<id>·T<n>` e il registro dei progetti (`perimeter-format.md` §Task di un altro repo). La catena si ferma alla task senza parent, oppure alla task il cui parent non si può leggere: in quel caso vale la parte letta, e il report nomina l'arresto.
-- **La sede** si trova con `TRIAGE_DIRECTIVES_ROOT`, poi con il symlink `~/.triage-directives`. Una sede non dichiarata equivale a nessuna direttiva, e il report tace. Una sede dichiarata che non si legge e un record malformato compaiono nel report.
-- **Una direttiva che nomina lo scarto** è un record malformato, perché le uscite sono `subito`, `task` e `ignora` (`directives-contract.md` di factory, §Le uscite ammesse).
+- **La catena** (§La catena degli antenati) segue il campo `**Parent Task**` di ogni task file, anche negli altri repo, con la forma `<id>·T<n>` e il registro dei progetti (`perimeter-format.md` §Task di un altro repo). La catena si ferma alla task senza parent, oppure alla task il cui parent non si può leggere: in quel caso vale la parte letta, e il report nomina l'arresto.
+- **La sede** (§Il path della sede) si trova con `TRIAGE_DIRECTIVES_ROOT`, poi con il symlink `~/.triage-directives`. Una sede non dichiarata equivale a nessuna direttiva, e il report tace. Una sede dichiarata che non si legge e un record malformato compaiono nel report.
+- **Una direttiva che nomina lo scarto** è un record malformato, perché le uscite sono `subito`, `task` e `ignora` (§Le uscite ammesse).
 
 `scripts/task/escalate.sh parent <TaskID>` stampa l'antenato e le sue direttive, senza scrivere niente. Le righe sono descritte in testa a `scripts/orchestrator/escalation.py`.
 
