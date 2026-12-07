@@ -341,7 +341,7 @@ La sezione chiude il report sempre, anche vuota: a zero segnalazioni è la riga 
 Il contratto completo — forma, sede degli scenari, risposta, uscite, uscita in un altro progetto — è `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`. Qui le regole per stampare la sezione:
 
 - `S{N}` numera da 1 dentro questo report; il testo dopo `— ` è quello che lo scenario cita byte per byte.
-- **Tu non ignori**: ogni segnalazione esce con le tre uscite.
+- **Tu non ignori**: ogni segnalazione che una direttiva non ha deciso esce con le tre uscite.
 - **Ogni voce di `## Doc Impact` del perimetro orchestrabile è una segnalazione**, una per voce: `**S{N}** — voce di Doc Impact del perimetro orchestrabile, «<la nozione in breve>»: la rilascia T<n> (<maniglia>)`. Il membro che la rilascia è quello il cui lavoro rende vero il fatto: lo trovi confrontando l'ancora della voce coi DLV e col `## Materiale` dei membri. Se nessun membro la rilascia, la riga dice `nessun membro la rilascia`. La voce resta nel file: spostarla è una decisione dell'umano.
 - Sono segnalazioni anche: un caso incerto che il giro non ha deciso (un fatto che non sai dove scrivere, una frase che non sai se il diff smentisce, un fatto dello stato dell'orchestrator che i file forse smentiscono); uno stato dell'orchestrator `illeggibile`; una regola d'ordine cambiata che il piano non porta (§3); un difetto nel task file di un membro (una dipendenza non dichiarata, una copia di stato); una copia o una checkbox in una sezione che il giro non scrive; una figlia `[x]` non chiusa; un hook `taskDone` fallito (§9).
 - Il giro non corregge niente di sua iniziativa fuori dalle sezioni che possiede, quindi non stampa righe `☑ subito (agente)`.
@@ -423,7 +423,7 @@ SEGNALAZIONI
 
 - **La sezione va passata intera.** Lo script inoltra le sole segnalazioni che l'antenato può decidere: restano fuori quelle decise da una direttiva e quelle che spettano all'umano, con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
 - **Ogni riga `REPORT|<testo>` entra in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non ne stampa, la sezione resta com'è.
-- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione, e il turno si chiude senza attendere la risposta dell'antenato.
+- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione aperta, e il turno si chiude senza attendere la risposta dell'antenato.
 - **Un exit diverso da zero non ferma il report**: in fondo alla sezione va la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
 
 ### La risposta dell'umano

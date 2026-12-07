@@ -290,7 +290,7 @@ SEGNALAZIONI
 
 - **La sezione va passata intera.** Lo script inoltra le sole segnalazioni che l'antenato può decidere: restano fuori quelle decise da una direttiva e quelle che spettano all'umano, con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
 - **Ogni riga `REPORT|<testo>` entra in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non ne stampa, la sezione resta com'è.
-- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione, e il turno si chiude senza attendere la risposta dell'antenato.
+- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione aperta, e il turno si chiude senza attendere la risposta dell'antenato.
 - **Un exit diverso da zero non ferma il report**: in fondo alla sezione va la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
 
 ### La risposta — prosa libera, lo scenario lo scrivi tu
