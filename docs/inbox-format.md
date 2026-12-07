@@ -49,7 +49,7 @@ Si eseguono con `Edit` sul file, direttamente. Non esiste una primitiva: gli scr
 
 Il divieto è **una regola, non un controllo**: nessuno script lo rifiuta. Chi scrive legge la riga 3 prima di scrivere.
 
-**`branch:<nome>` non congela**: la task che possiede il file continua a scriverlo e a potarlo come qualsiasi altra. I due token sono gate distinti — `branch:` dice *per chi* la nozione è vera, `drainable` dice *da quando* descrive un rilascio.
+**`branch:<nome>` non congela**: la task che possiede il file continua a scriverlo e a sfoltirlo come qualsiasi altra. I due token sono gate distinti — `branch:` dice *per chi* la nozione è vera, `drainable` dice *da quando* descrive un rilascio.
 
 ## Cosa si scrive, e come
 

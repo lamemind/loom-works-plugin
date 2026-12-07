@@ -332,7 +332,7 @@ Un turno di run o di checkpoint che chiude su una domanda — il checkpoint chie
 
 **Il preflight** è finito quando il testo finale dice che le decisioni sono congelate e committate, e non chiede altro. Rileggi il blocco nuovo di `## Decisions` nel task file e il suo commit (`git log -1 --format='%h %s' -- <task file>`), e di' all'utente in una riga: il commit, quante decisioni e quante proposte.
 
-**Il run** è finito quando il ciclo è chiuso (§6): il checkpoint è uscito pulito, o le risposte alle sue segnalazioni sono registrate. Rileggi i DLV (`task-deliverables.sh <TaskID>`), la Prog nel task file e il commit del checkpoint (`git log -1 --format='%h %s' -- <task file>`), e di' all'utente in una riga: i DLV chiusi, il commit, la Prog, e i DLV del perimetro eseguibile rimasti aperti col loro motivo.
+**Il run** è finito quando il ciclo è chiuso (§6): il checkpoint risulta pulito, o le risposte alle sue segnalazioni sono registrate. Rileggi i DLV (`task-deliverables.sh <TaskID>`), la Prog nel task file e il commit del checkpoint (`git log -1 --format='%h %s' -- <task file>`), e di' all'utente in una riga: i DLV chiusi, il commit, la Prog, e i DLV del perimetro eseguibile rimasti aperti col loro motivo.
 
 Poi la testa dello stato diventa `Stato: chiuso · SID`. La conversazione del passo resta nel deck sotto la sua task: è headless, non c'è niente da chiudere.
 

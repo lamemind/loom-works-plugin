@@ -242,7 +242,7 @@ lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
 
 ## 8. L'avanzamento
 
-Se il giro ha cambiato il file del perimetro orchestrabile, **o** la finestra del §2 non era vuota, appendi al suo Progress Log (crea `## Progress Log` in coda al file se non c'è):
+Se il giro ha cambiato il file del perimetro orchestrabile, **o** la finestra del §2 non era vuota, aggiungi al suo Progress Log (crea `## Progress Log` in coda al file se non c'è):
 
 ```markdown
 ### Avanzamento <N>

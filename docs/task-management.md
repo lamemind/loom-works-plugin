@@ -18,14 +18,14 @@ I task file si trovano in `docs/tasks/T{N}-{slug}.md`; il materiale di supporto 
 
 ## Quale task è attiva
 
-Ogni consumer risolve la task con la stessa cascata: **`arg esplicito → $LOOM_TASK`**. Se mancano entrambi, nessuna task è attiva e nessun file del worktree funge da ripiego.
+Ogni consumer risolve la task con la stessa cascata: **`arg esplicito → $LOOM_TASK`**. Se mancano entrambi, nessuna task è attiva e nessun file del worktree funge da fallback.
 
 - **arg** — l'ID indicato nell'invocazione (`/loom-works:run-task T48`). Ha la precedenza, o una sessione già vincolata non potrebbe più chiedere un'altra task.
 - **`$LOOM_TASK`** — il binding di **sessione**, esportato all'avvio (`deck-run`). Il worktree non è legato a nessuna task: N sessioni parallele nello stesso worktree lavorano ognuna sulla sua, e solo l'env identifica la task di ognuna.
 
 La cascata è implementata **una volta**, in `lw_resolve_task` (`scripts/utils/lib.sh`); il markdown delle skill, che non può eseguire `source` su uno script bash, usa il wrapper `scripts/task/resolve-task.sh`. Entrambi restituiscono `TASK_ID` · `TASK_FILE` · `TASK_SRC` ∈ `arg|env`: la provenienza resta dichiarata, non implicita.
 
-**La task viene scritta in contesto da un solo canale**: l'hook `SessionStart` (`inject-task.sh`) legge da `$LOOM_TASK` l'id della task e scrive la task in contesto. Un task file **non va importato con @** in `CLAUDE.md`: verrebbe caricato in ogni sessione del progetto, e una sessione legata a un'altra task vedrebbe due task attive divergenti.
+**La task viene inserita nel contesto da un solo canale**: l'hook `SessionStart` (`inject-task.sh`) legge da `$LOOM_TASK` l'id della task e inserisce la task nel contesto. Un task file **non va importato con @** in `CLAUDE.md`: verrebbe caricato in ogni sessione del progetto, e una sessione legata a un'altra task vedrebbe due task attive divergenti.
 
 ## Grafo dipendenze
 
@@ -60,7 +60,7 @@ Flusso: `create-task → preflight-task → run-task ⇄ checkpoint-task`. Il pr
 
 **Epiche (task cappello)**: `Size: Epic` marca il cappello. Serve un marker: la parentela viene scritta dalla **task child**, e il task file del parent non elenca le proprie task child. Il cappello contiene visione, ordine delle fasi e in Acceptance una checkbox per task child; le task child contengono il lavoro eseguibile. Una **lista custom** (`Size: Custom`; vale anche il vecchio nome `Size: Mandate`) elenca nel proprio file membri anche di epiche diverse. Epica e lista custom sono i due **perimetri orchestrabili**: nessuna delle due copia stato o cifre dei membri, e `run-task` non le esegue. Membri: `resolve-task.sh <id> --members`; formato: `perimeter-format.md`.
 
-**Materiale della task**: la sezione `## Materiale` dichiara i file di **alto rilievo**, non l'inventario della folder. Voce = glifo + path + maniglia verbo+oggetto. 📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · `📁/` = radice della task folder (campo `Folder`). 💎 marca un oggetto da portare fuori prima della chiusura: è un flag dopo il glifo di ruolo (`📤💎`), non un ruolo (§Task Folder).
+**Materiale della task**: la sezione `## Materiale` dichiara i file di **alto rilievo**, non l'inventario della folder. Voce = glifo + path + maniglia verbo+oggetto. 📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · `📁/` = root della task folder (campo `Folder`). 💎 marca un oggetto da portare fuori prima della chiusura: è un flag dopo il glifo di ruolo (`📤💎`), non un ruolo (§Task Folder).
 
 ### Detached (più task in parallelo, stesso worktree)
 
@@ -89,7 +89,7 @@ Una task su branch dichiara `**Branch**:` nel task file (si scrive a mano come `
 La task folder contiene il materiale di una task (artefatti, dump, analisi, script). Il nome segue lo schema `.YY-MM-DD-{slug}`: il punto iniziale la ordina in cima. **Posizione = project root, sempre**: mai sotto `docs/tasks/`, che contiene solo i task file `.md`.
 
 - **Assegnata, non creata**: `create-task` e `set-task-folder` scrivono il campo `**Folder**:` senza eseguire `mkdir`: la directory viene creata con il primo file che vi scrivi (`Write` crea le directory intermedie; da bash, `mkdir -p` sul path del campo). Campo popolato e directory assente indicano materiale non ancora prodotto, mai un errore. Il campo è sempre presente, vuoto se la task non ha folder.
-- **Temporanea, come il task file**: la potatura delle task chiuse elimina task file, folder e riga di `tasks.md`. Il deck la esegue ogni giorno se il progetto dichiara `purgeDays`, la skill `clean-tasks` su richiesta. Una folder dichiarata o citata per nome da un'altra task resta finché quella task esiste. Chi produce un oggetto utile anche dopo la task (script, query, foglio) lo sposta fuori dalla folder prima della chiusura; nessun file durevole (doc, config, codice) punta dentro una task folder o a un task file. 💎 su una voce di `## Materiale` marca un oggetto ancora da spostare: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder, e gli script di potatura non la eliminano.
+- **Temporanea, come il task file**: la prune delle task chiuse elimina task file, folder e riga di `tasks.md`. Il deck la esegue ogni giorno se il progetto dichiara `purgeDays`, la skill `clean-tasks` su richiesta. Una folder dichiarata o citata per nome da un'altra task resta finché quella task esiste. Chi produce un oggetto utile anche dopo la task (script, query, foglio) lo sposta fuori dalla folder prima della chiusura; nessun file durevole (doc, config, codice) punta dentro una task folder o a un task file. 💎 su una voce di `## Materiale` marca un oggetto ancora da spostare: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder, e gli script di prune non la eliminano.
 - **Quando**: `create-task` assegna la folder a size **L**/**Epic**; a S/M solo su richiesta (`"con folder"` nelle Note utente).
 - **Comandi**: retroattiva `/loom-works:set-task-folder {taskId}` · orfana, senza task, `/loom-works:scratch-new <slug>`.
 - **CWD invariato**: le skill workflow non eseguono mai `cd`: il cwd resta la project root. Dentro la folder si lavora solo su scelta esplicita dell'utente.
