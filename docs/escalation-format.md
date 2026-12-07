@@ -40,7 +40,7 @@ escalate.sh request <TaskID> --skill run-task|checkpoint-task [--session <sessio
 
 Ogni riga `REPORT|<testo>` va stampata in fondo alla sezione. Il report si chiude senza attendere: nessun livello del triage ferma il lavoro che ha prodotto la segnalazione.
 
-La session dell'antenato **non si può lanciare** quando manca il comando del deck, quando l'antenato non ha una riga nel `tasks.md` del suo progetto, e quando il `permissionMode` del progetto non è `auto` né `bypassPermissions`: in un turno headless nessuno approva un permesso.
+La session dell'antenato **non si può lanciare** quando manca il comando del deck, quando il limite di 10 session al giorno è raggiunto (§La coda), quando l'antenato non ha una riga nel `tasks.md` del suo progetto, e quando il `permissionMode` del progetto non è `auto` né `bypassPermissions`: in un turno headless nessuno approva un permesso.
 
 ### Il passo guidato
 
@@ -52,7 +52,8 @@ In un passo lanciato da un orchestrator o da `drive-task` decide chi guida, se l
 
 - **Una session alla volta per antenato**, perché due session sullo stesso task file entrano in conflitto. Il limite conta solo le session di escalation: una tab già aperta sull'antenato non viene interrotta e non ferma la coda.
 - **Una session nuova per richiesta**, headless, con il modello opus e con `LOOM_TASK` uguale all'antenato. Nel deck compare sotto la task dell'antenato.
-- **Una session fallita non viene ritentata.** La richiesta diventa `fallita` quando la session non parte, finisce in errore, riceve un permesso negato, si chiude senza consegnare la risposta o supera i 30 minuti. Le segnalazioni tornano all'utente: una notifica desktop riporta il motivo, e `status` lo stampa.
+- **Al massimo 10 session al giorno**, contate per tutta la macchina: antenati di progetti diversi spendono dallo stesso conto. Il limite ferma un ciclo in cui ogni correzione genera segnalazioni nuove. Oltre il limite la richiesta viene rifiutata, e le segnalazioni restano all'utente. Il conto è un file per giorno in `~/.local/state/loom-works/escalations/`.
+- **Una session fallita non viene ritentata.** La richiesta diventa `fallita` quando la session non parte, finisce in errore, riceve un permesso negato, si chiude senza consegnare la risposta o supera i 30 minuti, e quando è rimasta in coda più di un giorno. Le segnalazioni tornano all'utente: una notifica desktop riporta il motivo, e `status` lo stampa.
 
 | Comando | Che cosa fa | Uscite |
 |---|---|---|
