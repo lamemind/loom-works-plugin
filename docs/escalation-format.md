@@ -61,3 +61,47 @@ In un passo lanciato da un orchestrator o da `drive-task` decide chi guida, se l
 | `show <richiesta>` | la task, la session e le segnalazioni, per chi decide | `0` |
 
 Ogni comando vuole `--root <repo dell'antenato>` quando parte da un altro repo, ed esce `2` su un errore d'uso o su una richiesta ignota.
+
+## La session dell'antenato
+
+La session esegue la skill `decide-signals` sulla richiesta. La sua autorità è la direttiva, non la delega che l'utente ha dato in chat a un'altra conversazione: vale per ogni session dell'antenato, e quindi anche per una lanciata da un processo. La session rilegge la direttiva dalla sede prima di decidere, perché fra la richiesta e la decisione l'utente può averla revocata.
+
+**La session decide ciò che il `Trigger` della direttiva descrive, e sceglie fra le uscite della sua `Action`.** Restano sempre all'utente, e nessuna direttiva riduce l'elenco: un'azione irreversibile, un cambio dello scope dell'antenato, una decisione architetturale di alto livello, l'approvazione di un permesso e un'azione negata dal controllo dei permessi.
+
+La session non scrive file e non esegue rimedi. Gli scenari li scrive e le uscite le esegue la session della task, perché una risposta data in un'altra session non viene registrata da nessuno (`triage-format.md` §Il report e la risposta).
+
+## Il messaggio
+
+Un solo messaggio contiene le uscite decise e le segnalazioni lasciate all'utente:
+
+```
+Risposte alle segnalazioni di T<id> — decise dalla session di <id del progetto>·T<antenato> su delega permanente dell'utente, direttiva <id della direttiva>.
+<le parole della direttiva, il suo field `Words`, intere>
+
+S1 → subito: <le parole della session>
+S3 → ignora, anchor <path>: <le parole della session>
+
+Restano all'utente:
+
+S2 — <perché>
+- alternativa A: <…>
+- alternativa B: <…>
+- raccomandazione: <…>
+- default: nessuna uscita viene registrata, e la segnalazione resta aperta
+```
+
+Con più direttive il messaggio contiene un blocco per direttiva, ognuno con la sua firma. Quando la session non decide nessuna segnalazione la prima riga è `Segnalazioni di T<id> — nessuna decisa dalla session di <id del progetto>·T<antenato>, direttiva <id della direttiva>.`, e segue il pacchetto.
+
+## La consegna
+
+`loom-deck-escalate deliver <richiesta>` sceglie il canale da dove si trova la session della task:
+
+| La session della task | Il canale |
+|---|---|
+| senza un processo vivo, nata headless o in una tab chiusa | un turno headless nuovo della stessa conversazione, con l'orchestrator del suo ultimo turno |
+| aperta in una tab | un messaggio di `SendMessage`, che solo un'altra conversazione può mandare: `deliver` esce `4` col nome della tab, e la session dell'antenato registra l'invio con `delivered` |
+| al lavoro in un turno headless | `deliver` aspetta la fine del turno, fino a `--wait` secondi, poi esce `3` |
+
+Uscite di `deliver`: `0` consegnata · `1` rifiuto · `3` · `4`. Un rifiuto arriva quando la richiesta non è in corso, quando la risposta è già partita, quando il messaggio nomina uno slash command di loom-works, e quando il progetto della task non ammette un turno headless (`permissionMode`).
+
+Una tab con un permission mode diverso da quello della session dell'antenato trattiene il messaggio finché l'utente non lo approva: in quel caso la decisione aspetta l'utente nella tab.
