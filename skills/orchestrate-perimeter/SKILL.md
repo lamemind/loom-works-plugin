@@ -362,14 +362,14 @@ Un antenato del membro può avere una direttiva `judgment`, cioè una delega per
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" --project-root "<root del membro>" request T<id del membro nel suo repo> --guide \
-  --session <sessionId del membro> --skill run-task|checkpoint-task <<'SEGNALAZIONI'
+  --session <sessionId del membro> --skill run-task|checkpoint-task|checkpoint-perimeter <<'SEGNALAZIONI'
 <la sezione 🚦 Segnalazioni del turno, copiata>
 SEGNALAZIONI
 ```
 
-Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
+Lo script inoltra le sole segnalazioni che l'antenato può decidere, anche quando la sezione ne contiene altre. Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
 
-- **`inviata`** → nessuna proposta. Scrivi in `## Proposte in sospeso` la riga `<membro> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e lancia un Bash in background (timeout `7200000` ms) accanto a quello di `wait`:
+- **`inviata`** → nessuna proposta sulle segnalazioni inoltrate. Scrivi in `## Proposte in sospeso` la riga `<membro> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e lancia un Bash in background (timeout `7200000` ms) accanto a quello di `wait`:
 
   ```bash
   loom-deck-escalate status <REQUEST_ID> --wait 7000 --root "<PARENT_ROOT>"
@@ -409,7 +409,8 @@ S2 → ignora
 
 - **l'approvazione di un permesso** — si dà nella tab, e nessun messaggio la sostituisce;
 - **un'azione negata dal classificatore di auto mode** — l'orchestrator non riformula per aggirarlo e non la chiede a un altro membro;
-- **un'azione distruttiva** — un dato cancellato, un file sovrascritto, un `push --force`, un branch o un worktree distrutti, un trigger spento, una tabella altrui: la proposta la dice per esteso, cosa sparisce e cosa resta, e aspetta il via.
+- **un'azione distruttiva** — un dato cancellato, un file sovrascritto, un `push --force`, un branch o un worktree distrutti, un trigger spento, una tabella altrui: la proposta la dice per esteso, cosa sparisce e cosa resta, e aspetta il via;
+- **una segnalazione riservata all'utente**, con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa` — una direttiva dell'utente prevale sul giudizio di chi guida (`directives-contract.md` di factory, §La valutazione).
 
 Su questi casi si avvisa l'utente come sempre (§6).
 

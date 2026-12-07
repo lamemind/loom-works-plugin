@@ -103,7 +103,7 @@ La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quell
 | `uncovered` · `conflict <id>, <id>…` | resta aperta, e passa dall'antenato e poi dall'utente |
 | `interpella <id>` · `reserved` | resta aperta, e arriva all'utente senza passare dall'antenato |
 
-La precedenza fra le direttive è quella di `directives-contract.md` §La valutazione.
+La precedenza fra le direttive è quella di `directives-contract.md` §La valutazione. Le direttive vengono applicate anche in un passo guidato da un orchestrator o da `drive-task`, prima di chi guida: chi guida risponde alle segnalazioni `uncovered` e `conflict`, e lascia all'utente le `interpella` e le `reserved` anche quando ha una delega.
 
 **Lo scenario di una segnalazione decisa lo scrive il comando** (`directives-contract.md` §La firma), con `Chi: delega`, le parole della direttiva in `Delega`, il suo id in `Directive` e i tre valori che il trigger ha letto. L'agente lo committa senza aprirlo, perché contiene le parole della direttiva: in un passo guidato il run e il checkpoint sono la stessa conversazione, e le parole lette dopo il primo report peserebbero sui valori del secondo. Lo scenario non ha un `Approfondimento`, perché nessuno ha risposto. Quando `triage.sh` rifiuta lo scenario, per esempio per un path dell'ignora che non esiste, la direttiva non viene applicata, la segnalazione è `uncovered` e il report ne stampa il motivo.
 
@@ -121,10 +121,14 @@ Da decidere:
 
 **S{N}** — <la segnalazione>
   subito · task · ignora
+  motivo: uncovered, nessuna direttiva la decide
+
+Default: senza una tua risposta nessuna uscita viene registrata.
 ```
 
 - **Due righe per segnalazione, e non una**, perché il testo dopo `— ` deve coincidere con la riga 1 dello scenario.
 - **Prima delle aperte, e non in fondo**: la coda di ciò che aspetta l'utente attribuisce un `☑` alla segnalazione che lo precede, e un `☑` dopo l'ultima aperta toglierebbe il report dalla coda.
+- **Ogni segnalazione aperta riporta il motivo** per cui nessuna direttiva l'ha decisa, e la sezione chiude col default, cioè nessuna uscita registrata (`directives-contract.md` §L'umano). Le due righe le stampa il comando, e mancano dove la sede non è dichiarata o non si legge. Il report non raccomanda un'uscita: una raccomandazione arriva solo dalla session di un antenato.
 - **Con tutte le segnalazioni decise** il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, che lo script del flusso e `drive-task` leggono come `nessuna`: il lavoro prosegue, perché nessuno deve rispondere.
 - **Una risposta dell'utente su una segnalazione decisa** è uno scenario nuovo con `Chi: umano`, accanto a quello della direttiva.
 

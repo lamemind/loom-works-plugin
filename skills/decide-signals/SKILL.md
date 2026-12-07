@@ -29,7 +29,7 @@ Dalla root del progetto:
 loom-deck-escalate show <richiesta>
 ```
 
-Le righe nominano la task (`<id>·T<n>`, e fra parentesi l'id e la root del suo repo), la session a cui torna la risposta, la skill del report e le direttive. Sotto `segnalazioni:` c'è la sezione del report: la riga di sintesi, la tabella e le righe `**S{N}** — `. Uscita `2` → la richiesta non esiste: dillo e fermati.
+Le righe nominano la task (`<id>·T<n>`, e fra parentesi l'id e la root del suo repo), la session a cui torna la risposta, la skill del report e le direttive. Sotto `segnalazioni:` c'è la sezione del report: la riga di sintesi, la tabella e le righe `**S{N}** — `, ognuna con la riga `motivo:` che dice perché nessuna direttiva `mechanical` l'ha decisa. Le segnalazioni già decise e quelle riservate all'utente non ci sono, anche se la riga di sintesi le nomina. Uscita `2` → la richiesta non esiste: dillo e fermati.
 
 ## 2. La direttiva
 
@@ -49,7 +49,7 @@ Per ogni direttiva lo script stampa `DIRECTIVE=` (l'id), `TRIGGER=` (la classe d
 
 ## 4. La decisione, segnalazione per segnalazione
 
-**1. Resta sempre all'utente**, e nessuna direttiva riduce questo elenco:
+**1. Resta sempre all'utente**, e nessuna direttiva riduce questo elenco (`directives-contract.md` di factory, §Il parent):
 
 - un'azione irreversibile: un dato cancellato, un file sovrascritto, un `push --force`, un branch distrutto;
 - un cambio dello scope dell'antenato;

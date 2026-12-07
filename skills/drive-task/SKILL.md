@@ -278,7 +278,8 @@ Checkpoint del ciclo: lancia /loom-works:checkpoint-task T<id> — richiesta aut
 Un report di run o di checkpoint che chiude con delle `S{N}` aperte ferma il ciclo finché non arrivano le risposte. Le `S{N}` sotto `Decise dalle tue direttive:` hanno già un'uscita, che la session del passo ha eseguito: le porti in chat come il report le stampa, senza proporre niente, e non le metti nel messaggio di risposta. Per le aperte porti in chat la riga di sintesi e la tabella delle segnalazioni del report, copiate come il report le stampa, perché l'utente decide leggendo i tre valori di ogni riga: gravità, semplicità del rimedio e bloccante. Un report senza tabella non ne ha da copiare. Poi porti ogni `S{N}`, con la sua riga del report, e la risposta che proponi: l'uscita — `subito` · `task` · `ignora` — col perché; sull'`ignora` l'ancora, cioè il path che la segnalazione tocca, che scrivi tu nella riga se la segnalazione non lo nomina. Le scrivi nello stato (`## Domande in sospeso`) come le domande, e avvisi l'utente con `PushNotification` quando la risposta aspetta lui (§5).
 
 - **Senza delega** → prima l'antenato della task, poi l'utente (sotto, L'antenato prima dell'utente). Quando la decisione spetta all'utente, proposta e via, come per le domande (§5): l'utente risponde in prosa, e le sue parole su ogni segnalazione entrano nella sua riga, alla lettera.
-- **Sotto delega** → scegli tu l'uscita di ogni segnalazione, col metro dell'orchestrator (`orchestrate-perimeter` §3, La delega dell'utente), scrivi in chat il perché di ognuna e mandi subito. La copertura di §5 vale per le domande, non per le segnalazioni: sotto delega una segnalazione non scala perché l'utente non ne ha parlato. Scalano solo i tre casi che restano sempre all'utente (§5).
+- **Sotto delega** → scegli tu l'uscita di ogni segnalazione, col metro dell'orchestrator (`orchestrate-perimeter` §3, La delega dell'utente), scrivi in chat il perché di ognuna e mandi subito. La copertura di §5 vale per le domande, non per le segnalazioni: sotto delega una segnalazione non scala perché l'utente non ne ha parlato. Scalano solo i tre casi che restano sempre all'utente (§5) e le segnalazioni riservate all'utente.
+- **Le segnalazioni riservate all'utente** sono quelle con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`: scalano anche sotto delega, perché una direttiva dell'utente prevale sul giudizio di chi guida (`directives-contract.md` di factory, §La valutazione), e non passano dall'antenato. Seguono proposta e via.
 
 **L'antenato prima dell'utente.** Un antenato della task può avere una direttiva `judgment`, cioè una delega permanente dell'utente sulle segnalazioni delle sue task (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`). Senza delega in questa chat, invia la richiesta all'antenato per conto del passo:
 
@@ -289,9 +290,9 @@ Un report di run o di checkpoint che chiude con delle `S{N}` aperte ferma il cic
 SEGNALAZIONI
 ```
 
-Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
+Lo script inoltra le sole segnalazioni che l'antenato può decidere, anche quando la sezione ne contiene altre. Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
 
-- **`inviata`** → porti in chat le segnalazioni senza proporre risposte, scrivi nello stato `turno: <n> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e aspetti con un comando Bash in background (`run_in_background: true`, timeout `7200000` ms):
+- **`inviata`** → porti in chat le segnalazioni inoltrate senza proporre risposte, scrivi nello stato `turno: <n> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e aspetti con un comando Bash in background (`run_in_background: true`, timeout `7200000` ms):
 
   ```bash
   loom-deck-escalate status <REQUEST_ID> --wait 7000 --root "<PARENT_ROOT>"

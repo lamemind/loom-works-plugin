@@ -32,16 +32,19 @@ trova l'interprete.
   d'uso o task file mancante.
 
 `request` chiede la session dell'antenato a `loom-deck-escalate`, il comando del
-deck che la lancia: questo script non lancia nessuna session.
+deck che la lancia: questo script non lancia nessuna session. Riceve la sezione
+intera, e inoltra le sole segnalazioni che l'antenato può decidere.
 
   REQUEST=inviata                 l'antenato decide: con REQUEST_ID, PARENT e
                                   PARENT_ROOT
-  REQUEST=nessuna                 nessun antenato con una direttiva
+  REQUEST=nessuna                 nessun antenato con una direttiva, o nessuna
+                                  segnalazione che un antenato possa decidere
   REQUEST=guidata                 chi guida il passo decide, o chiede lui
                                   all'antenato: con GUIDE
   REQUEST=rifiutata               l'antenato c'è, ma la sua session non si può
                                   lanciare: le segnalazioni restano all'umano
-  REPORT|<riga>                   una riga da stampare nel report, com'è
+  REPORT|<riga>                   una riga da stampare nel report, com'è; una
+                                  che la sezione contiene già non si ripete
 
   `--session` è la session a cui torna la risposta: assente,
   `CLAUDE_CODE_SESSION_ID`. `--guide` lo passa chi guida il passo, quando
@@ -65,6 +68,7 @@ import drive_state  # noqa: E402
 import flow_deck  # noqa: E402
 import orchestrator_common  # noqa: E402
 import orchestrator_state  # noqa: E402
+import report_section  # noqa: E402
 import task_refs  # noqa: E402
 
 NO_PARENT = 3
@@ -192,8 +196,11 @@ def command_request(project_root, task, skill, session, as_guide, section):
         print(f"ERROR: task file di {task} non trovato in {project_root}", file=sys.stderr)
         return 1
     for warning in decider.warnings:
-        print(f"REPORT|⚠ Direttive del triage: {warning}")
-    if not decider.reference:
+        line = f"⚠ Direttive del triage: {warning}"
+        if line not in section:
+            print(f"REPORT|{line}")
+    section = report_section.for_ancestor(section)
+    if not decider.reference or not section:
         print("REQUEST=nessuna")
         return 0
     guide = "" if as_guide else guide_of(project_root, task, session)

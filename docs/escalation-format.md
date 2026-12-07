@@ -6,7 +6,7 @@ Quattro attori, ognuno con un compito:
 
 | Attore | Che cosa fa | Dove |
 |---|---|---|
-| la session della task | chiede la session dell'antenato alla fine del report, e registra le decisioni quando arrivano | `run-task`, `checkpoint-task` |
+| la session della task | chiede la session dell'antenato alla fine del report, e registra le decisioni quando arrivano | `run-task`, `checkpoint-task`, `checkpoint-perimeter` |
 | `escalation.py` | trova l'antenato che decide e inoltra la richiesta al deck | plugin, da `scripts/task/escalate.sh` |
 | `loom-deck-escalate` | tiene la coda dell'antenato e lancia le sue session, una alla volta | pacchetto npm `@lamemind/loom-deck` |
 | la session dell'antenato | decide le segnalazioni coperte dalla direttiva e lascia le altre all'utente | skill `decide-signals` |
@@ -25,18 +25,20 @@ La session della task non lancia nessuna session: la richiede. Il lancio spetta 
 
 ## La richiesta
 
-La session della task invia la richiesta subito prima di stampare la sezione `🚦 Segnalazioni`, quando la sezione contiene almeno una segnalazione. La sezione arriva allo script da stdin, perché nel transcript non c'è ancora:
+La session della task invia la richiesta subito prima di stampare la sezione `🚦 Segnalazioni`, quando la sezione contiene almeno una segnalazione aperta. La sezione arriva allo script da stdin, perché nel transcript non c'è ancora:
 
 ```bash
-escalate.sh request <TaskID> --skill run-task|checkpoint-task [--session <sessionId> --guide] < sezione
+escalate.sh request <TaskID> --skill run-task|checkpoint-task|checkpoint-perimeter [--session <sessionId> --guide] < sezione
 ```
 
 | `REQUEST=` | Che cosa è successo | Le segnalazioni |
 |---|---|---|
 | `inviata` | la richiesta è nella coda dell'antenato | le decide l'antenato; l'utente può rispondere prima |
-| `nessuna` | nessun antenato ha una direttiva | restano all'utente |
+| `nessuna` | nessun antenato ha una direttiva, oppure nessuna segnalazione spetta a un antenato | restano all'utente |
 | `guidata` | un orchestrator o una conversazione con `drive-task` guida il passo | le riceve chi guida (§Il passo guidato) |
 | `rifiutata` | l'antenato c'è, ma la sua session non si può lanciare nel suo repo | restano all'utente, e mai a un antenato più lontano |
+
+**L'antenato riceve le sole segnalazioni che può decidere**, e le seleziona lo script dalla sezione intera. Restano fuori quelle che una direttiva `mechanical` ha già deciso, perché la session della task le eseguirebbe due volte, e quelle che arrivano all'utente senza passare dall'antenato, riconoscibili dalla riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa` (`triage-format.md` §Le direttive).
 
 Ogni riga `REPORT|<testo>` va stampata in fondo alla sezione. Il report si chiude senza attendere: nessun livello del triage ferma il lavoro che ha prodotto la segnalazione.
 
@@ -44,7 +46,7 @@ La session dell'antenato **non si può lanciare** quando manca il comando del de
 
 ### Il passo guidato
 
-In un passo lanciato da un orchestrator o da `drive-task` decide chi guida, se l'utente gli ha dato una delega sulle segnalazioni. Senza delega le segnalazioni passano dall'antenato e poi dall'utente. Solo chi guida sa se la delega c'è, quindi la session del passo non chiede da sé: `escalate.sh` riconosce il passo guidato dalla variabile `LOOM_ORCHESTRATOR`, oppure dallo stato `.claude/loom/drive/T<id>.md` aperto su quella session e tenuto da una conversazione viva. Chi guida invia la richiesta con `--guide` e con il `sessionId` del passo, a cui torna la risposta.
+In un passo lanciato da un orchestrator o da `drive-task` decide chi guida, se l'utente gli ha dato una delega sulle segnalazioni. Le direttive `mechanical` vengono applicate prima, dalla session del passo, e le segnalazioni `reserved` e `interpella` arrivano all'utente anche quando chi guida ha una delega (`directives-contract.md` di factory, §La valutazione). Senza delega le segnalazioni passano dall'antenato e poi dall'utente. Solo chi guida sa se la delega c'è, quindi la session del passo non chiede da sé: `escalate.sh` riconosce il passo guidato dalla variabile `LOOM_ORCHESTRATOR`, oppure dallo stato `.claude/loom/drive/T<id>.md` aperto su quella session e tenuto da una conversazione viva. Chi guida invia la richiesta con `--guide` e con il `sessionId` del passo, a cui torna la risposta.
 
 ## La coda
 
@@ -67,7 +69,7 @@ Ogni comando vuole `--root <repo dell'antenato>` quando parte da un altro repo, 
 
 La session esegue la skill `decide-signals` sulla richiesta. La sua autorità è la direttiva, non la delega che l'utente ha dato in chat a un'altra conversazione: vale per ogni session dell'antenato, e quindi anche per una lanciata da un processo. La session rilegge la direttiva dalla sede prima di decidere, perché fra la richiesta e la decisione l'utente può averla revocata.
 
-**La session decide ciò che il `Trigger` della direttiva descrive, e sceglie fra le uscite della sua `Action`.** Restano sempre all'utente, e nessuna direttiva riduce l'elenco: un'azione irreversibile, un cambio dello scope dell'antenato, una decisione architetturale di alto livello, l'approvazione di un permesso e un'azione negata dal controllo dei permessi.
+**La session decide ciò che il `Trigger` della direttiva descrive, e sceglie fra le uscite della sua `Action`.** Restano sempre all'utente, e nessuna direttiva riduce l'elenco (`directives-contract.md` di factory, §Il parent): un'azione irreversibile, un cambio dello scope dell'antenato, una decisione architetturale di alto livello, l'approvazione di un permesso e un'azione negata dal controllo dei permessi.
 
 La session non scrive file e non esegue rimedi. Gli scenari li scrive e le uscite le esegue la session della task, perché una risposta data in un'altra session non viene registrata da nessuno (`triage-format.md` §Il report e la risposta).
 
@@ -109,7 +111,7 @@ Una tab con un permission mode diverso da quello della session dell'antenato tra
 
 ## La risposta nella session della task
 
-La session della task riconosce la firma, verifica la direttiva nella sede e registra le decisioni (`triage-format.md` §La decisione su delega). La regola operativa si trova nel body di `run-task` e di `checkpoint-task`, perché il body è nel transcript quando la risposta arriva.
+La session della task riconosce la firma, verifica la direttiva nella sede e registra le decisioni (`triage-format.md` §La decisione su delega). La regola operativa si trova nel body di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter`, perché il body è nel transcript quando la risposta arriva.
 
 - **Le decisioni** diventano scenari con `Chi: delega`, le parole della direttiva in `Delega` e il suo id in `Directive`. «subito» e «task» vengono eseguiti come se li avesse scritti l'utente.
 - **Le segnalazioni lasciate all'utente** non producono nessuno scenario: la session le ristampa nella sezione `🚦 Segnalazioni` del testo finale, ognuna col suo pacchetto, e non invia una seconda richiesta.

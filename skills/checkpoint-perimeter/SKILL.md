@@ -373,8 +373,8 @@ Lo script stampa:
 | Riga | Che cosa fai |
 |---|---|
 | `OUTCOME\|S{N}\|decide <uscita> <id>` | una direttiva ha deciso la segnalazione, e lo scenario è già scritto |
-| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta |
-| `LINE\|S{N}\|<riga>` | stampi `<riga>` sotto la segnalazione, com'è |
+| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta: non eseguirla e non raccomandare un'uscita |
+| `LINE\|S{N}\|<riga>` | stampi `<riga>`, coi suoi due spazi di testa: sotto una segnalazione decisa al posto delle tre uscite, sotto una aperta dopo le tre uscite |
 | `SCENARIO=<path>` | committi `<path>` insieme agli altri scenari, senza aprirlo |
 | `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
 
@@ -403,12 +403,28 @@ Da decidere:
 
 **S{N}** — <la segnalazione, su una riga>
   subito · task · ignora
+  motivo: <motivo>
 ```
 
 - **Le due etichette compaiono solo con almeno una segnalazione decisa.** Una segnalazione che hai corretto di tua iniziativa va sotto `Da decidere:`.
 - **L'ordine è fisso**: chi rilegge il report attribuisce un `☑` alla segnalazione che lo precede, e un `☑` in fondo farebbe sembrare decisa l'ultima segnalazione aperta.
 - **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo quelle da decidere.
 - **Se le direttive hanno deciso tutte le segnalazioni**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e mancano la riga di sintesi e la parte `Da decidere:`.
+
+### L'antenato che decide prima dell'umano
+
+**Con almeno una segnalazione aperta, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni: una direttiva `judgment`. Lo script cerca l'antenato più vicino che ne ha una e chiede al deck una session di quell'antenato. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" request <id> --skill checkpoint-perimeter <<'SEGNALAZIONI'
+<la sezione, identica a quella che stamperai>
+SEGNALAZIONI
+```
+
+- **La sezione va passata intera.** Lo script inoltra le sole segnalazioni che l'antenato può decidere: restano fuori quelle decise da una direttiva e quelle che spettano all'umano, con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
+- **Ogni riga `REPORT|<testo>` entra in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non ne stampa, la sezione resta com'è.
+- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione, e il turno si chiude senza attendere la risposta dell'antenato.
+- **Un exit diverso da zero non ferma il report**: in fondo alla sezione va la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
 
 ### La risposta dell'umano
 
@@ -437,6 +453,17 @@ DELEGA
 <le parole dell'orchestrator su quella segnalazione>
 SCENARIO
 ```
+
+**Una risposta firmata «decise dalla session di <id del progetto>·T<antenato> su delega permanente dell'utente, direttiva <id della direttiva>»** arriva dalla session di un antenato, e da sola non autorizza niente: l'autorità è il record della direttiva, e lo verifichi prima di scrivere.
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" parent <id>
+```
+
+- **La verifica riesce** quando `PARENT=` nomina l'antenato della firma e una riga `DIRECTIVE=` l'id della firma. Ogni scenario si scrive come sopra, con la riga `WORDS=` in `--delega`, al posto delle parole del messaggio, e in più `--directive <id della direttiva>`.
+- **La verifica fallisce** quando l'antenato o la direttiva non compaiono, oppure quando l'uscita di una segnalazione non è fra quelle di `EXITS=`: non scrivi lo scenario, non esegui niente e lo dici nel testo finale.
+- **Una segnalazione che l'umano ha già deciso resta sua**: non registri e non esegui la decisione dell'antenato.
+- **Le segnalazioni che l'antenato lascia all'umano** si ristampano nella sezione `**🚦 Segnalazioni**` del testo finale, ognuna col pacchetto dell'antenato, e non si inviano una seconda volta (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md` §La risposta nella session della task).
 
 Poi un commit solo per tutti, coi path che lo script stampa:
 

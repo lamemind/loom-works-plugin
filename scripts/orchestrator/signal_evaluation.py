@@ -32,7 +32,9 @@ Stampa:
                                   reserved · interpella <id> ·
                                   decide <uscita> <id> · conflict <id>, <id>… ·
                                   uncovered
-  LINE|S<n>|<riga>                la riga da stampare sotto la segnalazione, com'è
+  LINE|S<n>|<riga>                la riga da stampare sotto la segnalazione, com'è:
+                                  l'uscita di una decisa, o il motivo per cui
+                                  resta aperta; senza una sede letta nessun motivo
   SCENARIO=<path>                 lo scenario di una segnalazione decisa, da
                                   committare; `triage.sh` lo ha scritto
   REPORT|<riga>                   una riga da stampare nel report, com'è
@@ -225,6 +227,7 @@ def command(project_root, task, skill, text):
     stopped = ancestors.stop_warning(repos, chain) if readable else ""
     if stopped:
         warnings.append(stopped)
+    left_open = False
     for signal in signals:
         outcome = evaluate(signal, seat.mechanical(), node, lineage)
         path = None
@@ -240,8 +243,14 @@ def command(project_root, task, skill, text):
         if path:
             print(f"LINE|{signal.id}|{report_section.decided_line(outcome.exit, outcome.directives[0].id)}")
             print(f"SCENARIO={path}")
+        elif readable:
+            reason = report_section.reason_line(outcome.kind, [directive.id for directive in outcome.directives])
+            print(f"LINE|{signal.id}|{reason}")
+            left_open = True
     for warning in warnings:
         print(f"REPORT|⚠ Direttive del triage: {warning}")
+    if left_open:
+        print("REPORT|Default: senza una tua risposta nessuna uscita viene registrata.")
     return 0
 
 
