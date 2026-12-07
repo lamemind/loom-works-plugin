@@ -238,9 +238,8 @@ def main():
     arguments = parse_arguments()
     project_root = os.path.abspath(arguments.project_root) if arguments.project_root \
         else orchestrator_common.find_project_root(os.getcwd())
-    match = task_refs.REFERENCE.match(arguments.task)
-    task = task_refs.Repos(project_root).normalize(arguments.task) if match else None
-    if task is None or task_refs.project_of(task):
+    task = task_refs.own_task(project_root, arguments.task)
+    if task is None:
         print(f"ERROR: id task malformato: '{arguments.task}' (atteso T<numero> del progetto)", file=sys.stderr)
         return 1
     if arguments.command == "parent":

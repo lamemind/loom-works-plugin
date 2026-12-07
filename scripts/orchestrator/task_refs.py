@@ -133,6 +133,13 @@ class Repos:
         return f"{project}{SEPARATOR}{path}" if project else path
 
 
+def own_task(project_root, reference):
+    """`T<n>` di una task del progetto, scritta con o senza il suo id; `None`
+    per una task di un altro progetto e per un testo che non è un riferimento."""
+    task = Repos(project_root).normalize(reference)
+    return None if task is None or project_of(task) else task
+
+
 def config_docs_root(root):
     try:
         with open(os.path.join(root, orchestrator_common.PROJECT_CONFIG), encoding="utf-8") as config_handle:
