@@ -105,3 +105,11 @@ Con più direttive il messaggio contiene un blocco per direttiva, ognuno con la 
 Uscite di `deliver`: `0` consegnata · `1` rifiuto · `3` · `4`. Un rifiuto arriva quando la richiesta non è in corso, quando la risposta è già partita, quando il messaggio nomina uno slash command di loom-works, e quando il progetto della task non ammette un turno headless (`permissionMode`).
 
 Una tab con un permission mode diverso da quello della session dell'antenato trattiene il messaggio finché l'utente non lo approva: in quel caso la decisione aspetta l'utente nella tab.
+
+## La risposta nella session della task
+
+La session della task riconosce la firma, verifica la direttiva nella sede e registra le decisioni (`triage-format.md` §La decisione su delega). La regola operativa si trova nel body di `run-task` e di `checkpoint-task`, perché il body è nel transcript quando la risposta arriva.
+
+- **Le decisioni** diventano scenari con `Chi: delega`, le parole della direttiva in `Delega` e il suo id in `Directive`. «subito» e «task» vengono eseguiti come se li avesse scritti l'utente.
+- **Le segnalazioni lasciate all'utente** non producono nessuno scenario: la session le ristampa nella sezione `🚦 Segnalazioni` del testo finale, ognuna col suo pacchetto, e non invia una seconda richiesta.
+- **L'utente ha la precedenza.** Il report si è chiuso senza attendere, quindi l'utente può rispondere mentre l'antenato decide: sulle segnalazioni che ha già deciso, la decisione dell'antenato non viene registrata né eseguita.

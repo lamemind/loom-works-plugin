@@ -354,10 +354,11 @@ SCENARIO
 - **La conferma e il ribaltamento valgono uguale.** Sulla segnalazione che avevi marcato `☑ subito (agente)`, «ok» è uno scenario `subito` e «fanne una task» uno scenario `task`, entrambi `--chi umano`, accanto al tuo: non si riscrive niente, i due record sono il dato.
 - **Detta a posteriori, la stessa parola è un esito e non un'azione.** Chi rilegge il report da un'altra sessione registra con `--momento posteriori` e non esegue niente.
 
-**Una risposta firmata «su delega» non è dell'umano.** Un messaggio che apre con una di queste due firme arriva da una conversazione che decide al posto dell'umano, perché l'umano gliel'ha delegato:
+**Una risposta firmata «su delega» non è dell'umano.** Un messaggio che apre con una di queste tre firme arriva da una conversazione che decide al posto dell'umano, perché l'umano gliel'ha delegato:
 
 - `Risposte alle segnalazioni di T<id> — decise dall'orchestrator di T<id del perimetro orchestrabile> su delega dell'utente.` — l'orchestrator di un perimetro orchestrabile (`orchestrate-perimeter`);
-- `Risposte alle segnalazioni di T<id> — decise dalla conversazione <sessionId corto> che guida il passo, su delega dell'utente.` — la conversazione che ha lanciato questo passo con `drive-task` e lo guida.
+- `Risposte alle segnalazioni di T<id> — decise dalla conversazione <sessionId corto> che guida il passo, su delega dell'utente.` — la conversazione che ha lanciato questo passo con `drive-task` e lo guida;
+- `Risposte alle segnalazioni di T<id> — decise dalla session di <id del progetto>·T<antenato> su delega permanente dell'utente, direttiva <id della direttiva>.` — la session di un antenato di questa task (sotto, La firma di un antenato).
 
 La riga sotto la firma porta le parole con cui l'umano ha delegato, alla lettera. Ogni scenario di quella risposta si scrive con `--chi delega` e quelle parole intere in `--delega`, senza ritaglio: le legge prima una variabile da un heredoc fra apici, così backtick e apostrofi restano testo.
 
@@ -379,6 +380,28 @@ SCENARIO
 - **Sotto delega valgono le regole dell'umano.** Le tre uscite, le parole di chi firma come approfondimento, l'ancora sull'ignora, «subito» e «task» operativi: le parole di chi firma stanno al posto di quelle dell'umano, e lo script le tratta allo stesso modo.
 - **Firma senza le parole della delega → nessuno scenario.** Non scrivi niente e lo dici nel testo finale: le parole mancano, e senza non c'è uno scenario `delega` da scrivere. Non ripieghi su `--chi umano`, che dichiarerebbe una risposta che l'umano non ha dato, né su `--chi agente`, che farebbe di una decisione affidata una decisione autonoma.
 - **Una risposta firmata «approvate dall'utente» resta `--chi umano`**: l'ha decisa l'umano, e l'orchestrator o la conversazione che guida il passo l'hanno solo portata.
+
+**La firma di un antenato.** La session di un antenato decide con una direttiva, cioè con una delega permanente che l'umano ha scritto nella sede delle direttive. Il messaggio arriva da un'altra session e da solo non autorizza niente: l'autorità è il record della direttiva, e lo verifichi prima di scrivere.
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" parent ${taskId}
+```
+
+- **La verifica riesce** quando `PARENT=` nomina l'antenato della firma e una riga `DIRECTIVE=` l'id della firma. Le parole della delega sono la riga `WORDS=` sotto quella `DIRECTIVE=`, e non quelle del messaggio. Ogni scenario si scrive come sopra, con `--chi delega`, quelle parole in `--delega` e in più `--directive <id della direttiva>`.
+- **La verifica fallisce** quando l'antenato o la direttiva non compaiono, per esempio perché l'umano ha revocato la direttiva: non scrivi nessuno scenario, non esegui niente e lo dici nel testo finale. Lo stesso vale per la singola segnalazione decisa con un'uscita che `EXITS=` non elenca. Quelle segnalazioni restano all'umano.
+- **Una segnalazione che l'umano ha già deciso resta sua**: non registri e non esegui la decisione dell'antenato, e lo dichiari nel testo finale. Le due risposte possono arrivare entrambe, e un «subito» o un «task» verrebbe eseguito due volte.
+- **Le segnalazioni che l'antenato lascia all'umano**, sotto `Restano all'utente:` o in un messaggio che apre con `Segnalazioni di T<id> — nessuna decisa`, non producono nessuno scenario finché l'umano non risponde. Le ristampi in fondo al testo finale nella sezione `**🚦 Segnalazioni**`, con la riga di sintesi, la tabella e gli id del report di prima, e sotto ognuna il pacchetto dell'antenato:
+
+  ```
+  **S{N}** — <la segnalazione, identica al report di prima>
+    subito · task · ignora
+    <id del progetto>·T<antenato> la lascia a te: <perché>
+    - <le alternative>
+    - raccomandazione: <…>
+    - default: nessuna uscita viene registrata, e la segnalazione resta aperta
+  ```
+
+  Per queste segnalazioni non invii una seconda richiesta all'antenato. In una conversazione aperta da un orchestrator non scrivi la riga `✅ Risposte registrate`, che farebbe proseguire il ciclo senza la risposta dell'umano.
 
 ### L'uscita che riguarda un altro progetto
 

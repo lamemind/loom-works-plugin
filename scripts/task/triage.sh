@@ -4,7 +4,8 @@
 # Usage:
 #   triage.sh scenario --slug <slug> --uscita subito|task|ignora
 #                      --chi umano|agente|delega --momento flusso|posteriori --skill <nome>
-#                      [--delega <testo>] [--progetto <id>] [--sessione <id>]
+#                      [--delega <testo> [--directive <id>]]
+#                      [--progetto <id>] [--sessione <id>]
 #                      [--ancora <path>]... [--no-commit]
 #                      [--segnalazione <testo>] [--approfondimento <testo>]
 #                      [--gravita bassa|media|alta --semplicita bassa|media|alta
@@ -78,6 +79,15 @@
 # scritto senza non si completa dopo. Campo di header `Delega`, subito dopo `Chi`.
 # --delega con un altro autore e' un rifiuto: il record non avrebbe dove scriverlo.
 #
+# DIRECTIVE — l'id della direttiva del triage su cui si fonda una decisione su
+# delega: la session di un antenato decide con una delega permanente, che e' un
+# record nella sede delle direttive (docs/escalation-format.md). L'id sta in un
+# campo suo, e non dentro Delega, che resta una citazione intatta: con l'id si
+# contano le decisioni prese con ciascuna direttiva, e uno scenario scritto senza
+# non si completa dopo. Campo di header dopo Delega, solo con --chi delega. Lo
+# script ne controlla la forma e non l'esistenza: la sede puo' mancare su chi
+# rilegge, e chi riceve la firma l'ha gia' verificata.
+#
 # IGNORA — «non si fa, e se torna parla»: scrive lo scenario, e una segnalazione
 # che torna arriva di nuovo all'umano. Le ancore sono obbligatorie e stanno nel
 # campo Ancore dello scenario: sono la chiave che accoppia la segnalazione che
@@ -106,7 +116,8 @@
 #            1 input malformato, --uscita scarto, ignora con chi = agente,
 #              ancora assente o inesistente, approfondimento con chi = agente o
 #              su piu' righe, chi = delega senza --delega o --delega con un
-#              altro autore, gravita', semplicita' o bloccante fuori vocabolario
+#              altro autore, --directive con un altro autore o fuori forma,
+#              gravita', semplicita' o bloccante fuori vocabolario
 #              o passati non tutti e tre, progetto o sessione non risolvibili —
 #              NESSUNA scrittura
 #            2 scenario gia' esistente con lo stesso id — NESSUNA scrittura
@@ -142,8 +153,8 @@ fail() {
 cmd_scenario() {
     local slug="" uscita="" chi="" momento="" skill="" progetto="" sessione=""
     local segnalazione="" approfondimento="" delega="" no_commit=0
-    local gravita="" semplicita="" bloccante=""
-    local seg_flag=0 appro_flag=0 delega_flag=0 peso_flags=0
+    local gravita="" semplicita="" bloccante="" directive=""
+    local seg_flag=0 appro_flag=0 delega_flag=0 peso_flags=0 directive_flag=0
     local -a ancore=()
 
     while [[ $# -gt 0 ]]; do
@@ -159,6 +170,7 @@ cmd_scenario() {
             --segnalazione) segnalazione="${2:-}"; seg_flag=1; shift 2 ;;
             --approfondimento) approfondimento="${2:-}"; appro_flag=1; shift 2 ;;
             --delega)       delega="${2:-}"; delega_flag=1; shift 2 ;;
+            --directive)    directive="${2:-}"; directive_flag=1; shift 2 ;;
             --gravita)      gravita="${2:-}"; peso_flags=$((peso_flags | 1)); shift 2 ;;
             --semplicita)   semplicita="${2:-}"; peso_flags=$((peso_flags | 2)); shift 2 ;;
             --bloccante)    bloccante="${2:-}"; peso_flags=$((peso_flags | 4)); shift 2 ;;
@@ -189,6 +201,12 @@ cmd_scenario() {
             && fail 1 "la delega sta su UNA riga: e' un campo di header — parole su piu' righe si uniscono con uno spazio"
     elif (( delega_flag )); then
         fail 1 "--delega vale solo con --chi delega: lo scenario di '${chi}' non ha dove scriverla"
+    fi
+    if (( directive_flag )); then
+        [[ "$chi" == delega ]] \
+            || fail 1 "--directive vale solo con --chi delega: lo scenario di '${chi}' non ha dove scriverla"
+        [[ "$directive" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*$ ]] \
+            || fail 1 "--directive fuori forma: '${directive}' (atteso l'id di un record della sede, YYYY-MM-DD-HHMM-<slug>)"
     fi
 
     if (( peso_flags )); then
@@ -319,6 +337,7 @@ cmd_scenario() {
         # Solo con l'autore delega, subito dopo Chi: e' cio' che qualifica chi
         # ha deciso. Senza, il record e' identico a quello di prima del campo.
         [[ "$chi" == delega ]] && printf -- '- **Delega**: %s\n' "$delega"
+        (( directive_flag )) && printf -- '- **Directive**: %s\n' "$directive"
         printf -- '- **Momento**: %s\n' "$momento"
         printf -- '- **Skill**: %s\n' "$skill"
         printf -- '- **Progetto**: %s\n' "$progetto"
@@ -381,8 +400,9 @@ cmd_scenario() {
 # `approfondimento.delega` — e non entra in nessuna riga di prima: le parole
 # di chi decide su delega non sono il criterio dell'umano, e chi legge una cella per nome deve
 # trovarle col significato che avevano. Un record `delega` e' valido solo col
-# campo Delega, e un campo Delega su un altro autore lo rende malformato: e' la
-# stessa regola con cui lo scenario si scrive.
+# campo Delega, e un campo Delega o Directive su un altro autore lo rende
+# malformato: e' la stessa regola con cui lo scenario si scrive. La riga
+# `directive` conta gli scenari su delega decisi con una direttiva.
 #
 # Gravita', Semplicita' del rimedio e Bloccante non hanno righe: li legge chi
 # decide un'uscita, non chi conta. Valgono pero' nel filtro di validita' con la
@@ -430,22 +450,23 @@ cmd_conta() {
             # aggiunto solo alla split finirebbe fra i malformati.
             ok = (usc ~ /^(subito|task|scarto|ignora)$/ && chi ~ /^(umano|agente|delega)$/ &&
                   mom ~ /^(flusso|posteriori)$/ && dat ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$/ &&
-                  (chi == "delega") == del && !(chi == "agente" && app) &&
+                  (chi == "delega") == del && !(chi != "delega" && dir) && !(chi == "agente" && app) &&
                   (hgra + hsem + hblo == 0 ||
                    (hgra + hsem + hblo == 3 && gra ~ /^(bassa|media|alta)$/ && sem ~ /^(bassa|media|alta)$/ &&
                     (blo == "no" || blo ~ /^sì, per [^ \t]/))))
-            conta("tot", ok, usc, chi, mom, dat, app)
-            if (dal != "" && dat >= dal) conta("dal", ok, usc, chi, mom, dat, app)
+            conta("tot", ok, usc, chi, mom, dat, app, dir)
+            if (dal != "" && dat >= dal) conta("dal", ok, usc, chi, mom, dat, app, dir)
         }
-        function conta(k, ok, usc, chi, mom, dat, app) {
+        function conta(k, ok, usc, chi, mom, dat, app, dir) {
             if (!ok) { n[k, "malformati"]++; return }
             n[k, "scenari"]++; n[k, chi]++; n[k, usc "." chi]++; n[k, mom]++
             if (app && chi == "umano")  n[k, "approfondimento"]++
             if (app && chi == "delega") n[k, "approfondimento.delega"]++
+            if (dir) n[k, "directive"]++
             if (primo[k] == "" || dat < primo[k]) primo[k] = dat
             if (dat > ultimo[k]) ultimo[k] = dat
         }
-        FNR == 1 { chiudi(); aperto = 1; usc = chi = mom = dat = ses = gra = sem = blo = ""; app = del = hgra = hsem = hblo = 0 }
+        FNR == 1 { chiudi(); aperto = 1; usc = chi = mom = dat = ses = gra = sem = blo = ""; app = del = dir = hgra = hsem = hblo = 0 }
         /^- \*\*Uscita\*\*:/   { usc = campo($0) }
         /^- \*\*Chi\*\*:/      { chi = campo($0) }
         /^- \*\*Momento\*\*:/  { mom = campo($0) }
@@ -453,6 +474,7 @@ cmd_conta() {
         /^- \*\*Sessione\*\*:/ { ses = campo($0) }
         /^- \*\*Approfondimento\*\*:/ { app = 1 }
         /^- \*\*Delega\*\*:/   { del = (campo($0) != "") }
+        /^- \*\*Directive\*\*:/ { dir = 1 }
         /^- \*\*Gravità\*\*:/  { gra = campo($0); hgra = 1 }
         /^- \*\*Semplicità del rimedio\*\*:/ { sem = campo($0); hsem = 1 }
         /^- \*\*Bloccante\*\*:/ { blo = campo($0); hblo = 1 }
@@ -460,7 +482,7 @@ cmd_conta() {
             chiudi()
             # Il numero di righe lo da split: una chiave aggiunta alla lista
             # entra nella tabella senza toccare il ciclo.
-            nchiavi = split("scenari umano agente delega subito.umano subito.agente subito.delega task.umano task.agente task.delega scarto.umano scarto.agente scarto.delega ignora.umano ignora.agente ignora.delega flusso posteriori approfondimento approfondimento.delega malformati", chiavi, " ")
+            nchiavi = split("scenari umano agente delega subito.umano subito.agente subito.delega task.umano task.agente task.delega scarto.umano scarto.agente scarto.delega ignora.umano ignora.agente ignora.delega flusso posteriori approfondimento approfondimento.delega directive malformati", chiavi, " ")
             printf "chiave\ttotale"; if (dal != "") printf "\tdal %s", dal; printf "\n"
             for (i = 1; i <= nchiavi; i++) {
                 c = chiavi[i]
