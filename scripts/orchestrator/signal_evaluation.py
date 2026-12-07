@@ -5,8 +5,9 @@ signal_evaluation — le segnalazioni di un report confrontate con le direttive
 Contratto: `triage/directives-contract.md` di factory, §La valutazione; il lato
 loom-works è `docs/triage-format.md` §Le direttive. Il confronto spetta a questo
 comando e non all'agente del report, che dichiara i valori senza conoscere le
-direttive: per questo l'output nomina una direttiva con il solo id, e non ne
-riporta mai il trigger né le parole.
+direttive: per questo l'output nomina una direttiva con il solo id, senza il
+trigger né le parole, e lo scenario di una decisione, che contiene le parole, lo
+scrive il comando.
 
 Uso:
   python -I signal_evaluation.py [--project-root <root>] <TaskID> --skill <nome> < dichiarazione
@@ -31,6 +32,8 @@ Stampa:
                                   reserved · interpella <id> ·
                                   decide <uscita> <id> · conflict <id>, <id>… ·
                                   uncovered
+  SCENARIO=<path>                 lo scenario di una segnalazione decisa, da
+                                  committare; `triage.sh` lo ha scritto
   REPORT|<riga>                   una riga da stampare nel report, com'è
 
 Exit: 0 · 1 errore d'uso, dichiarazione malformata o task file mancante, e in
@@ -40,6 +43,7 @@ questo caso nessuna segnalazione viene decisa.
 import argparse
 import os
 import re
+import subprocess
 import sys
 
 sys.dont_write_bytecode = True
@@ -55,6 +59,8 @@ FIELD = re.compile(r"^(slug|severity|simplicity|blocking|reserved|path):\s*(.*?)
 REQUIRED = ("slug", "severity", "simplicity", "blocking", "reserved")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 BLOCKING = re.compile(r"^sì, per \S")
+TRIAGE_TIMEOUT_S = 60
+SCENARIO_PATH = re.compile(r"^-> scenario scritto: (.+)$", re.M)
 
 
 class BadDeclaration(Exception):
@@ -162,13 +168,41 @@ def evaluate(signal, mechanical, node, lineage):
     return Outcome("decide", exit_name, deciding[:1])
 
 
+def write_scenario(project_root, signal, exit_name, directive, skill):
+    """`(path, None)`, o `(None, motivo)` quando `triage.sh` rifiuta lo scenario.
+
+    `PROJECT_ROOT` si toglie perché `triage.sh` lo preferirebbe alla cartella in
+    cui parte."""
+    script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "task", "triage.sh")
+    arguments = ["bash", script, "scenario", "--slug", signal.fields["slug"], "--uscita", exit_name,
+                 "--chi", "delega", "--delega", directive.words, "--directive", directive.id, "--mechanical",
+                 "--momento", "flusso", "--skill", skill, "--gravita", signal.fields["severity"],
+                 "--semplicita", signal.fields["simplicity"], "--bloccante", signal.fields["blocking"],
+                 "--segnalazione", signal.text, "--no-commit"]
+    if exit_name == "ignora":
+        for path in signal.paths:
+            arguments += ["--ancora", path]
+    environment = dict(os.environ)
+    environment.pop("PROJECT_ROOT", None)
+    try:
+        completed = subprocess.run(arguments, cwd=project_root, env=environment, stdin=subprocess.DEVNULL,
+                                   capture_output=True, encoding="utf-8", errors="replace", timeout=TRIAGE_TIMEOUT_S)
+    except (OSError, subprocess.SubprocessError) as error:
+        return None, str(error)
+    written = SCENARIO_PATH.search(completed.stdout)
+    if completed.returncode == 0 and written:
+        return written.group(1), None
+    lines = completed.stderr.strip().splitlines() or [f"triage.sh uscita {completed.returncode}"]
+    return None, lines[-1].removeprefix("[triage] ERROR: ")
+
+
 def place(repos, reference):
     """`(progetto, T<n>)` di un riferimento, come li nomina un `Territory`."""
     qualified = repos.qualify(reference)
     return task_refs.project_of(qualified), task_refs.task_number(qualified)
 
 
-def command(project_root, task, text):
+def command(project_root, task, skill, text):
     try:
         signals = read_declaration(text)
     except BadDeclaration as problem:
@@ -185,11 +219,25 @@ def command(project_root, task, text):
     print(f"SEAT={'letta' if readable else 'assente' if seat.absent else 'irraggiungibile'}")
     node = place(repos, task)
     lineage = [place(repos, reference) for reference in chain.ancestors]
-    for signal in signals:
-        print(f"OUTCOME|{signal.id}|{evaluate(signal, seat.mechanical(), node, lineage)}")
     warnings = seat.warnings()
     stopped = ancestors.stop_warning(repos, chain) if readable else ""
-    for warning in [*warnings, *([stopped] if stopped else [])]:
+    if stopped:
+        warnings.append(stopped)
+    for signal in signals:
+        outcome = evaluate(signal, seat.mechanical(), node, lineage)
+        path = None
+        if outcome.kind == "decide":
+            directive = outcome.directives[0]
+            path, reason = write_scenario(project_root, signal, outcome.exit, directive, skill)
+            if path is None:
+                # Una decisione senza scenario non sarebbe riconducibile alla
+                # direttiva: la segnalazione prosegue come non coperta.
+                outcome = Outcome("uncovered")
+                warnings.append(f"{signal.id} non viene decisa con la direttiva `{directive.id}`: {reason}")
+        print(f"OUTCOME|{signal.id}|{outcome}")
+        if path:
+            print(f"SCENARIO={path}")
+    for warning in warnings:
         print(f"REPORT|⚠ Direttive del triage: {warning}")
     return 0
 
@@ -213,7 +261,7 @@ def main():
         print(f"ERROR: id task malformato: '{arguments.task}' (atteso T<numero> del progetto)", file=sys.stderr)
         return 1
     sys.stdin.reconfigure(encoding="utf-8")
-    return command(project_root, task, sys.stdin.read())
+    return command(project_root, task, arguments.skill, sys.stdin.read())
 
 
 if __name__ == "__main__":

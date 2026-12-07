@@ -342,8 +342,9 @@ Lo script stampa:
 
 | Riga | Che cosa fai |
 |---|---|
-| `OUTCOME\|S{N}\|decide <uscita> <id>` | una direttiva ha deciso la segnalazione |
+| `OUTCOME\|S{N}\|decide <uscita> <id>` | una direttiva ha deciso la segnalazione, e lo scenario è già scritto |
 | `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta |
+| `SCENARIO=<path>` | committi `<path>` insieme agli altri scenari, senza aprirlo |
 | `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
 
 **Con un exit diverso da zero nessuna segnalazione è stata decisa.** Se il messaggio dice che la dichiarazione è malformata, correggine la forma, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.

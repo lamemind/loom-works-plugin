@@ -4,7 +4,7 @@
 # Usage:
 #   triage.sh scenario --slug <slug> --uscita subito|task|ignora
 #                      --chi umano|agente|delega --momento flusso|posteriori --skill <nome>
-#                      [--delega <testo> [--directive <id>]]
+#                      [--delega <testo> [--directive <id> [--mechanical]]]
 #                      [--progetto <id>] [--sessione <id>]
 #                      [--ancora <path>]... [--no-commit]
 #                      [--segnalazione <testo>] [--approfondimento <testo>]
@@ -80,13 +80,20 @@
 # --delega con un altro autore e' un rifiuto: il record non avrebbe dove scriverlo.
 #
 # DIRECTIVE — l'id della direttiva del triage su cui si fonda una decisione su
-# delega: la session di un antenato decide con una delega permanente, che e' un
-# record nella sede delle direttive (docs/escalation-format.md). L'id sta in un
+# delega: la delega permanente e' un record nella sede delle direttive, e la
+# applica la session di un antenato (docs/escalation-format.md) o il comando di
+# valutazione, signal_evaluation.py (docs/triage-format.md §Le direttive). L'id sta in un
 # campo suo, e non dentro Delega, che resta una citazione intatta: con l'id si
 # contano le decisioni prese con ciascuna direttiva, e uno scenario scritto senza
 # non si completa dopo. Campo di header dopo Delega, solo con --chi delega. Lo
 # script ne controlla la forma e non l'esistenza: la sede puo' mancare su chi
 # rilegge, e chi riceve la firma l'ha gia' verificata.
+#
+# MECHANICAL — lo scenario lo scrive il comando di valutazione, e nessuno ha
+# risposto: l'approfondimento e' un rifiuto, perche' citerebbe parole che nessuno
+# ha detto. Il flag vuole --directive, i tre valori della tabella, che sono cio'
+# che il trigger ha letto, e --momento flusso, perche' la session del report esegue
+# l'uscita. Nel record non lascia un campo.
 #
 # IGNORA — «non si fa, e se torna parla»: scrive lo scenario, e una segnalazione
 # che torna arriva di nuovo all'umano. Le ancore sono obbligatorie e stanno nel
@@ -117,6 +124,7 @@
 #              ancora assente o inesistente, approfondimento con chi = agente o
 #              su piu' righe, chi = delega senza --delega o --delega con un
 #              altro autore, --directive con un altro autore o fuori forma,
+#              --mechanical senza --directive o con un approfondimento,
 #              gravita', semplicita' o bloccante fuori vocabolario
 #              o passati non tutti e tre, progetto o sessione non risolvibili —
 #              NESSUNA scrittura
@@ -153,7 +161,7 @@ fail() {
 cmd_scenario() {
     local slug="" uscita="" chi="" momento="" skill="" progetto="" sessione=""
     local segnalazione="" approfondimento="" delega="" no_commit=0
-    local gravita="" semplicita="" bloccante="" directive=""
+    local gravita="" semplicita="" bloccante="" directive="" mechanical=0
     local seg_flag=0 appro_flag=0 delega_flag=0 peso_flags=0 directive_flag=0
     local -a ancore=()
 
@@ -171,6 +179,7 @@ cmd_scenario() {
             --approfondimento) approfondimento="${2:-}"; appro_flag=1; shift 2 ;;
             --delega)       delega="${2:-}"; delega_flag=1; shift 2 ;;
             --directive)    directive="${2:-}"; directive_flag=1; shift 2 ;;
+            --mechanical)   mechanical=1; shift ;;
             --gravita)      gravita="${2:-}"; peso_flags=$((peso_flags | 1)); shift 2 ;;
             --semplicita)   semplicita="${2:-}"; peso_flags=$((peso_flags | 2)); shift 2 ;;
             --bloccante)    bloccante="${2:-}"; peso_flags=$((peso_flags | 4)); shift 2 ;;
@@ -207,6 +216,14 @@ cmd_scenario() {
             || fail 1 "--directive vale solo con --chi delega: lo scenario di '${chi}' non ha dove scriverla"
         [[ "$directive" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*$ ]] \
             || fail 1 "--directive fuori forma: '${directive}' (atteso l'id di un record della sede, YYYY-MM-DD-HHMM-<slug>)"
+    fi
+    if (( mechanical )); then
+        (( directive_flag )) \
+            || fail 1 "--mechanical vuole --directive: la decisione e' di una direttiva, e lo scenario ne riporta l'id"
+        (( peso_flags == 7 )) \
+            || fail 1 "--mechanical vuole --gravita, --semplicita e --bloccante: sono i valori che il trigger della direttiva ha letto"
+        [[ "$momento" == flusso ]] \
+            || fail 1 "--mechanical vuole --momento flusso: la session del report esegue l'uscita"
     fi
 
     if (( peso_flags )); then
@@ -286,6 +303,8 @@ cmd_scenario() {
     if (( appro_flag )); then
         [[ -n "${approfondimento//[[:space:]]/}" ]] \
             || fail 1 "approfondimento vuoto: senza parole di chi decide il campo non si scrive — ometti --approfondimento"
+        (( mechanical )) \
+            && fail 1 "con --mechanical l'approfondimento non esiste: ha deciso un comando, e nessuno ha risposto"
         [[ "$chi" == agente ]] \
             && fail 1 "l'approfondimento porta le parole di chi risponde, l'umano o chi decide su delega: con --chi agente non c'e' ancora nessuna risposta da citare"
         [[ "$approfondimento" == *$'\n'* ]] \
@@ -400,7 +419,8 @@ cmd_scenario() {
 # `approfondimento.delega` — e non entra in nessuna riga di prima: le parole
 # di chi decide su delega non sono il criterio dell'umano, e chi legge una cella per nome deve
 # trovarle col significato che avevano. Un record `delega` e' valido solo col
-# campo Delega, e un campo Delega o Directive su un altro autore lo rende
+# campo Delega, e un campo Delega o Directive su un altro autore, o un Directive
+# che non ha la forma di un id, lo rende
 # malformato: e' la stessa regola con cui lo scenario si scrive. La riga
 # `directive` conta gli scenari su delega decisi con una direttiva.
 #
@@ -451,6 +471,7 @@ cmd_conta() {
             ok = (usc ~ /^(subito|task|scarto|ignora)$/ && chi ~ /^(umano|agente|delega)$/ &&
                   mom ~ /^(flusso|posteriori)$/ && dat ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$/ &&
                   (chi == "delega") == del && !(chi != "delega" && dir) && !(chi == "agente" && app) &&
+                  (!dir || drv ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*$/) &&
                   (hgra + hsem + hblo == 0 ||
                    (hgra + hsem + hblo == 3 && gra ~ /^(bassa|media|alta)$/ && sem ~ /^(bassa|media|alta)$/ &&
                     (blo == "no" || blo ~ /^sì, per [^ \t]/))))
@@ -466,7 +487,7 @@ cmd_conta() {
             if (primo[k] == "" || dat < primo[k]) primo[k] = dat
             if (dat > ultimo[k]) ultimo[k] = dat
         }
-        FNR == 1 { chiudi(); aperto = 1; usc = chi = mom = dat = ses = gra = sem = blo = ""; app = del = dir = hgra = hsem = hblo = 0 }
+        FNR == 1 { chiudi(); aperto = 1; usc = chi = mom = dat = ses = gra = sem = blo = drv = ""; app = del = dir = hgra = hsem = hblo = 0 }
         /^- \*\*Uscita\*\*:/   { usc = campo($0) }
         /^- \*\*Chi\*\*:/      { chi = campo($0) }
         /^- \*\*Momento\*\*:/  { mom = campo($0) }
@@ -474,7 +495,7 @@ cmd_conta() {
         /^- \*\*Sessione\*\*:/ { ses = campo($0) }
         /^- \*\*Approfondimento\*\*:/ { app = 1 }
         /^- \*\*Delega\*\*:/   { del = (campo($0) != "") }
-        /^- \*\*Directive\*\*:/ { dir = 1 }
+        /^- \*\*Directive\*\*:/ { drv = campo($0); dir = 1 }
         /^- \*\*Gravità\*\*:/  { gra = campo($0); hgra = 1 }
         /^- \*\*Semplicità del rimedio\*\*:/ { sem = campo($0); hsem = 1 }
         /^- \*\*Bloccante\*\*:/ { blo = campo($0); hblo = 1 }

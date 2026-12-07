@@ -105,6 +105,8 @@ La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quell
 
 La precedenza fra le direttive è quella di `directives-contract.md` §La valutazione.
 
+**Lo scenario di una segnalazione decisa lo scrive il comando** (`directives-contract.md` §La firma), con `Chi: delega`, le parole della direttiva in `Delega`, il suo id in `Directive` e i tre valori che il trigger ha letto. L'agente lo committa senza aprirlo, perché contiene le parole della direttiva: in un passo guidato il run e il checkpoint sono la stessa conversazione, e le parole lette dopo il primo report peserebbero sui valori del secondo. Lo scenario non ha un `Approfondimento`, perché nessuno ha risposto. Quando `triage.sh` rifiuta lo scenario, per esempio per un path dell'ignora che non esiste, la direttiva non viene applicata, la segnalazione è `uncovered` e il report ne stampa il motivo.
+
 ## La sede
 
 `{docs_root}/triage/`, sorella di `tasks/`. Un file per record, nessuna sottocartella, nessun indice.
@@ -198,7 +200,7 @@ Uno scenario deciso su delega porta le parole della delega nel campo `Delega`, s
 - **Approfondimento**: subito: è una riga di validazione nel case dei modelli, dentro il perimetro della task
 ```
 
-Uno scenario deciso dalla session di un antenato porta in `Delega` le parole della direttiva e, subito dopo, l'id della direttiva in `Directive`:
+Uno scenario deciso con una direttiva porta in `Delega` le parole della direttiva e, subito dopo, l'id della direttiva in `Directive`. Questo lo ha deciso la session di un antenato; quello deciso dal comando di valutazione (§Le direttive) ha sempre i tre valori della tabella e mai un `Approfondimento`:
 
 ```markdown
 # Il banco del deck lascia le cartelle temporanee su Windows
@@ -220,7 +222,7 @@ Uno scenario deciso dalla session di un antenato porta in `Delega` le parole del
 | `Uscita` | `subito` \| `task` \| `ignora` | vocabolario chiuso; `scarto` è un rifiuto, e vale solo negli scenari storici (§Lo scarto non esiste più) |
 | `Chi` | `umano` \| `agente` \| `delega` | obbligatorio, **senza default**; l'ignora con `agente` è un rifiuto |
 | `Delega` | testo libero, una riga | le parole con cui l'utente ha dato la delega, alla lettera; obbligatorio con `Chi: delega`, un rifiuto con gli altri autori |
-| `Directive` | `YYYY-MM-DD-HHMM-<slug>` | l'id della direttiva su cui si fonda la decisione; solo con `Chi: delega`, presente solo quando a decidere è la session di un antenato |
+| `Directive` | `YYYY-MM-DD-HHMM-<slug>` | l'id della direttiva su cui si fonda la decisione; solo con `Chi: delega`, presente solo quando a decidere è una direttiva, applicata dalla session di un antenato o dal comando di valutazione |
 | `Momento` | `flusso` \| `posteriori` | obbligatorio, **senza default** |
 | `Skill` | `[a-z0-9-]+` | token libero: il nome della skill del report |
 | `Progetto` | `[A-Za-z0-9._-]+` | l'`id` di `.claude/loom-works.json`, override `--progetto` |
@@ -234,7 +236,7 @@ Uno scenario deciso dalla session di un antenato porta in `Delega` le parole del
 
 **`Uscita` e `Chi` sono chiusi perché si contano.** `Skill` no: dice solo da quale report viene lo scenario, e una skill che adotti la sezione delle segnalazioni non deve richiedere una modifica del comando.
 
-**`Chi` non ha default**, ed è ciò che separa i tre usi del file: gli scenari con `umano` sono il corpus su cui si misura un triage delegato, quelli con `agente` sono il campione delle decisioni che l'agente ha già preso da sé, quelli con `delega` le decisioni che l'orchestrator, la conversazione che guida un passo di `drive-task` o la session di un antenato ha preso su un mandato dell'utente (§La decisione su delega).
+**`Chi` non ha default**, ed è ciò che separa i tre usi del file: gli scenari con `umano` sono il corpus su cui si misura un triage delegato, quelli con `agente` sono il campione delle decisioni che l'agente ha già preso da sé, quelli con `delega` le decisioni prese su un mandato dell'utente dall'orchestrator, dalla conversazione che guida un passo di `drive-task`, dalla session di un antenato (§La decisione su delega) o da una direttiva (§Le direttive).
 
 **`Momento` distingue la decisione che ha avuto effetto da quella che non l'ha avuto.** Nel flusso — l'umano risponde al report nella stessa conversazione — «subito» e «task» sono operativi: l'agente esegue il primo e apre la task del secondo. A posteriori — una sessione aperta dopo, che rilegge i transcript — le stesse parole sono un esito: registrano che si sarebbe voluto farlo, e nessuno lo esegue. La data non basta a distinguerli, perché una risposta a posteriori sulla segnalazione di ieri porta la data di oggi. Il campo sta nel formato dal primo record: aggiunto dopo, lascerebbe su disco due generazioni di record che un parser legge in modo diverso.
 
@@ -285,7 +287,8 @@ Un solo script, `scripts/task/triage.sh`, con due sottocomandi. Il dettaglio d'u
 
 ```bash
 triage.sh scenario --slug <slug> --uscita subito|task|ignora --chi umano|agente|delega \
-                   --momento flusso|posteriori --skill <nome> [--delega <testo> [--directive <id>]] \
+                   --momento flusso|posteriori --skill <nome> \
+                   [--delega <testo> [--directive <id> [--mechanical]]] \
                    [--progetto <id>] [--sessione <id>] \
                    [--gravita bassa|media|alta --semplicita bassa|media|alta \
                     --bloccante 'no'|'sì, per <cosa blocca>'] \
@@ -305,11 +308,13 @@ triage.sh conta [--dal <YYYY-MM-DD[ HH:MM]>] [--sessione <id>]
 
 **Le parole della delega passano solo da `--delega`**, perché lo stdin porta già segnalazione e parole di chi decide. Per tenerle intatte chi chiama le legge prima in una variabile da un heredoc fra apici, nella stessa invocazione: `DELEGA="$(cat <<'DELEGA'` … `DELEGA` `)"`, poi `--delega "$DELEGA"`. Una variabile fra virgolette doppie non riesegue il suo contenuto: backtick e `$` restano testo.
 
+**`--mechanical` lo passa solo il comando di valutazione** (§Le direttive): dice che ha deciso un comando e che nessuno ha risposto. Il flag rifiuta l'approfondimento, e richiede `--directive`, i tre valori della tabella e `--momento flusso`. Nel record non lascia un campo.
+
 **`scenario` committa da sé** il proprio file, con pathspec e senza push. Chi batcha — la skill che scrive più scenari dopo un report — passa `--no-commit` e committa i path che il comando stampa.
 
 **`conta` stampa una tabella a tab**, una riga per chiave: il totale, `umano`, `agente` e `delega`, le dodici coppie `<uscita>.<chi>` — le tre `scarto.<chi>` contano gli scenari storici (§Lo scarto non esiste più) —, i due momenti, gli scenari dell'umano con l'approfondimento (`approfondimento`) e quelli su delega (`approfondimento.delega`), gli scenari decisi con una direttiva (`directive`), i record malformati, la data del primo e dell'ultimo record. Con `--dal` aggiunge la colonna dei soli record da quella data in poi. Le righe `scarto.agente` e `ignora.agente` valgono 0 per costruzione. I tre valori della tabella non hanno righe: li legge chi decide un'uscita, non chi conta. La riga `approfondimento` conta le sole parole dell'umano; gli scenari storici dello scarto non ci entrano, perché le loro parole stavano nel record dello scarto. L'autore `delega` ha righe sue e non entra in nessuna riga dell'umano o dell'agente: chi legge una cella per nome la trova col significato di sempre.
 
-**Il filtro di validità tiene il vocabolario dei campi chiusi**: un record con un valore fuori dominio conta in `malformati` e in nessun'altra riga. Lo stesso vale per un record `delega` senza il campo `Delega`, per un campo `Delega` o `Directive` su un altro autore, per un `Approfondimento` con `Chi: agente`, e per un record coi tre valori della tabella fuori vocabolario o presenti solo in parte — la regola con cui lo scenario si scrive. Ne discende che ogni record cade in una riga: o conta in `scenari` con ogni suo campo, o conta in `malformati`.
+**Il filtro di validità tiene il vocabolario dei campi chiusi**: un record con un valore fuori dominio conta in `malformati` e in nessun'altra riga. Lo stesso vale per un record `delega` senza il campo `Delega`, per un campo `Delega` o `Directive` su un altro autore, per un `Directive` che non ha la forma di un id, per un `Approfondimento` con `Chi: agente`, e per un record coi tre valori della tabella fuori vocabolario o presenti solo in parte — la regola con cui lo scenario si scrive. Ne discende che ogni record cade in una riga: o conta in `scenari` con ogni suo campo, o conta in `malformati`.
 
 ## L'uscita eseguita in un altro progetto
 
