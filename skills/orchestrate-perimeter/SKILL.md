@@ -12,7 +12,7 @@ $ARGUMENTS
 
 ## Il ruolo
 
-I membri di un perimetro orchestrabile avanzano uno per conversazione, e nessuna conversazione vede le altre. Il flusso meccanico — aprire il passo successivo di un membro, leggere com'è finito, chiedere il checkpoint dopo un run pulito, aspettare chi va aspettato — lo porta uno **script del flusso** staccato, che esegue il **piano** del perimetro orchestrabile (`orchestration-schedule.md`, o `schedule.md` in un perimetro orchestrabile preparato prima del rename; contratto `${CLAUDE_PLUGIN_ROOT}/docs/orchestration-schedule-format.md`). L'**orchestrator** è la conversazione che lo lancia e che si sveglia solo quando serve un giudizio: lo script scrive una riga di risveglio, e l'orchestrator legge, decide, risponde. Il contratto dello script — comandi, righe, motivi di risveglio, ordini — è `${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md`: leggilo per intero al lancio.
+I membri di un perimetro orchestrabile avanzano uno per conversazione, e nessuna conversazione vede le altre. Il flusso meccanico — aprire il passo successivo di un membro, leggere com'è finito, chiedere il checkpoint dopo un run pulito, aspettare chi va aspettato — lo porta uno **script del flusso** detached, che esegue il **piano** del perimetro orchestrabile (`orchestration-schedule.md`, o `schedule.md` in un perimetro orchestrabile preparato prima del rename; contratto `${CLAUDE_PLUGIN_ROOT}/docs/orchestration-schedule-format.md`). L'**orchestrator** è la conversazione che lo lancia e che si sveglia solo quando serve un giudizio: lo script scrive una riga di risveglio, e l'orchestrator legge, decide, risponde. Il contratto dello script — comandi, righe, motivi di risveglio, ordini — è `${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md`: leggilo per intero al lancio.
 
 **Perché così.** Ogni turno dell'orchestrator rilegge tutto il suo contesto dalla cache, centinaia di migliaia di token: un turno costa per la dimensione del contesto, non per il lavoro che fa. Un orchestrator che si sveglia a ogni evento spende quasi tutto in turni che non decidono niente. Per la stessa ragione la conversazione dell'orchestrator **non cambia modello**: la cache vale per un modello solo, e un turno su un altro modello riscrive tutto il contesto.
 
@@ -442,7 +442,7 @@ Una dipendenza vera trovata a metà giro appartiene anche a `## Dependencies` de
 
 ## 5. Le tab, su richiesta dell'utente
 
-Ogni passo che lo script apre è headless: un processo `claude -p` staccato, senza tab, che non prende la tastiera dell'utente e non sposta il focus. La conversazione compare nel deck sotto la sua task, e l'utente la apre in una tab con ⏎ quando vuole guardarla: lo script lo vede e non la tocca finché la tab è viva.
+Ogni passo che lo script apre è headless: un processo `claude -p` detached, senza tab, che non prende la tastiera dell'utente e non sposta il focus. La conversazione compare nel deck sotto la sua task, e l'utente la apre in una tab con ⏎ quando vuole guardarla: lo script lo vede e non la tocca finché la tab è viva.
 
 Una **tab** nasce solo quando l'utente la chiede per **quel** passo, nella chat dell'orchestrator: «apri il run di T23 in una tab». La richiesta vale per quel passo soltanto. Lo script non scrive alle tab: il passo è dell'orchestrator dall'apertura alla chiusura.
 
