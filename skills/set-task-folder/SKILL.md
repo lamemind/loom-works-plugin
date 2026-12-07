@@ -11,11 +11,11 @@ model: haiku
 "${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
 ```
 
-Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. È un fatto per-progetto, letto dal file config del progetto in cui giri: non assumerlo e non riportarlo da un'altra sessione. Lo stato shell non sopravvive fra invocazioni Bash — risolvilo una volta e riusa il valore letterale.
+Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque compaia `{docs_root}` nel testo che segue. Il valore è specifico di ogni progetto e viene letto dal file config del progetto in cui lavori: non darlo per scontato e non riprenderlo da un'altra sessione. Lo stato della shell non viene conservato fra un'invocazione di Bash e l'altra: risolvi il valore una volta e riusalo in forma letterale.
 
-> **NOTA**: lo script `set-task-folder.sh` popola **da sé** il campo `**Folder**:` nel task file e lo stagia. La skill non deve editare il task file a mano.
+> **NOTA**: lo script `set-task-folder.sh` compila **da sé** il campo `**Folder**:` nel task file e aggiunge il task file all'indice di git. La skill non deve modificare il task file a mano.
 
-Aggiunge retroattivamente una task folder a una task esistente.
+La skill aggiunge retroattivamente una task folder a una task esistente.
 
 Input utente:
 ~~~human
@@ -25,8 +25,8 @@ $ARGUMENTS
 ## Parsing argomenti
 
 Da `$ARGUMENTS` estrai:
-- **taskId**: pattern `T\d+` o `D\d+` (opzionale — omesso, lo risolve la cascata)
-- **`--slug <slug>`**: override slug per naming canonical (opzionale). Default: task slug dal filename.
+- **taskId**: pattern `T\d+` o `D\d+` (opzionale: quando è omesso, viene risolto dalla cascata)
+- **`--slug <slug>`**: slug che sostituisce quello di default nel nome canonico (opzionale). Default: lo slug della task, ricavato dal nome del file.
 
 ## Flusso
 
@@ -36,26 +36,26 @@ Da `$ARGUMENTS` estrai:
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh ${taskId}
 ```
 
-Cascata `arg → $LOOM_TASK`. Exit non-zero = nessun binding: chiedi il task ID.
+Lo script segue la cascata `arg → $LOOM_TASK`. Un exit code diverso da zero indica che non esiste alcun binding: in quel caso chiedi il task ID.
 
-`Read` di `TASK_FILE`. Estrai il campo `**Folder**:` corrente — se già popolato, avvisa l'utente e chiedi conferma prima di sovrascrivere.
+Leggi `TASK_FILE` con `Read` ed estrai il valore corrente del campo `**Folder**:`. Se il campo è già compilato, avvisa l'utente e chiedi conferma prima di sovrascriverlo.
 
 ### 2. Assegna (o riusa) la folder canonical
 
-Naming canonico `.YY-MM-DD-slug` **in project root** (mai sotto `{docs_root}/tasks/`: il nome dotted è solo il nome, il parent è la root):
+Il nome canonico è `.YY-MM-DD-slug` e la folder si trova **nella root del progetto** (mai sotto `{docs_root}/tasks/`: il nome che inizia con il punto è solo il nome, e il parent è la root):
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/set-task-folder.sh ${TASK_ID} [--slug <slug>]
 ```
 
-Passa il `TASK_ID` **risolto** allo step 1, non l'arg grezzo: senza, lo script rifà la cascata per conto suo e una fonte diversa gli farebbe scrivere il campo `**Folder**:` in un altro task file.
+Passa il `TASK_ID` **risolto** allo step 1, non l'argomento grezzo: senza il `TASK_ID`, lo script ripete la cascata per conto proprio e, con una fonte diversa, scriverebbe il campo `**Folder**:` in un altro task file.
 
 Lo script:
 - Calcola `DATE=$(date +%y-%m-%d)`
 - Compone `FOLDER_NAME=".${DATE}-${slug}"`
-- **Non fa `mkdir`**: assegna il nome, la directory nasce col primo file che ci scrivi. Se la folder canonica esiste già (rilancio, o riempita a mano) la riusa e la stagia
-- Aggiorna riga `- **Folder**:` nel task file col path root-relative `./${FOLDER_NAME}`
-- Fa `git add` del task file, e della folder solo se è già su disco (commit deferito al caller)
+- **Non esegue `mkdir`**: assegna il nome, e la directory viene creata con il primo file che ci scrivi. Se la folder canonica esiste già (perché lo script viene rilanciato o perché la folder è stata riempita a mano), la riusa e la aggiunge all'indice di git
+- Aggiorna la riga `- **Folder**:` nel task file con il path relativo alla root `./${FOLDER_NAME}`
+- Esegue `git add` del task file, e della folder solo se è già su disco (il commit è lasciato al chiamante)
 - Stampa `FOLDER_NAME=...` come ultima riga
 
 ### 3. Feedback
@@ -68,9 +68,9 @@ Lo script:
 
 ## Note
 
-- **CWD invariato**: non fare mai `cd` nella folder. CWD resta project root (dove sta CLAUDE.md).
-- **Idempotenza**: rieseguire la skill sullo stesso task nello stesso giorno riscrive lo stesso campo `**Folder**:` e riusa la folder canonica se già su disco (no errore). Slug diverso o giorno diverso → altro nome.
-- **Creazione differita**: la skill non crea la directory. Il campo `**Folder**:` dice dove va il materiale; la folder compare col primo file — `Write` crea le dir intermedie da sé, da bash serve `mkdir -p` sul path già dichiarato nel campo. Chi legge il campo su una folder che non esiste ancora lo tratta come «nessun materiale prodotto», non come errore.
-- **Git**: git non traccia directory vuote. Finché non c'è dentro un file non c'è niente da stagiare, e questo è il motivo per cui creare la folder in anticipo non aggiungeva nulla.
+- **CWD invariato**: non eseguire mai `cd` nella folder. Il CWD resta la root del progetto (dove si trova CLAUDE.md).
+- **Idempotenza**: una nuova esecuzione della skill sulla stessa task nello stesso giorno riscrive lo stesso campo `**Folder**:` e riusa la folder canonica se è già su disco (senza errori). Con uno slug diverso o in un giorno diverso, il nome cambia.
+- **Creazione differita**: la skill non crea la directory. Il campo `**Folder**:` indica dove va salvato il materiale, e la folder viene creata con il primo file: `Write` crea da sé le directory intermedie, mentre da bash occorre eseguire `mkdir -p` sul path già dichiarato nel campo. Chi legge il campo quando la folder non esiste ancora lo interpreta come «nessun materiale prodotto», non come errore.
+- **Git**: git non traccia le directory vuote. Finché la folder non contiene un file, non c'è niente da aggiungere all'indice, e per questo motivo la creazione anticipata della folder non portava alcun vantaggio.
 </content>
 </invoke>
