@@ -10,32 +10,32 @@ allowed-tools: Bash(*), Read, Glob
 "${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
 ```
 
-Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. È un fatto per-progetto, letto dal file config del progetto in cui giri: non assumerlo e non riportarlo da un'altra sessione. Lo stato shell non sopravvive fra invocazioni Bash — risolvilo una volta e riusa il valore letterale.
+Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque compaia `{docs_root}` nel testo che segue. Il valore è specifico del progetto e viene letto dal file config del progetto in cui lavori: non darlo per scontato e non riportarlo da un'altra sessione. Lo stato della shell non si conserva fra un'invocazione Bash e l'altra: ricava il valore una volta e riusalo in forma letterale.
 
 ## Note utente
 ~~~human
 $ARGUMENTS
 ~~~
 
-Recap di **una task**, per rientrarci sapendo dove mettere le mani nel prossimo turno. **Read-only**: non scrive né modifica nessun file.
+La skill produce il recap di **una task**, che permette di riprenderla sapendo dove intervenire nel prossimo turno. È **read-only**: non scrive né modifica nessun file.
 
 ## Le coordinate opache
 
-**Una coordinata opaca porta sempre la sua maniglia.** `T113`, `D14`, `#4782` non sono termini da imparare, sono indirizzi: ogni citazione porta la sua maniglia verbo+oggetto — `T113 (partizione di recap-status)`, mai `T113` da solo. Fa eccezione l'id che l'utente ha nominato lui nel prompt: quello è già in memoria a chi legge.
+**Una coordinata opaca è sempre accompagnata dalla sua label.** `T113`, `D14`, `#4782` non sono termini da imparare, sono indirizzi: ogni citazione riporta la label verbo+oggetto — `T113 (partizione di recap-status)`, mai `T113` da solo. Fa eccezione l'id che l'utente stesso ha nominato nel prompt, perché chi legge lo ha già in memoria.
 
 ## 1. Risolvi e leggi la task
 
-Se le Note utente nominano un ID (`/loom-works:recap-status-task T47`), passalo come argomento; altrimenti omettilo e lascia lavorare la cascata.
+Se le Note utente nominano un ID (`/loom-works:recap-status-task T47`), passalo come argomento; altrimenti omettilo e lascia che la cascata risolva la task.
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh ${taskId}
 ```
 
-Cascata di famiglia `arg → $LOOM_TASK`. Exit non-zero = nessuna task risolvibile: dillo e fermati, non tirare a indovinare.
+La cascata di famiglia è `arg → $LOOM_TASK`. Un exit code diverso da zero indica che nessuna task è risolvibile: comunicalo e fermati, senza tirare a indovinare.
 
-Fai **sempre** `Read` di `TASK_FILE`, per intero. Non lavorare su ciò che l'iniezione ha portato in contesto: il fill del budget si ferma alla prima sezione che non entra, quindi una sezione può mancare dal contesto senza mancare dal file.
+Esegui **sempre** `Read` di `TASK_FILE`, per intero. Non basarti sul testo che è stato iniettato nel contesto: il riempimento del budget si ferma alla prima sezione che non entra, quindi una sezione può mancare dal contesto senza mancare dal file.
 
-**Se la task ha `Size: Epic`, `Size: Custom` o `Size: Mandate`** (il nome di prima) sei sul caso sbagliato — è un cappello o una lista custom, e il suo stato vero sta nei membri. Dichiaralo in una riga, indica `/loom-works:recap-status-epic ${TASK_ID}`, e **procedi comunque** col recap del solo cappello: fermarsi sarebbe peggio che consegnare un quadro parziale dichiarato tale.
+**Se la task ha `Size: Epic`, `Size: Custom` o `Size: Mandate`** (il nome precedente), questa skill non è quella adatta: la task è un cappello o una lista custom, e il suo stato vero si ricava dai membri. Dichiaralo in una riga, indica `/loom-works:recap-status-epic ${TASK_ID}` e **procedi comunque** con il recap del solo cappello: fermarsi sarebbe peggio che consegnare un quadro parziale dichiarato tale.
 
 ## 2. Raccogli il contesto reale
 
@@ -43,37 +43,37 @@ Fai **sempre** `Read` di `TASK_FILE`, per intero. Non lavorare su ciò che l'ini
 ${CLAUDE_PLUGIN_ROOT}/scripts/recap-git-status.sh
 ```
 
-Serve a misurare lo stato **reale** contro quello **dichiarato**: una checkbox aperta su un file che esiste già, o una checkbox chiusa su un file che non c'è, valgono più di qualunque riassunto.
+Lo script serve a confrontare lo stato **reale** con quello **dichiarato**: una checkbox aperta su un file che esiste già, o una checkbox chiusa su un file che non esiste, valgono più di qualunque riassunto.
 
-Poi, se il campo `**Folder**:` è popolato, lista la task folder (`ls -la`) — è lì che sta il materiale prodotto. Il campo assegna il nome, la folder nasce col primo file: se la directory non esiste, la task non ha ancora prodotto materiale. È un dato del recap, non un errore da segnalare.
+Poi, se il campo `**Folder**:` è compilato, elenca il contenuto della task folder (`ls -la`), che è la sede del materiale prodotto. Il campo assegna il nome, e la folder viene creata con il primo file: se la directory non esiste, la task non ha ancora prodotto materiale. L'assenza è un dato del recap, non un errore da segnalare.
 
 ## 3. Documenti di rilievo
 
-Il materiale prodotto è **parte dello stato della task**, non un allegato: su una task di progettazione le sole checkbox misurano zero avanzamento mentre il lavoro prodotto è tutto testo.
+Il materiale prodotto è **parte dello stato della task**, non un allegato: in una task di progettazione le sole checkbox misurano zero avanzamento, mentre il lavoro prodotto è tutto testo.
 
-**Se `## Materiale` è popolata**, è la fonte: onora i glifi (`📖` fonte · `🔬` analisi · `📤` prodotto · `🎬` stato dell'orchestrator, in un perimetro orchestrabile · `💎` da portare fuori prima della chiusura, accanto al glifo di ruolo) e risolvi la root `📁/` contro il campo `**Folder**:`. Riporta le voci con la loro maniglia, non i soli path.
+**Se `## Materiale` è compilata**, la sezione è la fonte: rispetta i glifi (`📖` fonte · `🔬` analisi · `📤` prodotto · `🎬` stato dell'orchestrator, in un perimetro orchestrabile · `💎` da portare fuori prima della chiusura, accanto al glifo di ruolo) e risolvi la root `📁/` in base al campo `**Folder**:`. Riporta le voci con la loro label, non i soli path.
 
 **Se manca o è vuota**, ricostruisci l'insieme da due sedi:
 
 - i **path citati** nel resto del task file: `Description`, `Deliverables Checklist`, `Doc Impact`
-- la **task folder**, se il campo `Folder` è popolato — scandiscila per altri riferimenti di rilievo
+- la **task folder**, se il campo `Folder` è compilato: esaminala per trovare altri riferimenti di rilievo
 
-Elenca solo ciò che è di rilievo — un documento che porta contenuto — non l'inventario della cartella.
+Elenca solo ciò che è di rilievo, cioè i documenti con un contenuto, e non l'inventario della cartella.
 
 ## 4. Il recap — in quest'ordine
 
-**Apri con la sostanza.** Docs-root risolta, cascata che ha risolto la task, conteggio delle figlie, nome degli script girati: sono passi di lavoro tuoi, non contenuto per chi legge. Niente riga di intestazione tecnica prima del quadro — se un dato di risoluzione conta davvero (una task risolta da un ID esplicito diverso da quella attiva), dillo dentro il blocco dove pesa.
+**Apri con la sostanza.** La docs-root risolta, la cascata che ha risolto la task, il conteggio delle task child e il nome degli script eseguiti sono passi del tuo lavoro, non contenuto per chi legge. Non scrivere nessuna riga di intestazione tecnica prima del quadro: se un dato di risoluzione conta davvero (una task risolta da un ID esplicito diverso da quella attiva), riportalo nel blocco in cui è rilevante.
 
-**4a. Quadro d'insieme, prima del dettaglio.** Cosa vuole ottenere la task, a che punto è davvero, cosa è cambiato rispetto a quello che il file dichiara. Poche righe, e vengono per prime anche quando l'utente chiede «zoom alto»: zoom alto non chiede meno copertura, chiede che il quadro preceda il dettaglio, che arriva comunque dopo.
+**4a. Quadro d'insieme, prima del dettaglio.** Descrivi che cosa vuole ottenere la task, a che punto è davvero e che cosa è cambiato rispetto a quello che è dichiarato nel file. Il quadro occupa poche righe, che precedono il resto anche quando l'utente chiede «zoom alto»: con lo zoom alto l'utente non chiede meno copertura, chiede che il quadro preceda il dettaglio, che segue comunque.
 
-**4b. DLV e AC, voce per voce.** Non riassumere in un giudizio di sintesi: **elenca esplicitamente** i deliverable aperti e gli acceptance criteria aperti. Dai la cifra (`4/12 DLV`, `3/16 AC`) e poi le voci. Per i chiusi basta il conteggio, salvo quelli che spiegano lo stato corrente.
+**4b. DLV e AC, voce per voce.** Non riassumere le voci in un giudizio di sintesi: **elenca esplicitamente** i deliverable aperti e gli acceptance criteria aperti. Indica la cifra (`4/12 DLV`, `3/16 AC`) e poi le voci. Per le voci chiuse basta il conteggio, salvo quelle che spiegano lo stato corrente.
 
-Segnala le **incongruenze** dove le trovi: voce spuntata ma file assente, voce aperta ma lavoro già a terra nel repo.
+Segnala le **incongruenze** dove le trovi: una voce spuntata il cui file è assente, una voce aperta il cui lavoro è già presente nel repo.
 
 **4c. Materiale**, dallo step 3.
 
-**4d. Interdipendenze interne.** Qui il grafo è **fra le voci della stessa task**, non fra task: «l'AC sul guard non è verificabile finché il DLV del bump non è fatto». Nessun campo lo dichiara — si ricava leggendo il testo delle voci, ed è precisamente ciò che rende la proposta finale una scelta motivata invece della prima casella non spuntata.
+**4d. Interdipendenze interne.** In questo blocco il grafo collega **le voci della stessa task**, non task diverse: «l'AC sul guard non è verificabile finché il DLV del bump non è fatto». Le interdipendenze non sono dichiarate in nessun campo e si ricavano dalla lettura del testo delle voci; sono precisamente ciò che rende la proposta finale una scelta motivata invece della prima casella non spuntata.
 
-**4e. La proposta — blocco terminale, singola e nominata.** Chiudi nominando **un** DLV o **un** AC da affrontare adesso, con la ragione in una riga. A questo zoom l'informazione per sceglierlo sta tutta nel file: lasciare la scelta al lettore significa non aver fatto il lavoro. Una lista di opzioni equivalenti non è una proposta.
+**4e. La proposta — blocco terminale, singola e nominata.** Chiudi nominando **un** DLV o **un** AC da affrontare adesso, con la ragione in una riga. A questo livello di zoom il file contiene tutta l'informazione necessaria per sceglierlo: lasciare la scelta al lettore significa non aver svolto il lavoro. Una lista di opzioni equivalenti non è una proposta.
 
-Se qualcosa blocca davvero la scelta — una dipendenza esterna non risolta, un'ambiguità nel testo della task — dillo e proponi comunque il movimento che la sblocca.
+Se qualcosa blocca davvero la scelta — una dipendenza esterna non risolta, un'ambiguità nel testo della task — segnalalo e proponi comunque l'azione che la sblocca.
