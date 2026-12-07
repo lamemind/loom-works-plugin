@@ -1,8 +1,8 @@
 # La coda di ciò che aspetta l'utente — formato del record e regole di lettura
 
-Contratto per chi **scrive e legge** la coda delle conversazioni che aspettano una risposta dell'utente, in ogni progetto: il record su disco, i motivi dell'attesa, chi scrive e chi cancella un record, quali conversazioni entrano nella coda e in quale conversazione si risponde.
+Contratto per chi **scrive e legge** la coda delle conversazioni che aspettano una risposta dell'utente, in ogni progetto: il record su disco, i motivi dell'attesa, chi scrive e chi cancella un record, quali conversazioni compongono la coda e in quale conversazione si risponde.
 
-La coda ha due lettori: `scripts/waiting/waiting.py list`, che la skill `show-waiting` stampa in chat, e compass (`waiting.js`), che la mostra in testa al proprio menu e ne conta le voci nella top bar. I due lettori applicano le stesse regole in due linguaggi, e il banco `plugin-tests/waiting` del cappello loom-works li esegue sugli stessi file. Nessun lettore apre un transcript: compass gira dentro GNOME Shell, e la lettura di un transcript bloccherebbe il desktop.
+La coda ha due lettori: `scripts/waiting/waiting.py list`, che la skill `show-waiting` stampa in chat, e compass (`waiting.js`), che la mostra in testa al proprio menu e ne conta le voci nella top bar. I due lettori applicano le stesse regole in due linguaggi, e la suite `plugin-tests/waiting` del cappello loom-works li esegue sugli stessi file. Nessun lettore legge un transcript, perché dentro GNOME Shell, dove compass viene eseguito, la lettura bloccherebbe il desktop.
 
 ## I motivi
 
@@ -13,13 +13,13 @@ La coda ha due lettori: `scripts/waiting/waiting.py list`, che la skill `show-wa
 | `preflight` | le risposte a un preflight | nell'ultimo messaggio, almeno una riga `- **D{N}** — ` o `- **P{N}** — `, insieme a un titolo che contiene «Domande» o «Proposte», a «Strade viste» o a «Smentibile con una parola» |
 | `question` | la risposta a una domanda in prosa | un pattern sull'ultimo paragrafo dell'ultimo messaggio: un punto di domanda, «dimmi», «se approvi», «aspetto la tua risposta» e altre forme (`PROSE_QUESTION` in `waiting.py`) |
 
-Il primo motivo non ha un record: Claude Code scrive e toglie `waiting` da sé, mentre un record scritto da un hook resterebbe acceso dopo un ESC, che non esegue nessun hook. Gli altri tre non compaiono nel registro, dove la conversazione risulta `idle` come una conversazione conclusa.
+Il primo motivo non ha un record: Claude Code scrive e cancella `waiting` da sé, mentre un record scritto da un hook sopravvivrebbe a un ESC, che non esegue nessun hook. Gli altri tre non compaiono nel registro, dove la conversazione risulta `idle` come una conversazione conclusa.
 
-Un report le cui segnalazioni sono tutte `☑ subito (agente)` non aspetta nessuno. Una domanda in prosa che il pattern non riconosce resta fuori dalla coda. I blocchi di codice del messaggio non vengono letti, perché citano report e domande di altre conversazioni.
+Un report le cui segnalazioni sono tutte `☑ subito (agente)` non aspetta nessuno. Una domanda in prosa che il pattern non riconosce non compare nella coda. I blocchi di codice del messaggio non vengono letti, perché citano report e domande di altre conversazioni.
 
 ## Il record
 
-Un file JSON per conversazione, `~/.local/state/loom-works/waiting/<sessionId>.json`. La cartella è una sola per tutti i progetti. Sta fuori dai progetti, perché non tutti ignorano `.claude/loom/` in git, e fuori da `~/.claude/loom-works/`, che può essere un symlink verso un repo git.
+Un file JSON per conversazione, `~/.local/state/loom-works/waiting/<sessionId>.json`. La cartella è una sola per tutti i progetti. Si trova fuori dai progetti, perché non tutti ignorano `.claude/loom/` in git, e fuori da `~/.claude/loom-works/`, che può essere un symlink verso un repo git.
 
 | Campo | Valore |
 |---|---|
@@ -37,28 +37,28 @@ Un file JSON per conversazione, `~/.local/state/loom-works/waiting/<sessionId>.j
 
 ## Chi scrive e chi cancella
 
-- **L'hook `Stop` scrive il record** quando riconosce un motivo. Quando non lo riconosce lascia il record che trova: se il turno l'ha aperto l'utente, il record è già stato cancellato; se l'ha aperto un messaggio automatico, la domanda precedente è ancora senza risposta.
+- **L'hook `Stop` scrive il record** quando riconosce un motivo. Quando non riconosce un motivo, conserva il record esistente: in un turno cominciato dall'utente il record è già stato cancellato, e in un turno cominciato da un messaggio automatico la domanda precedente è ancora senza risposta.
 - **L'hook `UserPromptSubmit` cancella il record** alla prima risposta dell'utente, o di chi decide su delega. La risposta vale per l'intero report anche quando copre solo alcune segnalazioni: una segnalazione senza risposta è una scelta dell'utente.
-- **Un messaggio automatico lascia il record**: la fine di un comando o di un subagent in background, il messaggio di un subagent, il messaggio di un'altra sessione. Fa eccezione il messaggio di un'altra sessione che comincia con `Risposte alle segnalazioni di`, `Risposte al preflight di` o `Risposta alla tua domanda`.
+- **Un messaggio automatico conserva il record**: la fine di un comando o di un subagent in background, il messaggio di un subagent, il messaggio di un'altra sessione. Fa eccezione il messaggio di un'altra sessione che comincia con `Risposte alle segnalazioni di`, `Risposte al preflight di` o `Risposta alla tua domanda`.
 - **Un record sopra un record senza risposta** conserva il `since` del primo, e fra i due motivi conserva quello che pesa di più: `report`, poi `preflight`, poi `question`.
-- **Un `claude -p` che non è un turno di `loom-deck-headless`** non scrive record: nessuno può rispondergli. L'hook riconosce il turno dal file di stato `.claude/loom/headless/<sessionId>.json` del progetto.
+- **Un `claude -p` che non è un turno di `loom-deck-headless`** non scrive record, perché nessuno può rispondergli. L'hook riconosce il turno dal file di stato `.claude/loom/headless/<sessionId>.json` del progetto.
 - **Un record più vecchio di 30 giorni** viene eliminato.
 
 Un prompt programmato (`/loop`, un cron) arriva all'hook con la stessa forma di un prompt dell'utente, e cancella il record.
 
-## Quali conversazioni entrano nella coda
+## Quali conversazioni compongono la coda
 
 Una voce per conversazione, l'attesa più lunga in testa:
 
 - **una tab viva** ferma su una domanda o su un permesso, secondo il registro; la voce prevale sul record della stessa conversazione;
-- **una tab viva** con un record. Chiudere la tab toglie la voce, e il record resta: la voce torna quando la conversazione viene ripresa senza una risposta;
-- **un turno headless** con un record, finché la sua task non è ✔️ in `tasksFile`. Una task la cui riga non c'è più è chiusa.
+- **una tab viva** con un record. Alla chiusura della tab la voce scompare e il record rimane su disco, quindi la voce ricompare quando l'utente riprende la conversazione senza rispondere;
+- **un turno headless** con un record, finché la sua task non è ✔️ in `tasksFile`. Una task senza più una riga in quella tabella vale come chiusa.
 
 Ogni turno fermo ha la propria voce, anche quando una conversazione lo guida e quella conversazione è a sua volta in coda.
 
 ## Dove si risponde
 
-A una tab si risponde nella tab. A un turno headless risponde chi lo guida, e `guideFile` indica il file di stato della guida: `.claude/loom/drive/T<id>.md` per `drive-task`, `.claude/loom/orchestrator/T<id>.md` per un orchestrator, anche di un altro repo. Il record contiene il path e non il `sessionId` della guida, perché la guida può passare a un'altra conversazione mentre il turno aspetta. Il lettore prende il `sessionId` dalla riga `Stato:` del file:
+A una tab si risponde nella tab. A un turno headless risponde chi lo guida, e `guideFile` indica il file di stato della guida: `.claude/loom/drive/T<id>.md` per `drive-task`, `.claude/loom/orchestrator/T<id>.md` per un orchestrator, anche di un altro repo. Il record contiene il path e non il `sessionId` della guida, perché un'altra conversazione può subentrare come guida mentre il turno aspetta. Il lettore ricava il `sessionId` dalla riga `Stato:` del file:
 
 | Riga `Stato:` | La guida |
 |---|---|
@@ -66,4 +66,4 @@ A una tab si risponde nella tab. A un turno headless risponde chi lo guida, e `g
 | `passata a <nuovo> · da <vecchio>` | `<nuovo>` |
 | ogni altra | nessuna |
 
-Se la conversazione del turno è aperta in una tab, si risponde lì. Se la guida non è una tab viva, il turno va ripreso in una tab nuova.
+Quando l'utente ha ripreso la conversazione del turno in una tab, si risponde in quella tab. Quando la guida non è una tab viva, il turno viene ripreso in una tab nuova.
