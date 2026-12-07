@@ -380,6 +380,17 @@ Lo script stampa:
 
 **Con un exit diverso da zero nessuna segnalazione è stata decisa.** Se il messaggio dice che la dichiarazione è malformata, correggine la forma, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
 
+**Esegui le uscite decise prima di stampare la sezione**, che è l'ultimo testo del turno: un lavoro successivo la sostituirebbe con altro testo. Nessuna parola dell'umano indica la forma dell'uscita, e vale quella di default (`directives-contract.md` di factory, §L'esecuzione dell'uscita):
+
+- **`subito`** — esegui il rimedio, e committalo con la sua pathspec.
+- **`task`** — apri una task nuova: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento. Non aggiungere mai un DLV a una task esistente, perché la scelta della task che ospita il lavoro spetta all'umano.
+- **`ignora`** — non c'è altro da eseguire.
+
+`subito` e `task` agiscono nel progetto che la segnalazione nomina, oppure in questo. In un altro progetto li esegue una session figlia (`${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §L'uscita eseguita in un altro progetto).
+
+- **Un'uscita che non riesci a eseguire torna all'umano**, per esempio per un permesso negato, per un progetto che non si risolve o per un gate rosso: stampi la segnalazione sotto `Da decidere:`, con le tre uscite e la riga ``  motivo: decisa <uscita> dalla direttiva `<id>`, non eseguita: <perché>``. Lo scenario già scritto resta.
+- **Una segnalazione che nasce da un rimedio** va sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non la passi allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite.
+
 **Le segnalazioni decise vengono stampate fra la tabella e quelle aperte**, e a loro l'umano non deve rispondere:
 
 ```
@@ -435,4 +446,4 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
   && lw_git_push "$(lw_current_branch)"
 ```
 
-Un'uscita decisa dall'umano si esegue come dicono le sue parole, anche fuori dai confini del giro: «subito, spostala in T<n>» sposta la voce nella sede delle nozioni della figlia, con un commit a sé. Il confine «i task file dei membri non si toccano» vale per il flusso del checkpoint, non per un'azione che l'umano ordina.
+Un'uscita decisa dall'umano, o da una sua direttiva, si esegue anche fuori dai confini del giro, nella forma che le parole dell'umano dicono: «subito, spostala in T<n>» sposta la voce nella sede delle nozioni della figlia, con un commit a sé. Il confine «i task file dei membri non si toccano» vale per il flusso del checkpoint, non per un'azione che l'umano o una sua direttiva ordina.

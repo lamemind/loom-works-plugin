@@ -107,6 +107,8 @@ La precedenza fra le direttive è quella di `directives-contract.md` §La valuta
 
 **Lo scenario di una segnalazione decisa lo scrive il comando** (`directives-contract.md` §La firma), con `Chi: delega`, le parole della direttiva in `Delega`, il suo id in `Directive` e i tre valori che il trigger ha letto. L'agente lo committa senza aprirlo, perché contiene le parole della direttiva: in un passo guidato il run e il checkpoint sono la stessa conversazione, e le parole lette dopo il primo report peserebbero sui valori del secondo. Lo scenario non ha un `Approfondimento`, perché nessuno ha risposto. Quando `triage.sh` rifiuta lo scenario, per esempio per un path dell'ignora che non esiste, la direttiva non viene applicata, la segnalazione è `uncovered` e il report ne stampa il motivo.
 
+**La session del report esegue le uscite prima di stampare il report** (`directives-contract.md` §L'esecuzione dell'uscita), perché lo script del flusso e la coda di ciò che aspetta l'utente leggono solo l'ultimo messaggio del turno. `subito` viene eseguito come un «subito» dell'utente, `task` apre sempre una task nuova e non aggiunge mai un DLV a una task esistente, `ignora` non richiede altro. Un'uscita che la session non riesce a eseguire riporta la segnalazione fra quelle aperte, col motivo; lo scenario della direttiva resta, perché uno scenario non viene mai riscritto. Una segnalazione nata da un rimedio resta aperta senza essere valutata, perché le direttive vengono applicate una volta per report.
+
 **Le segnalazioni decise restano visibili nel report** (`directives-contract.md` §La visibilità delle decision), in un blocco fra la tabella e le segnalazioni aperte:
 
 ```markdown
