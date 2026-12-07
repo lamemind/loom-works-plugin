@@ -12,13 +12,15 @@
 # di funzionare. Cio' che manca davvero in natura e' il REMOTE: si lavora in
 # locale, si committa, e non c'e' dove pushare. Il gate sta quindi solo sul push.
 
-# Il registro dei progetti sta in un file suo perche' questo supera gia' la
-# soglia di dimensione dei sorgenti. La cartella si ricava senza `dirname`: lib.sh
+# Il registro dei progetti e il push stanno in due file propri perche' questo supera
+# gia' la soglia di dimensione dei sorgenti. La cartella si ricava senza `dirname`: lib.sh
 # si sourca anche negli hook di ogni turno.
 _LW_LIB_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_LW_LIB_DIR" == "${BASH_SOURCE[0]}" ]] && _LW_LIB_DIR="."
 # shellcheck source=lib-projects.sh
 source "${_LW_LIB_DIR}/lib-projects.sh"
+# shellcheck source=lib-push.sh
+source "${_LW_LIB_DIR}/lib-push.sh"
 
 # Sale l'albero a partire da $PWD cercando il marker .claude/loom-works.json
 # (config progetto OBBLIGATORIO, scritto da /loom-works:init). È l'UNICO marker.
@@ -792,23 +794,6 @@ lw_git_add_n_commit() {  # <msg> <path>...
     git -C "$root" diff --cached --quiet -- "${to_commit[@]}" && return 2
     git -C "$root" commit -m "$msg" -- "${to_commit[@]}" || return 1
     return 0
-}
-
-# Senza `origin` non fallisce: avvisa su stderr ed esce 0, cosi' la skill chiamante
-# prosegue invece di rompersi a meta'. Il warning NON e' cosmetico — e' l'unica
-# differenza percepibile fra "pushato" e "resta locale". Un no-op muto lascerebbe
-# credere che il lavoro sia remoto, e ogni skill task-level chiude con un push.
-lw_git_push() {
-    if ! lw_has_remote; then
-        echo "WARNING: nessun remote 'origin' — commit locali, niente push." >&2
-        return 0
-    fi
-    local branch="${1:-}"
-    if [[ -n "$branch" ]]; then
-        git -C "$(lw_find_project_root)" push origin "$branch"
-    else
-        git -C "$(lw_find_project_root)" push
-    fi
 }
 
 lw_current_branch() {
