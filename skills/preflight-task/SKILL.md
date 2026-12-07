@@ -4,7 +4,7 @@ description: Interactive Q&A to freeze design decisions on a task before executi
 allowed-tools: Bash(*), Read, Edit, Glob, AskUserQuestion
 ---
 
-Fase di preparazione prima di `run-task`. Verifica le premesse della task, identifica le ambiguità, le passa dal test di appartenenza — **pone all'utente solo le decisioni che sono sue** e mostra come **proposte smentibili** quelle che prende da sé — **in chat, in un turno solo, ognuna sotto il recap del sottosistema che tocca e di nuovo tutte insieme in un blocco finale**, scrive risposte e proposte non smentite come decisioni congelate nel task file e **committa immediatamente** il task file. Le decisioni restano così tracciate separatamente dall'implementazione.
+Questa skill è la fase di preparazione che precede `run-task`. Verifica le premesse della task, identifica le ambiguità e le sottopone al test di appartenenza: **pone all'utente solo le decisioni che spettano a lui** e mostra come **proposte smentibili** quelle che prende da sé. Domande e proposte vengono presentate **in chat, in un turno solo, ognuna sotto il recap del sottosistema che riguarda e di nuovo tutte insieme in un blocco finale**. La skill scrive poi le risposte e le proposte non smentite nel task file come decisioni congelate ed **esegue immediatamente il commit** del task file. Le decisioni restano così tracciate separatamente dall'implementazione.
 
 ## Note utente
 ~~~human
@@ -13,19 +13,19 @@ $ARGUMENTS
 
 ## 0. Risoluzione task file
 
-Stessa cascata di `run-task` — `arg → $LOOM_TASK`, risolta dallo script:
+La cascata è la stessa di `run-task`, cioè `arg → $LOOM_TASK`, e viene risolta dallo script:
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh ${taskId}
 ```
 
-`${taskId}` = ID nelle Note utente (es. `T310`); ometti l'argomento se non c'è. Output: `TASK_ID` · `TASK_FILE` · `TASK_SRC`.
+`${taskId}` è l'ID indicato nelle Note utente (es. `T310`); se l'ID non c'è, ometti l'argomento. Lo script restituisce in output `TASK_ID` · `TASK_FILE` · `TASK_SRC`.
 
-**Exit non-zero = nessun binding risolvibile: termina con un errore.** Non chiedere all'utente quale task: aprire un preflight su un bersaglio che nessuno ha nominato significa congelare e committare decisioni su una task indovinata, e il costo non si paga nel turno ma a valle. La cascata `arg → $LOOM_TASK` esiste apposta — quando non risolve, la risposta corretta è invocare la skill nominando la task.
+**Un exit code diverso da zero indica che nessun binding è risolvibile: termina con un errore.** Non chiedere all'utente quale sia la task: avviare un preflight su un bersaglio che nessuno ha nominato significa congelare decisioni su una task indovinata ed eseguirne il commit, e il costo non si paga nel turno ma a valle. La cascata `arg → $LOOM_TASK` esiste proprio per questo: quando non risolve la task, la risposta corretta è invocare la skill nominando la task.
 
-**No subagent. `Read` diretto di `TASK_FILE`.**
+**Non usare subagent. Leggi `TASK_FILE` direttamente con `Read`.**
 
-Stampa header compatto identico a run-task:
+Stampa un header compatto identico a quello di run-task:
 
 ```
 📋 ${taskId} — ${titolo}
@@ -38,19 +38,19 @@ Stampa header compatto identico a run-task:
 
 ## 0b. Verifica delle premesse — prima di cercare ambiguità
 
-Una task poggia su affermazioni di meccanismo: «il canale che consegna l'envelope codifica in entità HTML», «un file da 12.000 caratteri porta qualche centinaio di span», «il body della skill entra nel transcript come record utente». Lo step 1 non le vede per costruzione — cerca ciò che **non è deciso**, e una premessa si presenta come fatto stabilito, quindi passa; il layout dello step 2 poi la peggiora, perché entra nel recap e ne esce glossata come se fosse sempre stata verificata. Su T143 sette domande su sette taravano il rimedio a un canale che nessuno aveva misurato, e la task è morta superseduta. Ne discende che le premesse si verificano **qui, prima**, non dentro l'analisi.
+Una task si basa su affermazioni di meccanismo: «il canale che consegna l'envelope codifica in entità HTML», «un file da 12.000 caratteri porta qualche centinaio di span», «il body della skill entra nel transcript come record utente». Lo step 1, per costruzione, non rileva queste affermazioni: cerca ciò che **non è deciso**, mentre una premessa si presenta come un fatto stabilito e quindi non viene notata. Il layout dello step 2 aggrava poi il problema, perché la premessa viene inserita nel recap e ne esce glossata come se fosse sempre stata verificata. In T143 sette domande su sette servivano a calibrare il rimedio per un canale che nessuno aveva misurato, e la task è stata chiusa come superata. Ne consegue che le premesse vengono verificate **qui, prima**, e non durante l'analisi.
 
-1. **Elenca** le affermazioni di meccanismo su cui poggia **più di un DLV, o un AC**: Description, Dependencies, Implementation Notes. Un'affermazione che regge un solo DLV si verifica quando quel DLV si esegue, non qui.
-2. **Marca** ognuna: `misurata` — il task file o il materiale porta la misura (una cifra contata, l'output di un comando, un transcript nominato) — oppure `asserita` — detta come fatto, senza una misura accanto.
-3. **Le asserite le misuri tu, adesso, quando la misura è una lettura**: `Read`, `Grep`, `git log`, un conteggio, un transcript aperto. È analisi, non implementazione — questa skill vieta di scrivere codice, non di leggere. Quando la misura richiede **eseguire codice o toccare un sistema vivo** (lanciare un job, chiamare un servizio, costruire un banco) non la fai: diventa una proposta `P{N}` di primo deliverable — «DLV0: misurare X prima di tutto» — che l'utente vede nel turno accanto alle altre (§2).
-4. **Esito per premessa**, uno dei tre: `✅ misurata` con la cifra o il comando · `⏸ da misurare` con la `P{N}` che la porta a DLV · `❌ decaduta`. Il blocco delle premesse **apre il turno** dello step 2, prima delle generali, come lista compatta — una riga per premessa, esito e prova accanto; se la task non porta affermazioni che reggano più di un DLV, la lista lo dice in una riga e non si scrive altro.
+1. **Elenca** le affermazioni di meccanismo su cui si basa **più di un DLV, o un AC**, cercandole in Description, Dependencies e Implementation Notes. Un'affermazione su cui si basa un solo DLV viene verificata quando quel DLV viene eseguito, non qui.
+2. **Marca** ogni affermazione come `misurata`, se il task file o il materiale ne riporta la misura (una cifra contata, l'output di un comando, un transcript nominato), oppure come `asserita`, se è presentata come un fatto senza una misura accanto.
+3. **Misura tu, adesso, le affermazioni asserite, quando la misura consiste in una lettura**: `Read`, `Grep`, `git log`, un conteggio, l'apertura di un transcript. È analisi, non implementazione: questa skill vieta di scrivere codice, non di leggerlo. Quando la misura richiede di **eseguire codice o intervenire su un sistema vivo** (lanciare un job, chiamare un servizio, costruire un banco di prova), non eseguirla: la misura diventa una proposta `P{N}` di primo deliverable, «DLV0: misurare X prima di tutto», che l'utente vede nel turno accanto alle altre (§2).
+4. **Assegna a ogni premessa un esito**, scelto fra tre: `✅ misurata`, con la cifra o il comando · `⏸ da misurare`, con la `P{N}` che la trasforma in un DLV · `❌ decaduta`. Il blocco delle premesse **apre il turno** dello step 2, prima delle voci generali, sotto forma di lista compatta, con una riga per premessa e con l'esito e la prova accanto. Se la task non contiene affermazioni su cui si basa più di un DLV, la lista lo dichiara in una riga e non si scrive altro.
 
 ### Premessa decaduta — decade tutto
 
-Se la misura smentisce una premessa su cui poggia più di un DLV, **il preflight non pone domande**: le domande costruite su un terreno falso producono decisioni ben formate e inutili. Invece:
+Se la misura smentisce una premessa su cui si basa più di un DLV, **il preflight non pone domande**: le domande costruite su una base falsa producono decisioni ben formate e inutili. Procedi invece così:
 
-- **in chat**, per esteso: la premessa com'era scritta nel task file, la misura che la smentisce, i DLV e gli AC che ci poggiano;
-- **nel task file**, in `## Decisions`, un blocco che dice la stessa cosa e nessuna `D{N}`:
+- **in chat**, riporta per esteso la premessa com'era scritta nel task file, la misura che la smentisce, i DLV e gli AC che si basano sulla premessa;
+- **nel task file**, in `## Decisions`, scrivi un blocco con lo stesso contenuto e senza alcuna `D{N}`:
 
   ```markdown
   ### Preflight ${YYYY-MM-DD HH:mm} — premessa decaduta
@@ -61,57 +61,57 @@ Se la misura smentisce una premessa su cui poggia più di un DLV, **il preflight
   - _Nessuna domanda posta. Ricostruire le premesse nel task file, poi rilanciare il preflight._
   ```
 
-- **commit del solo task file** (§4, messaggio `task(${taskId}): preflight - premessa decaduta`), **nessuna promozione** — §3c non gira, la task non è pronta — poi **termina**.
+- esegui il **commit del solo task file** (§4, messaggio `task(${taskId}): preflight - premessa decaduta`), **senza alcuna promozione** (§3c non viene eseguito: la task non è pronta), poi **termina**.
 
-La ricostruzione delle premesse è dell'utente, in questa conversazione o in un'altra: per questo lo stato sta nel file e non solo in chat, e un preflight rilanciato dopo legge il blocco e riparte da qui, non dallo step 1. Il heading porta `— premessa decaduta` perché `run-task` lo distingue per costruzione dal marker «nessuna ambiguità» (anche lui un blocco datato senza `D{N}`): senza la dicitura, una task fermata davanti a una premessa falsa risulterebbe pronta per `run-task`.
+La ricostruzione delle premesse spetta all'utente, in questa conversazione o in un'altra: per questo lo stato viene scritto nel file e non solo in chat, e un preflight rilanciato in seguito legge il blocco e riparte da qui, non dallo step 1. L'heading contiene `— premessa decaduta` perché `run-task` lo distingue così, per costruzione, dal marker «nessuna ambiguità», che è anch'esso un blocco datato senza `D{N}`: senza la dicitura, una task fermata davanti a una premessa falsa risulterebbe pronta per `run-task`.
 
 ## 1. Analisi ambiguità — produce candidate, non domande
 
-Leggi tutto il task file. Identifica punti dove l'esecuzione richiederebbe scelte non documentate:
+Leggi tutto il task file. Identifica i punti in cui l'esecuzione richiederebbe scelte non documentate:
 
 - **Description vaga**: termini astratti senza concretizzazione operativa
-- **Acceptance Criteria non misurabili**: criteri qualitativi senza metrica/check verificabile
-- **Dependencies implicite**: la task riferisce moduli/librerie/task non listate
-- **Scope incerto**: confine tra cosa è "in" e cosa è "out" non chiaro
-- **Scelte architetturali aperte**: dove mettere il nuovo codice, quale pattern, quali tradeoff
+- **Acceptance Criteria non misurabili**: criteri qualitativi senza una metrica o un check verificabile
+- **Dependencies implicite**: la task fa riferimento a moduli, librerie o task non elencati
+- **Scope incerto**: il confine fra ciò che è "in" e ciò che è "out" non è chiaro
+- **Scelte architetturali aperte**: dove collocare il nuovo codice, quale pattern usare, quali tradeoff accettare
 - **Deliverables ambigui**: item che ammettono più interpretazioni
 - **Edge case non considerati**: comportamento atteso su input borderline
 
-Per ogni punto, formula una **candidata** concreta e decidibile: deve nominare la scelta che l'esecuzione dovrà comunque fare, non chiedere un parere generico ("come faresti X?"). Poi la candidata passa dal test di appartenenza (§1b), che ha tre uscite e una sola per voce: **domanda** `D{N}` quando la risposta dipende da un dato che nel repo non c'è; **proposta** `P{N}` quando il dato sta nel repo e la decisione è tua, dichiarata con la sua ragione; **chiusa da una misura** quando la risposta si conta. Nessuna candidata diventa `D{N}` senza passare dal test: è il test, non l'elenco sopra, a decidere cosa arriva all'utente come domanda — l'elenco dice dove guardare, non cosa chiedere.
+Per ogni punto formula una **candidata** concreta e decidibile: la candidata deve nominare la scelta che andrà comunque compiuta durante l'esecuzione, non chiedere un parere generico ("come faresti X?"). Sottoponi poi la candidata al test di appartenenza (§1b), che prevede tre uscite e ne assegna una sola a ogni voce: **domanda** `D{N}`, quando la risposta dipende da un dato assente dal repo; **proposta** `P{N}`, quando il dato è presente nel repo e la decisione spetta a te, che la dichiari con la sua ragione; **chiusa da una misura**, quando la risposta si ottiene con un conteggio. Nessuna candidata diventa `D{N}` senza aver superato il test: è il test, non l'elenco qui sopra, a stabilire che cosa viene posto all'utente come domanda. L'elenco indica dove guardare, non che cosa chiedere.
 
-Le domande restano **aperte**: le strade viste le accompagnano come materiale citabile per id (§2a), mai come il dominio chiuso delle risposte possibili. Chiudere il dominio adesso obbligherebbe a ritagliare tre alternative su un terreno che al momento della domanda è ancora aperto, e chi legge tre alternative tende a sceglierne una invece di produrne una quarta. Le proposte invece **scelgono**: una strada, la ragione, smentibile con una parola.
+Le domande restano **aperte**: le strade individuate le accompagnano come materiale citabile per id (§2a), mai come il dominio chiuso delle risposte possibili. Chiudere adesso il dominio obbligherebbe a ricavare tre alternative da una questione che al momento della domanda è ancora aperta, e chi legge tre alternative tende a sceglierne una invece di formularne una quarta. Le proposte invece **scelgono**: indicano una strada e la sua ragione, e sono smentibili con una parola.
 
-Per ogni voce — domanda o proposta — registra internamente due cose che servono allo step 2:
+Per ogni voce, domanda o proposta, annota internamente due dati che servono allo step 2:
 
-- **i sottosistemi che tocca**, oppure la classe **generale** — il perimetro del recap si ricava da qui, non dal progetto intero, e da qui si ricava anche dove la voce comparirà nel turno (§2c, §2d);
-- **le strade che hai già visto** analizzando la task — in una domanda entrano come materiale non vincolante (§2a), non come opzioni; in una proposta sono le strade scartate, e il perché le hai scartate è la ragione della proposta.
+- **i sottosistemi che la voce riguarda**, oppure la classe **generale**: da questo dato, e non dal progetto intero, si ricavano il perimetro del recap e il punto del turno in cui la voce comparirà (§2c, §2d);
+- **le strade che hai già individuato** analizzando la task: in una domanda vengono riportate come materiale non vincolante (§2a), non come opzioni; in una proposta sono le strade scartate, e il motivo per cui le hai scartate è la ragione della proposta.
 
-Sul primo dato, tre precisazioni:
+Sul primo dato valgono tre precisazioni:
 
-- **Un sottosistema è un'area su cui le voci cadono**, alla granularità che serve a te: non un elenco derivato dai file che la task tocca, né un livello architetturale fissato in anticipo. Ordinali come preferisci — nessun criterio è imposto.
-- **Una voce può toccarne due.** Registrali entrambi: comparirà sotto entrambi (§2d), e la ripetizione è la stessa che regge tutto questo layout.
-- **`generale` è una classe residua e va dichiarata**, non lasciata implicita. Ci cade la voce trasversale, o quella su una scelta che precede la partizione stessa. Senza questa classe una voce simile non ha nessun sottosistema sotto cui stare e sparisce dal turno in silenzio — un turno ben formato con una decisione in meno, che è un fallimento invisibile.
+- **Un sottosistema è un'area in cui ricadono le voci**, con la granularità che ti serve: non è un elenco derivato dai file che la task modifica, né un livello architetturale fissato in anticipo. Ordina i sottosistemi come preferisci: nessun criterio è imposto.
+- **Una voce può riguardare due sottosistemi.** Annotali entrambi: la voce comparirà sotto entrambi (§2d), e la ripetizione è la stessa su cui si basa tutto questo layout.
+- **`generale` è una classe residua e va dichiarata**, non lasciata implicita. Vi ricade la voce trasversale, o quella su una scelta che precede la partizione stessa. Senza questa classe, una voce simile non ha alcun sottosistema sotto cui comparire e scompare dal turno in silenzio: il turno resta ben formato ma contiene una decisione in meno, e il fallimento è invisibile.
 
-  Vale anche il contrario: la comparsa di voci generali è un **sintomo**, non un caso ordinario da gestire. Se l'architettura sopra la task fosse completa, ogni voce cadrebbe dentro un perimetro suo.
+  Vale anche il contrario: la comparsa di voci generali è un **sintomo**, non un caso ordinario da gestire. Se l'architettura a monte della task fosse completa, ogni voce ricadrebbe in un proprio perimetro.
 
 ## 1b. Il test di appartenenza — da candidata a domanda, proposta o misura
 
-Lo step 1 produce **candidate**, non domande. Un elenco di classi di ambiguità è una quota di produzione: chi lo applica formula una voce per ogni classe che riesce a riempire, e il numero di voci finisce per misurare la ricchezza dell'analisi, non il numero di decisioni che sono davvero dell'utente. Il test qui sotto è la frase che le distingue.
+Lo step 1 produce **candidate**, non domande. Un elenco di classi di ambiguità è una quota di produzione: chi lo applica formula una voce per ogni classe che riesce a riempire, e il numero di voci finisce per misurare la ricchezza dell'analisi, non il numero di decisioni che spettano davvero all'utente. Il test che segue è la frase che le distingue.
 
-**Ogni candidata passa il test prima di diventare una `D{N}`, e ha esattamente una di tre uscite.**
+**Ogni candidata viene sottoposta al test prima di diventare una `D{N}`, e ha esattamente una di tre uscite.**
 
 ### Il discriminante: dove sta il dato che risolve
 
-**Una decisione è dell'utente quando la risposta dipende da un dato che nel repo non c'è.** Non «è importante», non «è architetturale», non «ha più strade»: il codice è già stato letto da chi formula la candidata, e tutto ciò che si ricava dal codice, dai contratti, dai precedenti già in uso e dai principi già scritti appartiene a chi l'ha appena letto. I dati che nel repo non ci sono hanno un nome, e sono questi:
+**Una decisione spetta all'utente quando la risposta dipende da un dato assente dal repo.** Non spetta all'utente perché «è importante», né perché «è architetturale», né perché «ha più strade»: chi formula la candidata ha già letto il codice, e tutto ciò che si ricava dal codice, dai contratti, dai precedenti già in uso e dai principi già scritti compete a chi l'ha appena letto. I dati assenti dal repo hanno un nome, e sono questi:
 
-- **tolleranza di spesa** — quante invocazioni a pagamento, quanto diff su quanti file, quanto tempo: rigenerare 55 TLDR per ~110 chiamate haiku (T144 `D3`)
-- **roadmap e sequenza fra task aperte** — quale delle due va prima, chi assorbe un disallineamento: T140 tocca le stesse tre skill che T139 riscriverà per un motivo suo (T144 `D2`, T139 `D2`)
-- **perimetro della task** — se un difetto trovato per strada entra, se la task si spacca in figlie, quanto può crescere oltre i DLV dichiarati (T138 `D13` `D14`, T141 `D3`)
-- **intento dietro un criterio ambiguo** — un AC che dice «ogni script del sistema doc» senza definirlo: solo chi l'ha scritto sa cosa intendeva (T139 `D1`)
-- **abitudini di lavoro e lettori** — chi legge la doc, come si usano i log oggi, quanti turni l'utente vuole spendere adesso (T141 `D1` `D2`)
-- **appetito al rischio** — quanto blast radius accettare su consumer fuori perimetro, quanta autonomia dare a un'automazione notturna (T139 `D4` `D11`)
+- **tolleranza di spesa** — quante invocazioni a pagamento, quanto diff su quanti file, quanto tempo: per esempio, rigenerare 55 TLDR con ~110 chiamate haiku (T144 `D3`)
+- **roadmap e sequenza fra task aperte** — quale delle due va eseguita prima, quale si fa carico di un disallineamento: T140 modifica le stesse tre skill che T139 riscriverà per un motivo proprio (T144 `D2`, T139 `D2`)
+- **perimetro della task** — se un difetto trovato durante il lavoro vi rientra, se la task viene divisa in task child, quanto può crescere oltre i DLV dichiarati (T138 `D13` `D14`, T141 `D3`)
+- **intento dietro un criterio ambiguo** — un AC che riporta «ogni script del sistema doc» senza definirlo: solo chi l'ha scritto sa che cosa intendeva (T139 `D1`)
+- **abitudini di lavoro e lettori** — chi legge la doc, come vengono usati i log oggi, quanti turni l'utente vuole spendere adesso (T141 `D1` `D2`)
+- **appetito al rischio** — quanto blast radius accettare sui consumer fuori perimetro, quanta autonomia concedere a un'automazione notturna (T139 `D4` `D11`)
 
-Se la risposta dipende da uno di questi, la candidata è una **domanda** → `D{N}`. Se no, è **del modello** → **proposta** `P{N}`: la scelta, con la ragione — il dato del repo che la decide — smentibile con una parola (forma in §2a). Dove collocare un filtro, quale forma dà a una riga d'indice, quale exit code, se un predicato è dedicato o generico, quale delle due fonti deterministiche già esistenti si usa: su T140 erano tutte e nove di questo tipo, e nessuna aveva bisogno dell'utente.
+Se la risposta dipende da uno di questi dati, la candidata è una **domanda** → `D{N}`. Altrimenti la decisione spetta **al modello** e la candidata è una **proposta** → `P{N}`: la scelta, accompagnata dalla ragione, cioè il dato del repo che la determina, e smentibile con una parola (forma in §2a). Dove collocare un filtro, quale forma dare a una riga d'indice, quale exit code restituire, se un predicato sia dedicato o generico, quale usare delle due fonti deterministiche già esistenti: in T140 tutte e nove le candidate erano di questo tipo, e nessuna richiedeva l'utente.
 
 ### Il pavimento — nessuna istruzione lo abbassa
 
@@ -186,7 +186,7 @@ Topic = argomento concreto del turno, 3-7 parole. NO generici. **Uno solo, non u
 
 ### 2a. La forma di una voce — `D{N}` e `P{N}`
 
-Due forme, ognuna usata identica in tutte le sue occorrenze — sotto le generali, sotto il sottosistema, nel blocco finale.
+Le forme sono due, e ognuna resta identica in tutte le sue occorrenze: sotto le generali, sotto il sottosistema e nel blocco finale.
 
 La domanda:
 
@@ -208,96 +208,96 @@ La proposta:
   *Smentibile con una parola.*
 ```
 
-- **Le due occorrenze di una domanda portano lo stesso testo, parola per parola.** Non «la stessa forma» in senso lato: maniglia, corpo e strade viste sono **identici** nelle due posizioni, e la seconda si ottiene ricopiando la prima, non riscrivendola. Il verso che cede non è mai il primo: riscrivere un testo già scritto lo comprime per gravità — la seconda stesura esce più corta, con le strade viste ridotte a due parole ciascuna — e chi risponde decide sulla versione povera invece che su quella mostrata dieci righe prima.
-- **Una proposta non si ricopia: nella sua seconda occorrenza, nel blocco finale (§2e), compare come sola maniglia puntata al posto dove sta il corpo** — `- **P7** — exit code del gate → ③ Guardie deterministiche`. Il corpo di una proposta si legge una volta sola, sotto il sottosistema (§2d) o le generali (§2c), accanto al recap che la motiva: chi vuole smentirla risale lì, chi tace lascia la maniglia così com'è. Vale solo per il primo turno — dal secondo giro in poi (§2g) una proposta nuova non ha nessun sottosistema sopra cui stare, e torna col corpo intero.
-- **Ogni voce porta una maniglia verbo+oggetto**, la prima citazione compresa. `D3` da solo è una coordinata opaca: non porta contenuto proprio, e un blocco di sette righe coi soli id `D1`…`D7` costringe a rileggere per capire di cosa si parla — esattamente il costo che questo formato esiste per togliere.
-- **Le strade candidate di una domanda stanno sotto il corpo, una per riga, ognuna col suo id `D{N}.<lettera>`** (`D3.A`, `D3.B`, …), mai dentro il corpo, e sono dichiarate non esaustive. Dentro la prosa si leggerebbero come il ventaglio delle possibilità; in lista a parte si leggono come materiale. Una riga per strada perché una strada è spesso una frase intera, e accodate con `·` diventano un paragrafo che nessuno rilegge. L'id esiste perché l'utente possa rispondere con `D3.B` quando una strada vista basta; la risposta in prosa con una strada nuova resta la forma piena, e la riga d'intestazione lo dice. Le lettere seguono l'ordine di presentazione e non si riassegnano mai, come gli id delle voci. Ometti la lista quando non hai candidati: nominarne di finti è peggio che tacere.
-- **La ragione di una proposta sta nel corpo, ed è un dato del repo.** «Mi sembra più pulito» non è una ragione: lo sono la regola che lo dice (`plugin-dev.md` fissa il discriminante sul consumo), il precedente già in uso (`doc_config_file` è già lo scope di `reference/`), la cifra contata (62 span, non «qualche centinaio»). Una proposta senza il dato che la decide è una domanda travestita, e va rimessa al test (§1b).
-- **Una proposta copre una candidata** (§1b); se ne copre due, le nomina entrambe nel corpo.
-- **Due numerazioni indipendenti, entrambe nell'ordine di presentazione**: le generali prime, poi sottosistema per sottosistema nell'ordine in cui il giro li percorre; dentro un sottosistema prima le domande poi le proposte. Non l'ordine in cui l'analisi ha trovato le candidate — chi legge incontra `D1`, `D2`, `D3` in fila, e un salto negli id qui si legge come una voce persa.
-- **La numerazione è quella che finirà nel file.** `D{N}` e `P{N}` ripartono da 1 a ogni esecuzione della skill (è la data del blocco a disambiguare i giri di preflight), ma dentro **questa** esecuzione non si rinumera mai: né fra un giro e il successivo, né alla scrittura di `## Decisions`. Rinumerare farebbe scadere ogni id che l'utente ha già citato rispondendo.
-- **Una voce che tocca due sottosistemi compare sotto entrambi**, con lo stesso id e la stessa forma. Non «sotto il primo», non fra le generali: è la stessa ridondanza voluta che regge il layout, e sotto il secondo sottosistema arriva accanto all'altra metà del contesto che la decide.
+- **Le due occorrenze di una domanda contengono lo stesso testo, parola per parola.** Non basta «la stessa forma» in senso lato: la label, il corpo e le strade viste sono **identici** nelle due posizioni, e la seconda occorrenza si ottiene ricopiando la prima, non riscrivendola. L'occorrenza che si impoverisce non è mai la prima: chi riscrive un testo già scritto tende naturalmente a comprimerlo. La seconda stesura risulta più corta, con le strade viste ridotte a due parole ciascuna, e chi risponde decide sulla versione povera invece che su quella mostrata dieci righe prima.
+- **Una proposta non viene ricopiata: nella sua seconda occorrenza, nel blocco finale (§2e), compare la sola label, con il rimando al punto che contiene il corpo** — `- **P7** — exit code del gate → ③ Guardie deterministiche`. Il corpo di una proposta viene letto una volta sola, sotto il sottosistema (§2d) o sotto le generali (§2c), accanto al recap che la motiva: chi vuole smentire la proposta risale a quel punto, e chi tace lascia la label così com'è. La regola vale solo per il primo turno: dal secondo giro in poi (§2g) una proposta nuova non ha nessun sottosistema sotto cui comparire, e viene di nuovo scritta con il corpo intero.
+- **Ogni voce riporta una label verbo+oggetto**, anche alla prima citazione. `D3` da solo è una coordinata opaca: non ha un contenuto proprio, e un blocco di sette righe con i soli id `D1`…`D7` costringe a rileggere per capire di che cosa si parla, cioè impone esattamente il costo che questo formato esiste per eliminare.
+- **Le strade candidate di una domanda compaiono sotto il corpo, una per riga, ognuna con il suo id `D{N}.<lettera>`** (`D3.A`, `D3.B`, …), mai dentro il corpo, e sono dichiarate non esaustive. Dentro la prosa verrebbero lette come il ventaglio delle possibilità; in una lista a parte vengono lette come materiale. Ogni strada occupa una riga perché è spesso una frase intera, e le strade accodate con `·` diventano un paragrafo che nessuno rilegge. L'id esiste perché l'utente possa rispondere con `D3.B` quando una strada vista basta; la risposta in prosa con una strada nuova resta la forma piena, come dichiara la riga d'intestazione. Le lettere seguono l'ordine di presentazione e non vengono mai riassegnate, come gli id delle voci. Ometti la lista quando non hai candidati: nominare candidati finti è peggio che tacere.
+- **La ragione di una proposta è scritta nel corpo, ed è un dato del repo.** «Mi sembra più pulito» non è una ragione: sono ragioni la regola che fissa la scelta (`plugin-dev.md` fissa il discriminante sul consumo), il precedente già in uso (`doc_config_file` è già lo scope di `reference/`) e la cifra contata (62 span, non «qualche centinaio»). Una proposta senza il dato che la decide è una domanda travestita, e va sottoposta di nuovo al test (§1b).
+- **Una proposta copre una candidata** (§1b); se ne copre due, il corpo le nomina entrambe.
+- **Le numerazioni sono due e indipendenti, entrambe nell'ordine di presentazione**: prima le generali, poi un sottosistema dopo l'altro, nell'ordine in cui il giro li percorre; dentro un sottosistema, prima le domande e poi le proposte. La numerazione non segue l'ordine in cui l'analisi ha individuato le candidate: chi legge incontra `D1`, `D2`, `D3` in fila, e qui interpreta un salto negli id come una voce persa.
+- **La numerazione è quella che verrà scritta nel file.** `D{N}` e `P{N}` ripartono da 1 a ogni esecuzione della skill (i giri di preflight si distinguono per la data del blocco), ma dentro **questa** esecuzione le voci non vengono mai rinumerate, né fra un giro e il successivo, né alla scrittura di `## Decisions`. Una rinumerazione invaliderebbe ogni id che l'utente ha già citato nelle risposte.
+- **Una voce che tocca due sottosistemi compare sotto entrambi**, con lo stesso id e la stessa forma. Non compare solo «sotto il primo» e non compare fra le generali: è la stessa ridondanza voluta su cui si fonda il layout, e sotto il secondo sottosistema la voce si trova accanto all'altra metà del contesto che la decide.
 
 ### 2b. Il recap — uno per sottosistema
 
-Il recap è il quadro di ciò su cui le decisioni cadranno. Serve a rendere presente in memoria ciò su cui si decide: una decisione si può prendere solo su ciò che si ha in mente, e una proposta si può smentire solo su ciò che si ha in mente. **Sta in pezzi, uno per sottosistema**, e ogni pezzo va scritto appena sopra le voci che risolve (§2d) — non raccolto in un blocco unico a inizio turno, che costringerebbe a rimappare a memoria quale paragrafo serviva a quale voce.
+Il recap è il quadro di ciò su cui verranno prese le decisioni. Serve a richiamare alla memoria ciò su cui si decide: si può prendere una decisione solo su ciò che si ha in mente, e si può smentire una proposta solo su ciò che si ha in mente. **Il recap è diviso in pezzi, uno per sottosistema**, e ogni pezzo va scritto appena sopra le voci che risolve (§2d). I pezzi non vanno raccolti in un blocco unico a inizio turno, che costringerebbe a ricostruire a memoria quale paragrafo serviva a quale voce.
 
-- **Perimetro: tutti i sottosistemi che le voci toccano**, quelli registrati allo step 1, coperti per intero. Non il progetto intero — un preflight che recappa tutto ha sostituito l'affaticamento da context-switch con l'affaticamento da volume. Se le voci ne toccano cinque, il giro ne copre cinque.
-- **Nessun freno di volume.** Niente tetto in righe, niente riduzione al sottosistema dominante, niente criterio di sufficienza. Il recap è materiale da consultare, non un'introduzione alle voci, e un recap accorciato per brevità perde la funzione per cui esiste.
+- **Perimetro: tutti i sottosistemi che le voci toccano**, cioè quelli registrati allo step 1, coperti per intero. Il perimetro non è il progetto intero: un preflight che riepiloga tutto ha sostituito l'affaticamento da context-switch con l'affaticamento da volume. Se le voci toccano cinque sottosistemi, il giro ne copre cinque.
+- **Nessun freno di volume.** Non si applicano né un tetto in righe, né la riduzione al sottosistema dominante, né un criterio di sufficienza. Il recap è materiale da consultare, non un'introduzione alle voci, e un recap accorciato per brevità perde la funzione per cui esiste.
 
 ### 2c. Primo tempo — le generali, domande e proposte
 
-Le voci della classe **generale** (§1) aprono il turno, subito dopo le premesse (⓪) e prima che il giro sui sottosistemi cominci. Stanno sopra e non in coda perché una voce trasversale può vincolare le altre: leggerla dopo aver già deciso il resto arriva tardi.
+Le voci della classe **generale** (§1) aprono il turno, subito dopo le premesse (⓪) e prima dell'inizio del giro sui sottosistemi. Compaiono in testa e non in coda perché una voce trasversale può vincolare le altre: chi la legge dopo aver già deciso il resto la legge troppo tardi.
 
-Non avendo un sottosistema sotto cui stare, portano davanti **un recap contestualizzante minimo**, scritto sul **contesto più piccolo che le contiene comunque** — la task stessa, o l'architettura in cui la task rientra. Il criterio è lo stesso del recap per sottosistema, applicato un gradino più in alto: una voce generale non attraversa i sottosistemi, sta sopra di essi, quindi il suo contesto va cercato fuori dalla partizione. Presentarla senza niente davanti la renderebbe la meno decidibile di tutte, cioè l'inverso di quello che questo layout ottiene per tutte le altre.
+Poiché non hanno un sottosistema sotto cui comparire, le voci generali sono precedute da **un recap contestualizzante minimo**, scritto sul **contesto più piccolo che comunque le contiene**: la task stessa, o l'architettura in cui la task rientra. Il criterio è lo stesso del recap per sottosistema, applicato un gradino più in alto: una voce generale non attraversa i sottosistemi ma si colloca sopra di essi, quindi il suo contesto va cercato fuori dalla partizione. Una voce generale presentata senza alcun recap sarebbe la meno decidibile di tutte, cioè l'inverso di ciò che questo layout ottiene per tutte le altre.
 
-Stesse forme di voce (§2a), prima le domande poi le proposte. Se non ci sono voci generali, il tempo ① non si scrive affatto: nessun heading vuoto, nessun recap orfano.
+Le voci generali seguono le stesse forme (§2a), prima le domande e poi le proposte. Se non ci sono voci generali, il tempo ① non viene scritto affatto: nessun heading vuoto, nessun recap orfano.
 
 ### 2d. Secondo tempo — il giro sui sottosistemi
 
-Per ogni sottosistema toccato, nell'ordine che hai scelto allo step 1:
+Per ogni sottosistema toccato, nell'ordine che hai scelto allo step 1, scrivi:
 
 1. il **recap del sottosistema** (§2b);
 2. le **domande di quel sottosistema**, nella forma di §2a, sotto un heading di livello 3 `Domande`;
 3. le **proposte di quel sottosistema**, nella forma di §2a, sotto un heading di livello 3 `Proposte`;
 4. il separatore `---`.
 
-Poi il sottosistema successivo. Il giro copre **tutti** i sottosistemi registrati, anche quello con una voce sola. **Un sottosistema che porta solo proposte compare lo stesso, col suo recap**: è la forma normale dopo il test — su una task tecnica precisa può non restare nessuna domanda — e vale la ragione di §2 (il recap sotto gli occhi è ciò che rende una proposta smentibile). Se un tempo non ha domande, il heading `Domande` non si scrive; lo stesso per `Proposte`.
+Passa poi al sottosistema successivo. Il giro copre **tutti** i sottosistemi registrati, anche quello con una voce sola. **Un sottosistema che contiene solo proposte compare lo stesso, con il suo recap**: è la forma normale dopo il test, dato che su una task tecnica precisa può non restare nessuna domanda, e vale la ragione di §2 (una proposta è smentibile perché il recap è sotto gli occhi di chi legge). Se un tempo non ha domande, l'heading `Domande` non viene scritto; lo stesso vale per `Proposte`.
 
 ### 2e. Copertura per DLV, poi il blocco finale
 
-Prima del blocco finale, una riga per ogni deliverable ancora aperto — `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId}` numera gli stessi DLV che `run-task --scope` userà, ed è la lista da cui partire: i DLV già `[x]` restano fuori. Per ciascuno, le voci (`D{N}`, `P{N}`) che lo toccano, o la dichiarazione esplicita che non ne tocca nessuna:
+Prima del blocco finale, scrivi una riga per ogni deliverable ancora aperto. `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId}` numera gli stessi DLV che `run-task --scope` userà, e produce la lista da cui partire; i DLV già `[x]` restano esclusi. Per ciascun DLV, la riga riporta le voci (`D{N}`, `P{N}`) che lo toccano, o dichiara esplicitamente che nessuna voce lo tocca:
 
 ```markdown
 - DLV3 — sfoltimento della prosa: `D2`, `P6`
 - DLV4 — gate preflight: nessuna decisione aperta
 ```
 
-**Un DLV non nominato affatto è un turno da rifare.** «Nessuna decisione aperta» è una dichiarazione passata davanti all'utente, smentibile come le altre; il silenzio su un DLV intero non lo è — è indistinguibile da una dimenticanza.
+**Se un DLV non viene nominato affatto, il turno è da rifare.** «Nessuna decisione aperta» è una dichiarazione sottoposta all'utente, smentibile come le altre; il silenzio su un DLV intero non lo è, ed è indistinguibile da una dimenticanza.
 
-Poi, chiuso il giro, il **blocco finale**: prima tutte le domande nell'ordine degli id, poi tutte le proposte nell'ordine degli id — le generali e quelle di ogni sottosistema, ognuna una volta sola anche se ne tocca due.
+Poi, chiuso il giro, scrivi il **blocco finale**: prima tutte le domande nell'ordine degli id, poi tutte le proposte nell'ordine degli id. Il blocco comprende le voci generali e quelle di ogni sottosistema, ognuna una volta sola anche se tocca due sottosistemi.
 
-**Le domande si ricopiano, non si riassumono.** Ogni domanda arriva qui **verbatim** come l'hai scritta sopra — stessa maniglia, stesso corpo, stesse strade viste (§2a). Se la domanda in coda è più corta di quella sopra, il blocco è sbagliato anche quando si legge bene: hai prodotto un riepilogo del turno, e chi risponde decide sulla versione povera di una voce che sopra era completa. **È la seconda occorrenza, ed è quella su cui l'utente risponde**: chi risponde in fila deve poter leggere la domanda intera lì dove risponde, senza risalire al sottosistema che la conteneva.
+**Le domande vengono ricopiate, non riassunte.** Ogni domanda viene riportata qui **verbatim**, come l'hai scritta sopra: stessa label, stesso corpo, stesse strade viste (§2a). Se la domanda in coda è più corta di quella sopra, il blocco è sbagliato anche quando si legge bene: hai prodotto un riepilogo del turno, e chi risponde decide sulla versione povera di una voce che sopra era completa. **È la seconda occorrenza, ed è quella su cui l'utente risponde**: chi risponde in fila deve poter leggere la domanda intera nel punto in cui risponde, senza risalire al sottosistema che la conteneva.
 
-**Le proposte compaiono come sola maniglia** (§2a). Alle proposte l'utente risponde solo se le smentisce: il silenzio su una `P{N}` vale accettazione, ed è così che finisce nel file (§3). Il silenzio è su una proposta già letta per intero pochi paragrafi sopra, non su una versione povera ricopiata in coda — è quella ripetizione, non l'assenza, che su una task con più proposte che domande produce il muro che nessuno rilegge.
+**Le proposte compaiono con la sola label** (§2a). L'utente risponde alle proposte solo se le smentisce: il silenzio su una `P{N}` vale come accettazione, e come accettata la proposta viene scritta nel file (§3). Il silenzio riguarda una proposta già letta per intero pochi paragrafi sopra, non una versione povera ricopiata in coda: è quella ripetizione, non l'assenza, a produrre, su una task con più proposte che domande, il muro che nessuno rilegge.
 
 ### 2f. Il turno finisce qui
 
-Scritto il blocco, **fermati**. Non rispondere alle domande da solo, non chiudere le proposte da solo, non scrivere `## Decisions`, non committare: lo step 3 parte solo dopo che l'utente ha risposto in un turno successivo.
+Dopo aver scritto il blocco, **fermati**. Non rispondere alle domande da solo, non chiudere le proposte da solo, non scrivere `## Decisions` e non eseguire commit: lo step 3 parte solo dopo che l'utente ha risposto in un turno successivo.
 
-Questo vincolo è un'istruzione, non un meccanismo. `AskUserQuestion` sospendeva l'esecuzione per costruzione — finché la risposta non arrivava la sessione non poteva proseguire. Un blocco di domande in markdown è testo come il resto del turno, e nulla impedisce di tirare dritto fino al commit con decisioni che nessun umano ha preso. Il fallimento è silenzioso: produce un `## Decisions` pieno e ben formato, non un errore. Con le proposte il rischio raddoppia: una `P{N}` è già una decisione scritta, e «non smentita» presuppone che chi poteva smentirla l'abbia **vista** — un turno che non si ferma la rende non smentita per assenza, non per silenzio.
+Questo vincolo è un'istruzione, non un meccanismo. `AskUserQuestion` sospendeva l'esecuzione per costruzione: finché la risposta non arrivava, la sessione non poteva proseguire. Un blocco di domande in markdown è testo come il resto del turno, e nulla impedisce di proseguire fino al commit con decisioni che nessun umano ha preso. Il fallimento è silenzioso: produce un `## Decisions` pieno e ben formato, non un errore. Con le proposte il rischio raddoppia: una `P{N}` è già una decisione scritta, e «non smentita» presuppone che chi poteva smentirla l'abbia **vista**. Se il turno non si ferma, la proposta risulta non smentita per assenza, non per silenzio.
 
 ### 2g. Il giro successivo — la risposta parziale è il regime normale
 
-L'utente risponde alle domande che ha in mente adesso, smentisce le proposte che vuole smentire e lascia il resto. Non è un caso degradato: è come funziona. Ma le risposte date **non lasciano intatte** le voci rimaste — alcune domande le risolvono per implicazione, altre ne riducono il dominio senza chiuderlo, e una proposta smentita riapre una scelta.
+L'utente risponde alle domande che ha in mente in quel momento, smentisce le proposte che vuole smentire e tralascia il resto. Non è un caso degradato: è il funzionamento normale. Ma le risposte date **non lasciano intatte** le voci rimaste: alcune domande vengono risolte per implicazione, di altre viene ridotto il dominio senza che siano chiuse, e la smentita di una proposta riapre una scelta.
 
-Il giro successivo quindi **ricalcola** le voci aperte invece di riproporle immutate — vincolo opposto a quello del blocco finale (§2e), e non è una contraddizione: dentro **un** turno una domanda si ricopia verbatim, fra **due** turni si ricalcola su ciò che l'utente ha appena risposto.
+Nel giro successivo, quindi, le voci aperte vengono **ricalcolate** invece di essere riproposte immutate. Il vincolo è opposto a quello del blocco finale (§2e), e non è una contraddizione: dentro **un** turno una domanda viene ricopiata verbatim, fra **due** turni viene ricalcolata in base a ciò che l'utente ha appena risposto.
 
-- **domanda risolta per implicazione** → diventa una proposta nuova, nella forma di §2a, con la risposta derivata **e il perché** — es. *P7 — nome del flag → `--glyphs`, discende da D1*. Non chiuderla in silenzio: metterebbe nel file una decisione che nessuno ha visto, ed è un errore invisibile perché produce una voce ben formata come tutte le altre. È lo stesso meccanismo del primo giro (§1b): al primo giro la decisione discende dal repo, qui da una risposta.
-- **domanda solo ristretta** → ripresentala con meno strade, dichiarando quali sono cadute e per quale risposta. Le strade rimaste tengono la loro lettera: se cade `D3.B`, restano `D3.A` e `D3.C`.
+- **domanda risolta per implicazione** → diventa una proposta nuova, nella forma di §2a, con la risposta derivata **e il perché** — es. *P7 — nome del flag → `--glyphs`, discende da D1*. Non chiuderla in silenzio: nel file comparirebbe una decisione che nessuno ha visto, e l'errore è invisibile perché produce una voce ben formata come tutte le altre. È lo stesso meccanismo del primo giro (§1b): al primo giro la decisione discende dal repo, qui da una risposta.
+- **domanda solo ristretta** → ripresentala con meno strade, dichiarando quali sono state escluse e da quale risposta. Le strade rimaste conservano la loro lettera: se viene esclusa `D3.B`, restano `D3.A` e `D3.C`.
 - **domanda intatta** → ripresentala com'è.
-- **proposta smentita** → torna come `D{N}` nuova se la smentita apre una scelta dell'utente, o come `P{N}` nuova che recepisce la ragione dell'utente; mai riproposta uguale.
-- **proposta non smentita** → chiusa, non si ripresenta.
+- **proposta smentita** → ritorna come `D{N}` nuova se la smentita apre una scelta dell'utente, o come `P{N}` nuova che recepisce la ragione dell'utente; non viene mai riproposta uguale.
+- **proposta non smentita** → è chiusa e non viene ripresentata.
 
-Nessuna voce sparisce senza passare davanti all'utente, nessuna derivazione entra nel file senza essere stata mostrata. Gli id restano gli stessi: `D6` resta `D6`, e una voce nuova prende l'id successivo del suo contatore.
+Nessuna voce viene eliminata senza essere stata mostrata all'utente, e nessuna derivazione viene scritta nel file senza essere stata mostrata. Gli id restano gli stessi: `D6` resta `D6`, e una voce nuova riceve l'id successivo del suo contatore.
 
-**Dal secondo giro in poi cade il layout a tempi: solo il blocco delle domande aperte e delle proposte nuove.** Niente giro sui sottosistemi, niente recap riscritto, niente doppia occorrenza. La ripetizione accanto al contesto paga la prima volta che quel contesto viene letto: al secondo giro il materiale è già stato letto una volta e le voci aperte sono un sottoinsieme, quindi il guadagno cade mentre il costo in volume resta. Se una voce ricalcolata ha bisogno di contesto nuovo — perché la risposta ne ha spostato il terreno — quel pezzo si scrive accanto a lei, non ricostruendo il recap del sottosistema. **Le proposte nuove tornano col corpo intero**, non a maniglia: la riduzione a maniglia (§2a, §2e) vale solo quando il corpo sta altrove nello stesso turno, e dal secondo giro non c'è nessun sottosistema sopra cui stare — a maniglia arriverebbero senza la loro ragione da nessuna parte.
+**Dal secondo giro in poi il layout a tempi non si applica: il turno contiene solo il blocco delle domande aperte e delle proposte nuove.** Non contiene il giro sui sottosistemi, né un recap riscritto, né la doppia occorrenza. La ripetizione accanto al contesto è utile la prima volta che quel contesto viene letto: al secondo giro il materiale è già stato letto una volta e le voci aperte sono un sottoinsieme, quindi il guadagno viene meno mentre il costo in volume resta. Se una voce ricalcolata ha bisogno di contesto nuovo, perché la risposta ne ha cambiato i presupposti, scrivi quella parte accanto alla voce, senza ricostruire il recap del sottosistema. **Le proposte nuove vengono presentate con il corpo intero**, non ridotte alla label: la riduzione alla label (§2a, §2e) vale solo quando il corpo compare altrove nello stesso turno, e dal secondo giro il turno non contiene nessun sottosistema in cui il corpo possa comparire. Se fossero ridotte alla label, la loro ragione non comparirebbe da nessuna parte.
 
-Vale a ogni giro il resto dello step 2: le forme di voce di §2a, un ping TTS solo, e il turno che finisce dopo il blocco.
+Il resto dello step 2 vale a ogni giro: le forme di voce di §2a, un solo ping TTS e il turno che finisce dopo il blocco.
 
 ### 2h. Nessuna voce si chiude senza verdetto
 
-**Ogni `D{N}` deve arrivare a un esito esplicito prima che la skill scriva e committi.** «Non decido ora» è un verdetto legittimo, ma va dichiarato dall'utente **con la sua motivazione** e scritto nel file come tale — non è il silenzio su una domanda evaporata. **Ogni `P{N}` ha un esito per costruzione**: non smentita, o smentita e sostituita dalla voce che ne è nata (§2g).
+**Ogni `D{N}` deve arrivare a un esito esplicito prima che la skill scriva e committi.** «Non decido ora» è un verdetto legittimo, ma deve essere dichiarato dall'utente **con la sua motivazione** e scritto nel file come tale: non equivale al silenzio su una domanda abbandonata. **Ogni `P{N}` ha un esito per costruzione**: non smentita, o smentita e sostituita dalla voce che ne è nata (§2g).
 
-Ne discende che i giri si ripetono finché la copertura non è piena: la skill **non chiude e non committa** con una `D{N}` senza esito. Una domanda posta e poi evaporata lascia `run-task` davanti al nulla, senza sapere se lì è libero o se qualcuno si è dimenticato di decidere.
+Ne consegue che i giri si ripetono finché la copertura non è piena: la skill **non chiude e non committa** con una `D{N}` senza esito. Quando una domanda viene posta e poi abbandonata, `run-task` non trova nulla e non sa se su quel punto è libero o se qualcuno si è dimenticato di decidere.
 
-Per ogni voce, registra internamente: la domanda o la proposta, l'esito, il razionale se l'utente lo fornisce, e la derivazione se l'esito viene da un'implicazione non smentita.
+Per ogni voce, registra internamente: la domanda o la proposta, l'esito, il razionale se l'utente lo fornisce, e la derivazione se l'esito deriva da un'implicazione non smentita.
 
-**Non procedere all'esecuzione**: questa skill si ferma allo step 4 (write + commit del task file). Niente implementazione.
+**Non procedere all'esecuzione**: questa skill si ferma allo step 4 (write + commit del task file) e non implementa nulla.
 
 ## 3. Aggiornamento task file
 
-Aggiungi/aggiorna la sezione `## Decisions` nel task file. Posizionamento: tra `## Deliverables Checklist` e `## Implementation Notes`. Se la sezione non esiste, creala. Se esiste, **aggiungi** in fondo (non sovrascrivere — preflight può essere ri-eseguito su task evolute).
+Aggiungi o aggiorna la sezione `## Decisions` nel task file, tra `## Deliverables Checklist` e `## Implementation Notes`. Se la sezione non esiste, creala. Se esiste, **aggiungi** il blocco in fondo (non sovrascrivere: il preflight può essere rieseguito su task evolute).
 
 Formato:
 
@@ -319,21 +319,21 @@ Formato:
 - **P2** — ${maniglia} — *smentita → D4* ${oppure → P5}
 ```
 
-Quattro regole sulla scrittura del blocco:
+La scrittura del blocco segue quattro regole:
 
-- **Gli id sono quelli mostrati in chat**, uno per uno. Non si rinumera e non si ricompatta: l'utente ha risposto citandoli, e cambiarli qui li fa scadere. `D{N}` e `P{N}` ripartono da 1 solo alla prossima **esecuzione** della skill, che è un blocco datato nuovo.
-- **Ogni `D{N}` del giro compare, con il suo esito.** Non decisa dall'utente:
+- **Gli id sono quelli mostrati in chat**, uno per uno. Non vengono rinumerati né ricompattati: l'utente ha risposto citandoli, e una modifica in questo punto li renderebbe non più validi. `D{N}` e `P{N}` ripartono da 1 solo alla prossima **esecuzione** della skill, che è un blocco datato nuovo.
+- **Ogni `D{N}` del giro compare, con il suo esito.** Se non è stata decisa dall'utente:
 
   ```markdown
   - **D4** — ${maniglia}
     - **Non decisa**: ${motivazione dell'utente, testuale}
   ```
 
-  Risolta per implicazione da una risposta (§2g): `- **Scelta**: ${risposta} — *risolta da P7, non smentita*`, e `P7` sta fra le proposte con la sua ragione. Sono le sole forme ammesse oltre a `**Scelta**`, e rendono leggibile a `run-task` la differenza fra «qui sei libero» e «qualcuno si è dimenticato». Se una domanda è ancora senza esito, **non sei allo step 3**: torna al giro (§2g). Una risposta data con l'id di una strada si scrive per esteso — `**Scelta**: modulo nuovo glyphs.ts (D3.B)` — perché le strade viste non entrano nel file, e lì `D3.B` da solo resterebbe una coordinata che non porta a niente.
-- **Ogni `P{N}` mostrata compare, con il suo esito**: *non smentita*, o *smentita →* la voce che ne è nata. Una proposta smentita non sparisce dal file: la sua riga dice dove è finita la scelta, e la voce nuova porta la ragione dell'utente.
-- **Nel blocco entrano solo id che sono comparsi in chat prima di scriverlo.** Una derivazione che nasce **mentre scrivi** — «scrivendo `D4` vedo che il nome del flag discende da `D1`» — non è una riga in più, è un giro in più: torna a §2g, mostrala come `P{N}`, e scrivi il blocco solo dopo. «Non smentita» presuppone che chi poteva smentire abbia **visto**; una derivazione dichiarata dopo il push con «smentiscila adesso» è una decisione presa a cose fatte, comunicata con la forma di una proposta. Il §2h vieta di chiudere una domanda senza esito; questa regola vieta di aprire una decisione senza turno — ed è quella che morde sulle derivazioni, perché nascono quando lo step delle domande è già dichiarato chiuso.
+  Se è stata risolta per implicazione da una risposta (§2g): `- **Scelta**: ${risposta} — *risolta da P7, non smentita*`, e `P7` compare fra le proposte con la sua ragione. Sono le sole forme ammesse oltre a `**Scelta**`, e permettono a `run-task` di distinguere fra «qui sei libero» e «qualcuno si è dimenticato». Se una domanda è ancora senza esito, **non sei allo step 3**: torna al giro (§2g). Una risposta data con l'id di una strada viene scritta per esteso — `**Scelta**: modulo nuovo glyphs.ts (D3.B)` — perché le strade viste non vengono riportate nel file, dove `D3.B` da solo resterebbe un riferimento a qualcosa che non c'è.
+- **Ogni `P{N}` mostrata compare, con il suo esito**: *non smentita*, o *smentita →* la voce che ne è nata. Una proposta smentita non viene eliminata dal file: la sua riga indica la voce in cui è confluita la scelta, e la voce nuova riporta la ragione dell'utente.
+- **Il blocco contiene solo id che sono comparsi in chat prima della sua scrittura.** Una derivazione che nasce **mentre scrivi** — «scrivendo `D4` vedo che il nome del flag discende da `D1`» — non richiede una riga in più, ma un giro in più: torna a §2g, mostrala come `P{N}`, e scrivi il blocco solo dopo. «Non smentita» presuppone che chi poteva smentire abbia **visto**; una derivazione dichiarata dopo il push con «smentiscila adesso» è una decisione presa a cose fatte, comunicata con la forma di una proposta. In base al §2h è vietato chiudere una domanda senza esito; in base a questa regola è vietato aprire una decisione senza turno. È questa la regola che incide sulle derivazioni, perché nascono quando lo step delle domande è già dichiarato chiuso.
 
-**Verifica prima del commit, meccanica e non opzionale.** Scritto il blocco, estrai gli id dal blocco datato di questa esecuzione — `grep -oE '\*\*[DP][0-9]+\*\*' "${task_file}"` sulle righe sotto `### Preflight ${data}` — e confrontali uno per uno con gli id dei tuoi turni in questa conversazione. Un id nel file che nessun turno ha mostrato: **non committare**, togli la riga, torna a §2g. La verifica è a carico tuo perché nessuno script legge i turni; il fallimento che previene è silenzioso, produce un blocco ben formato.
+**Verifica prima del commit, meccanica e non opzionale.** Dopo aver scritto il blocco, estrai gli id dal blocco datato di questa esecuzione — `grep -oE '\*\*[DP][0-9]+\*\*' "${task_file}"` sulle righe sotto `### Preflight ${data}` — e confrontali uno per uno con gli id dei tuoi turni in questa conversazione. Se il file contiene un id che non è stato mostrato in nessun turno, **non committare**, rimuovi la riga e torna a §2g. La verifica spetta a te perché nessuno script legge i turni; il fallimento che previene è silenzioso e produce un blocco ben formato.
 
 **Caso nessuna ambiguità (step 1 vuoto e nessuna proposta)**: scrivi comunque il blocco header datato, senza decisioni:
 
@@ -343,40 +343,40 @@ Quattro regole sulla scrittura del blocco:
 - _Nessuna ambiguità rilevata._ Task pronta per `run-task` senza decisioni da congelare.
 ```
 
-L'assenza di bullet `**D{N}**` sotto il blocco è il segnale che `run-task` legge come "preflight verificata, nessuna decisione" (distinto da "preflight mai eseguita" = blocco assente, e da «premessa decaduta» = heading con la dicitura, §0b). Un giro con zero domande e una o più proposte **non è** questo caso: le proposte sono decisioni, passano dal turno (§2) e si scrivono nel blocco come sopra.
+L'assenza di bullet `**D{N}**` sotto il blocco è il segnale che `run-task` interpreta come "preflight verificata, nessuna decisione" (distinto da "preflight mai eseguita" = blocco assente, e da «premessa decaduta» = heading con la dicitura, §0b). Un giro con zero domande e una o più proposte **non rientra** in questo caso: le proposte sono decisioni, vengono mostrate nel turno (§2) e vengono scritte nel blocco come indicato sopra.
 
 ## 3b. Le decisioni che producono una nozione documentale
 
-Una `D{N}` che rende vero un fatto durevole — un comportamento nuovo, un vincolo scoperto, un trade-off risolto — produce una nozione. Aggiungila alla sede che `## Doc Impact` dichiara — la sezione stessa, o il file inbox che la sua riga `- → inbox <basename> · storia: <sha>` nomina (formato e operazioni: `${CLAUDE_PLUGIN_ROOT}/docs/inbox-format.md`; id `max(nN)+1`, mai rinumerati; un inbox `drainable` è congelato e non si tocca):
+Una `D{N}` che rende vero un fatto durevole — un comportamento nuovo, un vincolo scoperto, un trade-off risolto — produce una nozione. Aggiungila alla sede dichiarata in `## Doc Impact`: la sezione stessa, o il file inbox nominato dalla sua riga `- → inbox <basename> · storia: <sha>` (formato e operazioni: `${CLAUDE_PLUGIN_ROOT}/docs/inbox-format.md`; gli id seguono `max(nN)+1` e non vengono mai rinumerati; un inbox `drainable` è congelato e non va modificato):
 
 ```markdown
 - **<la nozione: cosa diventa vero, non cosa si è deciso>**
   Ancora: <trigger concreto — comando, keyword, pattern>
 ```
 
-Regole di scrittura, tutte già note e nessuna nuova:
+Le regole di scrittura sono tutte già note e nessuna è nuova:
 
-- **La sezione `## Doc Impact` sta fra `## Testing Notes` e `## Prod Validation`.** Se manca, creala lì. Se contiene solo il placeholder `*Nessuna nozione documentale emersa al create-task.*`, sostituiscilo con le tue voci.
-- **La voce resta viva.** Niente marker: finché la task è attiva la voce si riscrive e si elimina, e sei autorizzato a **riesaminare** quelle esistenti — nella sede corrente — quando una decisione di questo giro le smentisce. Il trasloco è del `checkpoint-task` e gira una volta sola.
+- **La sezione `## Doc Impact` si trova fra `## Testing Notes` e `## Prod Validation`.** Se manca, creala in quella posizione. Se contiene solo il placeholder `*Nessuna nozione documentale emersa al create-task.*`, sostituiscilo con le tue voci.
+- **La voce resta viva.** Non aggiungere marker: finché la task è attiva la voce può essere riscritta ed eliminata, e sei autorizzato a **riesaminare** quelle esistenti, nella sede corrente, quando una decisione di questo giro le smentisce. Il trasloco spetta a `checkpoint-task` e viene eseguito una volta sola.
 - **Non decidere il target doc.** La nozione resta nell'inbox della task, indicizzata: nessuna skill la sposta in `reference/`.
 
-Se nessuna decisione tocca la doc, **non scrivere niente** — nessun placeholder, nessuna sezione vuota. `## Doc Impact` non è il registro delle decisioni, quello è `## Decisions`.
+Se nessuna decisione riguarda la doc, **non scrivere niente**: nessun placeholder, nessuna sezione vuota. Il registro delle decisioni non è `## Doc Impact`, ma `## Decisions`.
 
 ## 3c. Promozione a 🟢 Ready
 
-Scritte le decisioni, porta la task allo stato **🟢 Ready** — «preflight fatto, zero codice», il gradino fra `🔵` e `🟡`. Serve perché il preflight è un investimento già pagato, e senza un glifo suo resta leggibile solo aprendo il task file per vedere se `## Decisions` è popolata.
+Dopo aver scritto le decisioni, promuovi la task allo stato **🟢 Ready** — «preflight fatto, zero codice», il gradino fra `🔵` e `🟡`. Lo stato serve perché il preflight è un investimento già pagato e, senza un glifo proprio, sarebbe riconoscibile solo aprendo il task file per verificare se `## Decisions` è popolata.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/promote-ready.sh" ${taskId}
 ```
 
-Lo script promuove **solo da 🔵** e tace altrimenti: la skill è ri-eseguibile, e rifare il preflight su una task già `🟡` o `✔️` non deve riaprirla. Il confronto legge la cella `Prog` di `tasks.md`, non il campo `Progress` del task file, che è testo libero. Aggiorna riga di tabella, nodo del grafo e campo `Progress`.
+Lo script promuove la task **solo da 🔵** e negli altri casi non produce output: la skill è rieseguibile, e un nuovo preflight su una task già `🟡` o `✔️` non deve riaprirla. Per il confronto lo script legge la cella `Prog` di `tasks.md`, non il campo `Progress` del task file, che è testo libero. Lo script aggiorna la riga di tabella, il nodo del grafo e il campo `Progress`.
 
-Vale anche nel caso «nessuna ambiguità»: il marker in `## Decisions` dice che il preflight è passato, e la Prog deve dire la stessa cosa.
+La promozione vale anche nel caso «nessuna ambiguità»: il marker in `## Decisions` indica che il preflight è stato eseguito, e la Prog deve indicare la stessa cosa.
 
 ## 4. Commit del task file
 
-Appena promossa la Prog, committa **subito** task file e `tasks.md` (commit dedicato, separato dall'implementazione). Usa gli helper di `lib.sh`:
+Appena promossa la Prog, committa **subito** il task file e `tasks.md` (commit dedicato, separato dall'implementazione). Usa gli helper di `lib.sh`:
 
 ```bash
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh"
@@ -385,12 +385,12 @@ lw_git_add_n_commit "task(${taskId}): preflight - ${N} decisioni congelate" "${t
 lw_git_push
 ```
 
-- Committa **solo** quei due file: `lw_git_add_n_commit` stagia e committa con la stessa pathspec, quindi ciò che altre sessioni hanno lasciato in stage nello stesso worktree resta fuori. Non usare `git commit -m` da solo — senza pathspec committa l'intero indice. `tasks.md` entra perché lo step 3c può averne cambiato la riga; se la promozione non è scattata il file è pulito e non produce diff.
+- Committa **solo** quei due file: `lw_git_add_n_commit` esegue lo stage e il commit con la stessa pathspec, quindi ciò che altre sessioni hanno lasciato in stage nello stesso worktree resta escluso. Non usare `git commit -m` da solo: senza pathspec committa l'intero indice. `tasks.md` è incluso nel commit perché lo step 3c può averne modificato la riga; se la promozione non è avvenuta, il file è pulito e non produce diff.
 - Messaggio: `task(${taskId}): preflight - ${N} decisioni congelate` se `${N}` ≥ 1, altrimenti `task(${taskId}): preflight - nessuna ambiguità`.
-- `${N}` = `D{N}` scritte da **questa** esecuzione, le non-decise comprese, **più** le `P{N}` non smentite: sono decisioni congelate quanto le altre, e lo sono diventate passando dal turno. 0 nel caso nessuna ambiguità.
-- Push subito dopo il commit, coerente con `create-task` / `checkpoint-task` (tutte pushano). Senza remote `lw_git_push` avvisa su stderr ed esce 0: la skill prosegue, il commit resta locale.
+- `${N}` = le `D{N}` scritte da **questa** esecuzione, comprese quelle non decise, **più** le `P{N}` non smentite: sono decisioni congelate quanto le altre, e lo sono diventate perché sono state mostrate nel turno. Vale 0 nel caso nessuna ambiguità.
+- Esegui il push subito dopo il commit, in coerenza con `create-task` / `checkpoint-task` (tutte eseguono il push). Senza remote, `lw_git_push` emette un avviso su stderr ed esce con 0: la skill prosegue e il commit resta locale.
 
-Dopo commit+push, mostra all'utente:
+Dopo commit e push, mostra all'utente:
 
 ```
 ✅ Preflight completato: ${N} decisioni congelate in ${task_file} — ${D} domande, ${P} proposte non smentite
@@ -401,10 +401,10 @@ Dopo commit+push, mostra all'utente:
 
 ## Note
 
-- **Non esegue codice**: preflight congela decisioni e cattura le nozioni che ne discendono (step 3b). Implementazione resta a `run-task`.
-- **Due sezioni, due mestieri.** `## Decisions` porta *cosa si è deciso* ed è cronaca datata: nessuno la legge a valle e resta sempre nel task file. `## Doc Impact` porta *cosa è diventato vero*, e dal primo trasloco in poi è solo il puntatore all'inbox della task. Scrivere la decisione in `## Doc Impact` è il modo tipico di sbagliare: quella riga arriverebbe nell'inbox della task come intenzione, cioè materiale che la doc non tiene.
-- **Idempotenza parziale**: ri-eseguire preflight su una task aggiunge un nuovo blocco datato. Lo storico delle decisioni resta intatto. Ogni giro produce il suo commit dedicato.
-- **Task piccole / nessuna ambiguità**: se l'analisi (step 1) non trova ambiguità reali, salta l'intero step 2 — **recap compreso** — ma **scrivi comunque il marker** in `## Decisions` (step 3, caso nessuna ambiguità) e committalo (step 4, messaggio `nessuna ambiguità`). Serve a `run-task` per distinguere "preflight già passata, niente da decidere" da "preflight mai eseguita". Mostra: `🛫 Nessuna ambiguità rilevata — marker registrato. Task pronta per run-task.`
-  Il recap esiste per rendere prendibile una decisione: senza domande non ha bersaglio e diventerebbe volume gratuito sul ramo di maggioranza. Chi vuole il quadro di una task senza decidere niente ha già `recap-status-task`.
-- **Lo stato che la sessione annuncia durante l'attesa è `done`, non `ask`** — conseguenza nota del porre le domande in chat, non un difetto da correggere qui. I due hook che alimentano il badge di compass sono macchina-personali (`~/.claude/settings.json`): `Notification` esegue `compass ask`, `Stop` esegue `compass done`. `AskUserQuestion` scatenava il primo perché sospendeva l'esecuzione; un blocco di domande scritto chiude il turno e scatena il secondo. Nel rollup `error > ask > done > running > idle` un preflight che aspetta pesa quindi quanto una sessione finita, e perde contro qualunque altra tab che stia chiedendo un permesso. Non è correggibile dentro il plugin — quegli hook stanno fuori dal perimetro di famiglia — ed è la ragione per cui il ping TTS dello step 2 resta obbligatorio.
-- **Commit + push automatici**: lo step 4 committa **solo** il task file (commit dedicato) e pusha, come le altre skill task-level. Decisioni tracciate separatamente dall'implementazione.
+- **Non esegue codice**: preflight fissa le decisioni e registra le nozioni che ne discendono (step 3b). L'implementazione resta affidata a `run-task`.
+- **Due sezioni, due mestieri.** `## Decisions` contiene *cosa si è deciso* ed è una cronaca datata, che nessuno legge a valle e che resta sempre nel task file. `## Doc Impact` contiene *cosa è diventato vero*, e dal primo trasferimento in poi contiene solo il puntatore all'inbox della task. L'errore tipico è scrivere la decisione in `## Doc Impact`: quella riga arriverebbe nell'inbox della task come intenzione, cioè come materiale che la doc non conserva.
+- **Idempotenza parziale**: una nuova esecuzione di preflight su una task aggiunge un nuovo blocco datato e lo storico delle decisioni resta intatto. Ogni esecuzione produce il proprio commit dedicato.
+- **Task piccole / nessuna ambiguità**: se l'analisi (step 1) non rileva ambiguità reali, salta l'intero step 2 — **recap compreso** — ma **scrivi comunque il marker** in `## Decisions` (step 3, caso nessuna ambiguità) e committalo (step 4, messaggio `nessuna ambiguità`). Il marker permette a `run-task` di distinguere "preflight già passata, niente da decidere" da "preflight mai eseguita". Mostra: `🛫 Nessuna ambiguità rilevata — marker registrato. Task pronta per run-task.`
+  Il recap esiste per mettere l'utente in condizione di prendere una decisione: senza domande non ha uno scopo e aggiungerebbe solo testo superfluo nel caso più frequente. Chi vuole il quadro di una task senza decidere niente dispone già di `recap-status-task`.
+- **Lo stato che la sessione annuncia durante l'attesa è `done`, non `ask`**: è una conseguenza nota della scelta di porre le domande in chat, non un difetto da correggere qui. I due hook che alimentano il badge di compass sono configurati sulla macchina personale (`~/.claude/settings.json`): `Notification` esegue `compass ask`, `Stop` esegue `compass done`. `AskUserQuestion` attivava il primo perché sospendeva l'esecuzione; un blocco di domande scritto chiude il turno e attiva il secondo. Nel rollup `error > ask > done > running > idle` un preflight in attesa ha quindi la stessa priorità di una sessione finita, e ha una priorità inferiore a quella di qualunque altra tab che stia chiedendo un permesso. Questo comportamento non può essere corretto dentro il plugin, perché quegli hook si trovano fuori dal perimetro di famiglia, ed è la ragione per cui il ping TTS dello step 2 resta obbligatorio.
+- **Commit + push automatici**: lo step 4 committa **solo** il task file (commit dedicato) ed esegue il push, come le altre skill task-level. Le decisioni vengono tracciate separatamente dall'implementazione.
