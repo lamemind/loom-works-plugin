@@ -36,24 +36,24 @@ escalate.sh request <TaskID> --skill run-task|checkpoint-task|checkpoint-perimet
 | `inviata` | la richiesta è nella coda dell'antenato | le decide l'antenato; l'utente può rispondere prima |
 | `nessuna` | nessun antenato ha una direttiva, oppure nessuna segnalazione spetta a un antenato | restano all'utente |
 | `guidata` | un orchestrator o una conversazione con `drive-task` guida il passo | le riceve chi guida (§Il passo guidato) |
-| `rifiutata` | l'antenato c'è, ma la sua session non si può lanciare nel suo repo | restano all'utente, e mai a un antenato più lontano |
+| `rifiutata` | l'antenato c'è, ma la sua session non si può lanciare nel suo repo | restano all'utente, e mai a un antenato più lontano (`directives-contract.md` di factory, §Il parent) |
 
 **L'antenato riceve le sole segnalazioni che può decidere**, e le seleziona lo script dalla sezione intera. Restano fuori quelle che una direttiva `mechanical` ha già deciso, perché la session della task le eseguirebbe due volte, e quelle che arrivano all'utente senza passare dall'antenato, riconoscibili dalla riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa` (`triage-format.md` §Le direttive).
 
-Ogni riga `REPORT|<testo>` va stampata in fondo alla sezione. Il report si chiude senza attendere: nessun livello del triage ferma il lavoro che ha prodotto la segnalazione.
+Ogni riga `REPORT|<testo>` va stampata in fondo alla sezione. Il report si chiude senza attendere: nessun livello del triage ferma il lavoro che ha prodotto la segnalazione (`directives-contract.md` di factory, §Il percorso di una segnalazione).
 
 La session dell'antenato **non si può lanciare** quando manca il comando del deck, quando il limite di 10 session al giorno è raggiunto (§La coda), quando l'antenato non ha una riga nel `tasks.md` del suo progetto, e quando il `permissionMode` del progetto non è `auto` né `bypassPermissions`: in un turno headless nessuno approva un permesso.
 
 ### Il passo guidato
 
-In un passo lanciato da un orchestrator o da `drive-task` decide chi guida, se l'utente gli ha dato una delega sulle segnalazioni. Le direttive `mechanical` vengono applicate prima, dalla session del passo, e le segnalazioni `reserved` e `interpella` arrivano all'utente anche quando chi guida ha una delega (`directives-contract.md` di factory, §La valutazione). Senza delega le segnalazioni passano dall'antenato e poi dall'utente. Solo chi guida sa se la delega c'è, quindi la session del passo non chiede da sé: `escalate.sh` riconosce il passo guidato dalla variabile `LOOM_ORCHESTRATOR`, oppure dallo stato `.claude/loom/drive/T<id>.md` aperto su quella session e tenuto da una conversazione viva. Chi guida invia la richiesta con `--guide` e con il `sessionId` del passo, a cui torna la risposta.
+In un passo lanciato da un orchestrator o da `drive-task` decide chi guida, se l'utente gli ha dato una delega sulle segnalazioni (`directives-contract.md` di factory, §Il parent). Le direttive `mechanical` vengono applicate prima, dalla session del passo, e le segnalazioni `reserved` e `interpella` arrivano all'utente anche quando chi guida ha una delega (§La valutazione). Senza delega le segnalazioni passano dall'antenato e poi dall'utente. Solo chi guida sa se la delega c'è, quindi la session del passo non chiede da sé: `escalate.sh` riconosce il passo guidato dalla variabile `LOOM_ORCHESTRATOR`, oppure dallo stato `.claude/loom/drive/T<id>.md` aperto su quella session e tenuto da una conversazione viva. Chi guida invia la richiesta con `--guide` e con il `sessionId` del passo, a cui torna la risposta.
 
 ## La coda
 
 `loom-deck-escalate request` scrive la richiesta nel repo dell'antenato, in `.claude/loom/escalation/<richiesta>.json`, e torna subito. La coda sta nel repo dell'antenato perché task di progetti diversi possono avere lo stesso antenato. Un processo detached, uno per antenato, serve le richieste nell'ordine di arrivo e finisce quando la coda è vuota.
 
 - **Una session alla volta per antenato**, perché due session sullo stesso task file entrano in conflitto. Il limite conta solo le session di escalation: una tab già aperta sull'antenato non viene interrotta e non ferma la coda.
-- **Una session nuova per richiesta**, headless, con il modello opus e con `LOOM_TASK` uguale all'antenato. Nel deck compare sotto la task dell'antenato.
+- **Una session nuova per richiesta** (`directives-contract.md` di factory, §Il parent), headless, con il modello opus e con `LOOM_TASK` uguale all'antenato. Nel deck compare sotto la task dell'antenato.
 - **Al massimo 10 session al giorno**, contate per tutta la macchina: antenati di progetti diversi spendono dallo stesso conto. Il limite ferma un ciclo in cui ogni correzione genera segnalazioni nuove. Oltre il limite la richiesta viene rifiutata, e le segnalazioni restano all'utente. Il conto è un file per giorno in `~/.local/state/loom-works/escalations/`.
 - **Una session fallita non viene ritentata.** La richiesta diventa `fallita` quando la session non parte, finisce in errore, riceve un permesso negato, si chiude senza consegnare la risposta o supera i 30 minuti, e quando è rimasta in coda più di un giorno. Le segnalazioni tornano all'utente: una notifica desktop riporta il motivo, e `status` lo stampa.
 
@@ -67,9 +67,9 @@ Ogni comando vuole `--root <repo dell'antenato>` quando parte da un altro repo, 
 
 ## La session dell'antenato
 
-La session esegue la skill `decide-signals` sulla richiesta. La sua autorità è la direttiva, non la delega che l'utente ha dato in chat a un'altra conversazione: vale per ogni session dell'antenato, e quindi anche per una lanciata da un processo. La session rilegge la direttiva dalla sede prima di decidere, perché fra la richiesta e la decisione l'utente può averla revocata.
+La session esegue la skill `decide-signals` sulla richiesta. La sua autorità è la direttiva, non la delega che l'utente ha dato in chat a un'altra conversazione: vale per ogni session dell'antenato, e quindi anche per una lanciata da un processo (`directives-contract.md` di factory, §Il parent). La session rilegge la direttiva dalla sede prima di decidere, perché fra la richiesta e la decisione l'utente può averla revocata.
 
-**La session decide ciò che il `Trigger` della direttiva descrive, e sceglie fra le uscite della sua `Action`.** Restano sempre all'utente, e nessuna direttiva riduce l'elenco (`directives-contract.md` di factory, §Il parent): un'azione irreversibile, un cambio dello scope dell'antenato, una decisione architetturale di alto livello, l'approvazione di un permesso e un'azione negata dal controllo dei permessi.
+**La session decide ciò che il `Trigger` della direttiva descrive, e sceglie fra le uscite della sua `Action`** (`directives-contract.md` di factory, §L'action). Restano sempre all'utente, e nessuna direttiva riduce l'elenco (§Il parent): un'azione irreversibile, un cambio dello scope dell'antenato, una decisione architetturale di alto livello, l'approvazione di un permesso e un'azione negata dal controllo dei permessi.
 
 La session non scrive file e non esegue rimedi. Gli scenari li scrive e le uscite le esegue la session della task, perché una risposta data in un'altra session non viene registrata da nessuno (`triage-format.md` §Il report e la risposta).
 
@@ -113,6 +113,6 @@ Una tab con un permission mode diverso da quello della session dell'antenato tra
 
 La session della task riconosce la firma, verifica la direttiva nella sede e registra le decisioni (`triage-format.md` §La decisione su delega). La regola operativa si trova nel body di `run-task`, di `checkpoint-task` e di `checkpoint-perimeter`, perché il body è nel transcript quando la risposta arriva.
 
-- **Le decisioni** diventano scenari con `Chi: delega`, le parole della direttiva in `Delega` e il suo id in `Directive`. «subito» e «task» vengono eseguiti come se li avesse scritti l'utente.
-- **Le segnalazioni lasciate all'utente** non producono nessuno scenario: la session le ristampa nella sezione `🚦 Segnalazioni` del testo finale, ognuna col suo pacchetto, e non invia una seconda richiesta.
-- **L'utente ha la precedenza.** Il report si è chiuso senza attendere, quindi l'utente può rispondere mentre l'antenato decide: sulle segnalazioni che ha già deciso, la decisione dell'antenato non viene registrata né eseguita.
+- **Le decisioni** diventano scenari con `Chi: delega`, le parole della direttiva in `Delega` e il suo id in `Directive` (`directives-contract.md` di factory, §La firma). «subito» e «task» vengono eseguiti come se li avesse scritti l'utente.
+- **Le segnalazioni lasciate all'utente** non producono nessuno scenario: la session le ristampa nella sezione `🚦 Segnalazioni` del testo finale, ognuna col suo pacchetto, e non invia una seconda richiesta (`directives-contract.md` di factory, §L'umano).
+- **L'utente ha la precedenza.** Il report si è chiuso senza attendere, quindi l'utente può rispondere mentre l'antenato decide: sulle segnalazioni che ha già deciso, la decisione dell'antenato non viene registrata né eseguita (`directives-contract.md` di factory, §La visibilità delle decision).

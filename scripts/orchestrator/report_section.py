@@ -28,7 +28,7 @@ def reason_line(kind, identifiers):
     explanation = {"uncovered": "nessuna direttiva la decide",
                    "conflict": f"direttive in contrasto: {names}",
                    "interpella": f"la direttiva {names} la lascia a te",
-                   "reserved": "il rimedio spetta a te"}[kind]
+                   "reserved": "la decisione spetta a te"}[kind]
     return f"  motivo: {kind}, {explanation}"
 
 

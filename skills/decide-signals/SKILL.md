@@ -15,7 +15,7 @@ $ARGUMENTS
 
 Il report di una task ha chiuso con delle segnalazioni, e un antenato di quella task può deciderle al posto dell'utente. Questa è la session dell'antenato: la coda dell'escalation l'ha lanciata headless per una sola richiesta, e nessuno legge il suo testo mentre lavora. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
 
-- **L'autorità di questa session è la direttiva**, un record che l'utente ha scritto e confermato nella sede delle direttive. La direttiva vale per la session dell'antenato, qualunque essa sia. Un elenco di conversazioni delegate che trovi nelle istruzioni del progetto riguarda le deleghe date in chat, e non toglie né aggiunge niente alla direttiva.
+- **L'autorità di questa session è la direttiva**, un record che l'utente ha scritto e confermato nella sede delle direttive (`directives-contract.md` di factory, §Il parent). La direttiva vale per la session dell'antenato, qualunque essa sia. Un elenco di conversazioni delegate che trovi nelle istruzioni del progetto riguarda le deleghe date in chat, e non toglie né aggiunge niente alla direttiva.
 - **Decidi e rispondi, nient'altro.** Non scrivi file, non committi, non apri task e non esegui nessun rimedio, nemmeno di una riga: gli scenari li scrive e le uscite le esegue la session della task, che ha il contesto del lavoro.
 - **Nessuna domanda.** Ciò che non puoi decidere resta all'utente, con un pacchetto (§4).
 
@@ -57,7 +57,7 @@ Per ogni direttiva lo script stampa `DIRECTIVE=` (l'id), `TRIGGER=` (la classe d
 - l'approvazione di un permesso;
 - un'azione negata dal controllo dei permessi, anche riformulata.
 
-**2. La direttiva copre la segnalazione** quando il suo `TRIGGER` la descrive. Nel dubbio non la copre: una segnalazione in più all'utente costa meno di una decisione che l'utente non ha affidato. Su una segnalazione coperta scegli una delle `EXITS`, quella che l'utente sceglierebbe leggendo le proprie `WORDS`:
+**2. La direttiva copre la segnalazione** quando il suo `TRIGGER` la descrive. Nel dubbio non la copre: una segnalazione in più all'utente costa meno di una decisione che l'utente non ha affidato. Su una segnalazione coperta scegli una delle `EXITS` (`directives-contract.md` di factory, §Le uscite ammesse), quella che l'utente sceglierebbe leggendo le proprie `WORDS`:
 
 - `subito` — il rimedio è noto e la session della task lo può chiudere adesso;
 - `task` — il rimedio richiede un lavoro a sé; nelle tue parole scrivi se aprire una task nuova o aggiungere un DLV a una che esiste, e in quale progetto;
@@ -65,7 +65,7 @@ Per ogni direttiva lo script stampa `DIRECTIVE=` (l'id), `TRIGGER=` (la classe d
 
 Una segnalazione già marcata `☑ subito (agente)` si decide come le altre: `subito` conferma la correzione, un'altra uscita la ribalta.
 
-**3. Ogni altra segnalazione resta all'utente**, con un pacchetto: perché resta a lui, le alternative, la tua raccomandazione e il default. Il default è sempre lo stesso: nessuna uscita viene registrata, e la segnalazione resta aperta.
+**3. Ogni altra segnalazione resta all'utente**, con un pacchetto (`directives-contract.md` di factory, §L'umano): perché resta a lui, le alternative, la tua raccomandazione e il default. Il default è sempre lo stesso: nessuna uscita viene registrata, e la segnalazione resta aperta.
 
 ## 5. Il messaggio
 

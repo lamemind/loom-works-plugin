@@ -358,7 +358,7 @@ La firma è vera solo dopo il via dato in questa chat: il classificatore di auto
 
 ### L'antenato prima dell'utente
 
-Un antenato del membro può avere una direttiva `judgment`, cioè una delega permanente dell'utente sulle segnalazioni delle sue task (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`). **Senza una delega in questa chat, le segnalazioni di un membro passano prima dall'antenato e poi dall'utente.** Al risveglio `segnalazioni` invii la richiesta per conto del membro:
+Un antenato del membro può avere una direttiva `judgment`, cioè una delega permanente dell'utente sulle segnalazioni delle sue task (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`). **Senza una delega in questa chat, le segnalazioni di un membro passano prima dall'antenato e poi dall'utente** (`directives-contract.md` di factory, §Il parent). Al risveglio `segnalazioni` invii la richiesta per conto del membro:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" --project-root "<root del membro>" request T<id del membro nel suo repo> --guide \
@@ -378,7 +378,7 @@ Lo script inoltra le sole segnalazioni che l'antenato può decidere, anche quand
   Alla fine del comando togli la riga dalla memoria. Uscita `0`: non fai altro, perché la risposta dell'antenato apre un turno nel membro e lo script legge quel turno come ogni altro. Un'altra uscita: prepari la proposta per l'utente, col motivo.
 - **`nessuna`**, **`rifiutata`** o un exit diverso da zero → la proposta per l'utente.
 
-Una segnalazione passa dall'antenato una volta sola: quelle che chiudono un turno di risposte, con il pacchetto dell'antenato, vanno all'utente. Se l'utente risponde mentre l'antenato decide, mandi la sua risposta, e il membro non registra la decisione dell'antenato sulle stesse segnalazioni.
+Una segnalazione passa dall'antenato una volta sola: quelle che chiudono un turno di risposte, con il pacchetto dell'antenato, vanno all'utente. Se l'utente risponde mentre l'antenato decide, mandi la sua risposta, e il membro non registra la decisione dell'antenato sulle stesse segnalazioni (`directives-contract.md` di factory, §La visibilità delle decision).
 
 ### La delega dell'utente
 
