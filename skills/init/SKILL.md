@@ -11,9 +11,9 @@ model: sonnet
 "${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
 ```
 
-Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. È un fatto per-progetto, letto dal file config del progetto in cui giri: non assumerlo e non riportarlo da un'altra sessione. Lo stato shell non sopravvive fra invocazioni Bash — risolvilo una volta e riusa il valore letterale.
+Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Sostituisci il valore ottenuto a `{docs_root}` ovunque compaia sotto. Il valore è specifico di ogni progetto e viene letto dal file config del progetto in cui lavori: non darlo per scontato e non riportarlo da un'altra sessione. Lo stato della shell non viene conservato fra un'invocazione Bash e l'altra: risolvi il valore una volta e riusalo alla lettera.
 
-Inizializza un progetto vergine (o verifica/ripara un progetto esistente) creando la struttura minima che le altre skill loom-works si aspettano.
+Inizializza un progetto vergine (o verifica/ripara un progetto esistente) creando la struttura minima che le altre skill loom-works richiedono.
 
 Input utente:
 ~~~human
@@ -26,27 +26,27 @@ Solo se **assenti** (idempotente):
 - `{docs_root}/tasks.md` — dal template `tasks-skeleton.md` (Tasks Overview + Execution Plan)
 - `{docs_root}/reference/INDEX.md` — dal template `reference-index-skeleton.md`
 - `{docs_root}/tasks/` — directory per i file task
-- `{docs_root}/reference/` — directory per doc offline
-- `{docs_root}/inbox/` — directory per le nozioni che il checkpoint vi trasloca, e che restano lì, indicizzate. Nasce vuota e non si versiona: nessun `.gitkeep`, e ogni lettore ne tollera l'assenza
-- `.claude/loom-works.json` — config progetto (identità + surface), creata nello **step 1b** (bootstrap interattivo). È anche il marker di project-root per `lib.sh`. Unico file che init tocca anche quando esiste già: su un progetto registrato lo step 1b ripropone i campi non identitari coi valori attuali, per far crescere un file scritto prima che un campo esistesse
-- `.claude/settings.json` — solo la regola `Read(~/.claude/plugins/cache/…/**)`, aggiunta in coda alle esistenti senza toccare il resto del file. Serve a chi apre i contratti del plugin dalla cache (`${CLAUDE_PLUGIN_ROOT}/docs/…`): senza, la `Read` cade sotto approvazione, e una sessione non presidiata **prosegue senza contratto** invece di fermarsi. Il path è sul segmento stabile, mai sulla versione — una regola concessa a mano da un «non chiedere più» nasce version-pinned e muore al primo bump
+- `{docs_root}/reference/` — directory per la documentazione offline
+- `{docs_root}/inbox/` — directory per le nozioni che il checkpoint vi sposta e che vi restano, indicizzate. La directory viene creata vuota e non viene versionata: non contiene alcun `.gitkeep`, e ogni lettore ne tollera l'assenza
+- `.claude/loom-works.json` — config del progetto (identità + surface), creata nello **step 1b** (bootstrap interattivo). È anche il marker di project-root per `lib.sh`. È l'unico file che init modifica anche quando esiste già: su un progetto registrato lo step 1b ripropone i campi non identitari con i valori attuali, per completare un file scritto prima che un campo esistesse
+- `.claude/settings.json` — solo la regola `Read(~/.claude/plugins/cache/…/**)`, aggiunta in coda a quelle esistenti senza modificare il resto del file. La regola serve a chi apre i contratti del plugin dalla cache (`${CLAUDE_PLUGIN_ROOT}/docs/…`): in assenza della regola, la `Read` è soggetta ad approvazione, e una sessione non presidiata **prosegue senza contratto** invece di fermarsi. Il path indica il segmento stabile, mai la versione: una regola concessa a mano con un «non chiedere più» è version-pinned fin dalla creazione e smette di valere al primo bump
 
 - `.gitignore` — la riga `.claude/loom/headless/`
 
-**CLAUDE.md**: init **propone** (non forza) gli `@-import` base — vedi step 2. **Non tocca**: config git, dipendenze.
+**CLAUDE.md**: init **propone** (non impone) gli `@-import` di base — vedi step 2. **Non modifica**: la config di git e le dipendenze.
 
 ## Esecuzione
 
 ### 0. Mostra configurazione docs root
 
-Prima di eseguire, mostra all'utente il valore che sarà usato:
+Prima di eseguire lo script, mostra all'utente il valore che sarà usato:
 
 ```
 📁 Docs folder: {docs_root}
    (default "docs" — per cambiarla: campo "docsRoot" in .claude/loom-works.json)
 ```
 
-Il fallback lo garantisce già `docs-root.sh`: se il file config manca o non ha `docsRoot`, stampa `docs`. Un output vuoto è quindi un guasto dello script, non una configurazione assente — segnalalo invece di tirare a indovinare.
+`docs-root.sh` garantisce già il fallback: se il file config manca o non contiene `docsRoot`, lo script stampa `docs`. Un output vuoto è quindi un guasto dello script, non una configurazione assente: segnalalo invece di tirare a indovinare.
 
 ### 1. Run script
 
@@ -54,33 +54,33 @@ Il fallback lo garantisce già `docs-root.sh`: se il file config manca o non ha 
 ${CLAUDE_PLUGIN_ROOT}/scripts/init/init.sh
 ```
 
-Se l'input contiene `--force`, passa il flag (rigenera `tasks.md` e `INDEX.md` anche se presenti — distruttivo, chiedi conferma prima).
+Se l'input contiene `--force`, passa il flag allo script (rigenera `tasks.md` e `INDEX.md` anche se presenti; l'operazione è distruttiva, quindi chiedi prima conferma).
 
 ### 1b. Config progetto (`.claude/loom-works.json`) + registrazione del progetto
 
-Identità del progetto per l'ecosistema loom (compass/deck). Modello: `project-config-architecture.md`. Il file `.claude/loom-works.json` è la **source of truth config** (portabile, committabile). Il registro dei progetti `~/.claude/loom-works/loom-projects.json` tiene la **lista dei progetti** di questa macchina (`id` → cartella), su Linux e su Windows; il registry dconf `/org/lamemind/loom/` ne è la copia per compass, dove dconf esiste. La `label` (`{emoji} {name}`) è **derivata**, mai nel file. Nessun profilo Ptyxis dedicato: chi apre una tab del progetto (compass, deck) la lancia sul profilo di default, e la chiave di stato è l'`id`.
+Questo step definisce l'identità del progetto per l'ecosistema loom (compass/deck). Il modello è descritto in `project-config-architecture.md`. Il file `.claude/loom-works.json` è la **source of truth della config** (portabile, committabile). Il registro dei progetti `~/.claude/loom-works/loom-projects.json` contiene la **lista dei progetti** di questa macchina (`id` → cartella), su Linux e su Windows; il registry dconf `/org/lamemind/loom/` ne è la copia per compass, dove dconf esiste. La `label` (`{emoji} {name}`) è **derivata** e non viene mai scritta nel file. Non esiste alcun profilo Ptyxis dedicato: chi apre una tab del progetto (compass, deck) la lancia sul profilo di default, e la chiave di stato è l'`id`.
 
-**Le domande di questo step viaggiano in tre chiamate, tagliate per oggetto.** I campi formano un blocco anagrafico omogeneo — chi è il progetto e come si apre — e una chiamata per campo costringerebbe l'utente a sei cambi di contesto su un argomento solo.
+**Le domande di questo step sono raggruppate in tre chiamate, divise per oggetto.** I campi formano un blocco anagrafico omogeneo, cioè chi è il progetto e come si apre, e una chiamata per campo costringerebbe l'utente a sei cambi di contesto su un solo argomento.
 
-**Nessun ping TTS in questo step**: niente `say_auto` prima delle chiamate né prima della domanda aperta finale. L'utente ha lanciato `init` lui e sta guardando lo schermo. Costo accettato: la domanda finale chiude il turno, quindi compass segnala `done` invece di `ask`.
+**Nessun ping TTS in questo step**: non eseguire `say_auto` né prima delle chiamate né prima della domanda aperta finale. L'utente ha lanciato `init` di persona e sta guardando lo schermo. Il costo accettato è che la domanda finale chiude il turno, quindi compass segnala `done` invece di `ask`.
 
 Controlla `{project_root}/.claude/loom-works.json`:
 
-- **ASSENTE** → esegui Ask 1, Ask 2, Ask 3 e la domanda aperta. `id` e `name` = basename della project root (mostralo).
-- **PRESENTE** → salta **Ask 1** (l'identità non si tocca: `id`, `name`, `owner`, `emoji` restano quelli del file) ed esegui **Ask 2, Ask 3 e la domanda aperta**, mettendo il valore attuale del file come **prima opzione di ogni domanda, marcata `(attuale)`**. Serve ad allineare un progetto registrato prima che un campo esistesse: `register.sh` e il refresh propagano nel registry **solo ciò che il file contiene**, quindi un file incompleto resta incompleto per sempre se `init` non torna a chiedere. Alla scrittura **preserva ogni campo non chiesto** (`docsRoot`, `order`, `purgeDays`, e qualunque altro presente): riscrivere il file da zero perderebbe la docs-root del progetto.
+- **ASSENTE** → esegui Ask 1, Ask 2, Ask 3 e la domanda aperta. `id` e `name` = basename della project root (mostralo all'utente).
+- **PRESENTE** → salta **Ask 1** (l'identità non viene modificata: `id`, `name`, `owner`, `emoji` restano quelli del file) ed esegui **Ask 2, Ask 3 e la domanda aperta**, proponendo il valore attuale del file come **prima opzione di ogni domanda, marcata `(attuale)`**. Questo passaggio serve ad allineare un progetto registrato prima che un campo esistesse: `register.sh` e il refresh propagano nel registry **solo ciò che il file contiene**, quindi un file incompleto resta incompleto per sempre se `init` non ripete le domande. Quando scrivi il file, **conserva ogni campo non chiesto** (`docsRoot`, `order`, `purgeDays`, e qualunque altro presente): se il file venisse riscritto da zero, la docs-root del progetto andrebbe persa.
 
 **Ask 1 — identità** (una chiamata, due domande):
 
-1. **owner** — metadato organizzativo (a chi appartiene il progetto). Non entra nella label né nei titoli di tab: nessun consumer lo legge, resta come classificazione. Opzioni: `LOCAL`, `LAMEMIND`, `COFACE`, `SHADOW`, `BBETTER` + Other (custom).
+1. **owner** — metadato organizzativo (a chi appartiene il progetto). Non compare né nella label né nei titoli delle tab: nessun consumer lo legge, e il campo resta come classificazione. Opzioni: `LOCAL`, `LAMEMIND`, `COFACE`, `SHADOW`, `BBETTER` + Other (custom).
 2. **emoji** — emoji del **cappello** (progetto). Proponi 3-4 default comuni + Other (l'utente incolla l'emoji che vuole).
 
 **Ask 2 — surface e regime** (una chiamata, tre domande):
 
 1. **surfaces tracked** — multi-select (`multiSelect: true`): SOLO `claude`, `deck` (surface rigide, con match finestra + stato). Default suggerito: entrambe.
-2. **defaultSurface** — quale surface apre il click sul **nome** del progetto nella riga compass (focus-or-launch). Offri **le tre opzioni piene**: `terminal` (default suggerito, shell @project-root), `claude`, `deck` — senza restringerle sulle surface della domanda accanto, che nella stessa schermata non è ancora stata risposta. Una scelta incoerente (`deck` con `deck` non abilitato) si scrive **com'è**: `cfg_validate` rifiuta i valori fuori dominio, mai le incoerenze incrociate, e il consumer degrada a `terminal`.
-3. **permissionMode** — con quale permission mode parte una sessione `claude` spawnata dal deck. **Si chiede sempre**, anche se `claude` non finisce fra le tracked: è una preferenza su *come* si lancia quella surface, valida se e quando viene abilitata, e condizionarla alla domanda accanto la renderebbe non ponibile nella stessa schermata. Opzioni: `manual` (default suggerito — ogni azione chiede conferma), `acceptEdits` (accetta le modifiche a file senza chiedere), `auto`, `plan` (parte in planning, non esegue). Gli altri due valori del CLI — `dontAsk` e `bypassPermissions` — **non vanno proposti in lista**: restano raggiungibili via Other, perché `bypassPermissions` disattiva i controlli e non deve essere una scelta a un click.
+2. **defaultSurface** — la surface che viene aperta dal click sul **nome** del progetto nella riga di compass (focus-or-launch). Proponi **tutte e tre le opzioni**: `terminal` (default suggerito, shell @project-root), `claude`, `deck`, senza limitarle alle surface della domanda accanto, a cui l'utente non ha ancora risposto nella stessa schermata. Una scelta incoerente (`deck` con `deck` non abilitato) viene scritta **com'è**: `cfg_validate` rifiuta i valori fuori dominio, mai le incoerenze incrociate, e il consumer ripiega su `terminal`.
+3. **permissionMode** — il permission mode con cui viene avviata una sessione `claude` lanciata dal deck. **Poni sempre la domanda**, anche se `claude` non viene scelta fra le tracked: il campo esprime una preferenza su *come* si lancia quella surface, valida se e quando la surface viene abilitata, e se la domanda dipendesse da quella accanto non potrebbe essere posta nella stessa schermata. Opzioni: `manual` (default suggerito — ogni azione richiede conferma), `acceptEdits` (accetta le modifiche ai file senza chiedere), `auto`, `plan` (parte in planning, non esegue). **Non proporre in lista** gli altri due valori del CLI, `dontAsk` e `bypassPermissions`: restano raggiungibili via Other, perché `bypassPermissions` disattiva i controlli e non deve essere selezionabile con un solo click.
 
-**Ask 3 — launch preconfezionati** (una chiamata, tre domande sì/no). Ogni sì produce una voce `launch` con emoji, label e comando già fissati qui — niente da digitare:
+**Ask 3 — launch preconfezionati** (una chiamata, tre domande sì/no). Ogni sì produce una voce `launch` con emoji, label e comando già fissati qui, e l'utente non deve digitare nulla:
 
 | Label | Emoji | Command |
 |---|---|---|
@@ -90,13 +90,13 @@ Controlla `{project_root}/.claude/loom-works.json`:
 
 `xdg-open .` apre il file manager registrato dal sistema, così la voce non è legata a un desktop specifico.
 
-**Domanda aperta — launch custom** (scritta in chat, **non** col tool). Non è aggregabile per costruzione: dominio aperto, numero di voci ignoto in anticipo, e per ciascuna tre campi di testo libero che il tool non ha una forma per raccogliere. Scrivi in chat le tre variabili di una voce — **emoji**, **label** leggibile, **command** shell (girato con cwd = project root; può portare una subdir come target, es. `idea ud-maven-parent`, o flag arbitrari) — più due o tre esempi liberi (una connessione `ssh`, un tail di log remoto, un altro editor), poi chiedi se ne vuole aggiungere. Nessuna voce = solo quelle di Ask 3, o `launch: []` se anche quelle sono tutte no.
+**Domanda aperta — launch custom** (scritta in chat, **non** con il tool). La domanda non è aggregabile per costruzione: il dominio è aperto, il numero di voci non è noto in anticipo, e ogni voce richiede tre campi di testo libero che il tool non ha modo di raccogliere. Scrivi in chat le tre variabili di una voce — **emoji**, **label** leggibile, **command** shell (eseguito con cwd = project root; può includere una subdir come target, es. `idea ud-maven-parent`, o flag arbitrari) — e aggiungi due o tre esempi liberi (una connessione `ssh`, un tail di log remoto, un altro editor), poi chiedi all'utente se vuole aggiungerne. Nessuna voce = solo quelle di Ask 3, o `launch: []` se anche quelle risposte sono tutte no.
 
-**Se lo schema di `AskUserQuestion` non accetta un gruppo intero**, spezza quel gruppo tenendo insieme i campi indipendenti e rimandando a una chiamata successiva quelli che dipendono da una risposta della stessa schermata (`defaultSurface` e `permissionMode` dipendono da `surfaces`). Il criterio di taglio è la dipendenza, mai l'ordine in cui i campi compaiono qui.
+**Se lo schema di `AskUserQuestion` non accetta un gruppo intero**, dividi quel gruppo tenendo insieme i campi indipendenti e rimandando a una chiamata successiva quelli che dipendono da una risposta della stessa schermata (`defaultSurface` e `permissionMode` dipendono da `surfaces`). Il criterio di divisione è la dipendenza, mai l'ordine in cui i campi compaiono qui.
 
-Poi scrivi il file con `Write`. **Tutti i campi si scrivono sempre**, anche quando il valore coincide col fallback del consumer (`defaultSurface: terminal`, `permissionMode: manual`): l'omissione cancella la differenza fra «qualcuno ha scelto» e «nessuno ha mai deciso», e senza il campo scritto non c'è modo di sapere quali domande siano già state poste. Il significato dell'assenza non cambia — per ogni consumer un campo assente vale il fallback.
+Poi scrivi il file con `Write`. **Scrivi sempre tutti i campi**, anche quando il valore coincide con il fallback del consumer (`defaultSurface: terminal`, `permissionMode: manual`): l'omissione cancella la differenza fra «qualcuno ha scelto» e «nessuno ha mai deciso», e senza il campo scritto non c'è modo di sapere quali domande siano già state poste. Il significato dell'assenza non cambia: per ogni consumer un campo assente equivale al fallback.
 
-**`purgeDays: 60` si scrive solo quando il file è ASSENTE, e senza chiedere.** La chiave accende la prune periodica delle task chiuse, che il deck esegue al più una volta al giorno con la soglia in giorni che la chiave porta; assente, il giro è spento. Su un progetto nuovo non c'è niente da proteggere, quindi il giro parte acceso. Su un file PRESENTE la chiave **non si aggiunge e non si propone**: un progetto esistente può avere task chiuse con materiale da portare fuori prima della prima prune, e il giro lo accende chi ha controllato. Quando la chiave c'è, il suo valore si conserva come ogni altro campo non chiesto.
+**Scrivi `purgeDays: 60` solo quando il file è ASSENTE, e senza chiedere.** La chiave attiva la prune periodica delle task chiuse, che il deck esegue al più una volta al giorno con la soglia in giorni indicata dalla chiave; se la chiave è assente, la prune periodica è disattivata. Su un progetto nuovo non c'è niente da proteggere, quindi la prune periodica è attiva dall'inizio. Su un file PRESENTE la chiave **non va né aggiunta né proposta**: un progetto esistente può avere task chiuse con materiale da portare fuori prima della prima prune, e la prune periodica viene attivata da chi ha controllato. Quando la chiave è presente, il suo valore viene conservato come ogni altro campo non chiesto.
 
 ```json
 {
@@ -114,44 +114,44 @@ Poi scrivi il file con `Write`. **Tutti i campi si scrivono sempre**, anche quan
 }
 ```
 
-**In entrambi i casi**, registra (idempotente, su ogni piattaforma):
+**In entrambi i casi**, registra il progetto (idempotente, su ogni piattaforma):
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/config/register.sh
 ```
-`register.sh` (cwd) scrive `id` e cartella del progetto nel registro dei progetti, il file con cui l'orchestrator risolve una task `<id>·T<n>` di un altro repo (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La risoluzione: il registro dei progetti). Se il registro non esiste ancora, prima vi trascrive i progetti di dconf. Dove dconf esiste, scrive poi identità e surface nel registry dconf; senza dconf lo dice e si ferma lì. Senza `jq` non valida lo schema del file config, e lo dice.
+`register.sh` (cwd) scrive l'`id` e la cartella del progetto nel registro dei progetti, il file con cui l'orchestrator risolve una task `<id>·T<n>` di un altro repo (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La risoluzione: il registro dei progetti). Se il registro non esiste ancora, lo script vi trascrive prima i progetti di dconf. Dove dconf esiste, lo script scrive poi identità e surface nel registry dconf; senza dconf lo segnala e si ferma lì. Senza `jq` lo script non valida lo schema del file config, e lo segnala.
 
 ### 2. Integrazione CLAUDE.md
 
-`CLAUDE.md` è il punto di ingresso, e init ci **propone** (non forza) gli `@-import` della doc. Il file può esistere già — il plugin si installa anche su un progetto maturo — e ciò che c'è non si riscrive.
+`CLAUDE.md` è il punto di ingresso, e init vi **propone** (non impone) gli `@-import` della documentazione. Il file può esistere già, perché il plugin si installa anche su un progetto maturo, e il contenuto esistente non viene riscritto.
 
-Senza queste righe le skill task-level partono cieche, perché non sanno dove stiano `{docs_root}/tasks.md` e `{docs_root}/reference/INDEX.md`. Ogni riga porta insieme l'`@-import` e l'ancora MD cliccabile:
+Senza queste righe le skill task-level partono senza informazioni, perché non sanno dove si trovino `{docs_root}/tasks.md` e `{docs_root}/reference/INDEX.md`. Ogni riga contiene sia l'`@-import` sia l'ancora MD cliccabile:
 
 ```markdown
 - @{docs_root}/tasks.md [Tasks]({docs_root}/tasks.md)
 - @{docs_root}/reference/INDEX.md [Reference Index]({docs_root}/reference/INDEX.md)
 ```
 
-**Nessun task file va @-importato**, mai — nemmeno "per comodità". La task attiva la inserisce nel contesto **solo** l'hook `SessionStart` (`inject-task.sh`), che la legge da `$LOOM_TASK`. Un `@-import` la farebbe entrare in tutte le sessioni del progetto, comprese quelle legate a un'altra task: il modello si troverebbe **due** task attive divergenti, l'iniettata e quella importata.
+**Nessun task file va @-importato**, mai — nemmeno "per comodità". La task attiva viene inserita nel contesto **solo** dall'hook `SessionStart` (`inject-task.sh`), che la legge da `$LOOM_TASK`. Con un `@-import` la task verrebbe inserita in tutte le sessioni del progetto, comprese quelle legate a un'altra task: il modello riceverebbe **due** task attive divergenti, quella inserita dall'hook e quella importata.
 
-**Rilevazione**: le due righe `@{docs_root}/…` dentro `CLAUDE.md`.
+**Rilevazione**: cerca le due righe `@{docs_root}/…` dentro `CLAUDE.md`.
 
 Caso A — **`CLAUDE.md` assente**:
 - Usa `AskUserQuestion` → "Creo `CLAUDE.md` con skeleton minimo (@-import a {docs_root}/tasks.md e {docs_root}/reference/INDEX.md)?"
-- Su **yes** → `Write` di uno skeleton: heading progetto placeholder e blocco `@-import`.
-- Su **no** → stampa lo snippet, l'utente lo aggiunge a mano.
+- Su **yes** → scrivi con `Write` uno skeleton: heading di progetto placeholder e blocco `@-import`.
+- Su **no** → stampa lo snippet, e l'utente lo aggiunge a mano.
 
-Caso B — **`CLAUDE.md` presente ma manca almeno una delle due righe `@-import`**:
-- Usa `AskUserQuestion` elencando cosa manca → "Aggiungo le righe mancanti in fondo a `CLAUDE.md`?"
-- Su **yes** → `Edit` append delle sole righe mancanti, nel formato sopra. Le righe già presenti non si toccano.
-- Su **no** → stampa le righe mancanti, l'utente le aggiunge a mano.
+Caso B — **`CLAUDE.md` presente ma privo di almeno una delle due righe `@-import`**:
+- Usa `AskUserQuestion` elencando le righe mancanti → "Aggiungo le righe mancanti in fondo a `CLAUDE.md`?"
+- Su **yes** → aggiungi in fondo con `Edit` le sole righe mancanti, nel formato sopra. Le righe già presenti non vengono modificate.
+- Su **no** → stampa le righe mancanti, e l'utente le aggiunge a mano.
 
-Caso C — **`CLAUDE.md` presente e già completo**: nessuna domanda, log "CLAUDE.md already wired".
+Caso C — **`CLAUDE.md` presente e già completo**: non porre alcuna domanda e scrivi nel log "CLAUDE.md already wired".
 
 ### 3. Report
 
-Riepiloga cosa ha fatto lo script (file/dir creati vs skippati), lo stato degli `@-import` in `CLAUDE.md` (creato / righe aggiunte / già completo / snippet stampato da copiare), e la **config progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, coi campi cambiati rispetto al file precedente; esito di `register`: registrato nel registro dei progetti, e in dconf oppure no se dconf è assente).
+Riepiloga le operazioni eseguite dallo script (file/dir creati vs saltati), lo stato degli `@-import` in `CLAUDE.md` (creato / righe aggiunte / già completo / snippet stampato da copiare) e la **config del progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, con i campi cambiati rispetto al file precedente; esito di `register`: progetto registrato nel registro dei progetti, e in dconf oppure no se dconf è assente).
 
 ## Note
 
-- Lo script è sicuro da rilanciare: salta file già presenti
-- Il plugin non dichiara preferenze cross-project (`userConfig`); tutto ciò che è **per-progetto** — identità, surface e **docs-root** (`docsRoot`) — vive in `.claude/loom-works.json`, file **obbligatorio** e unico marker di project-root per `lib.sh`. Il discriminante è la portata, non il tipo di dato: un userConfig vale per ogni progetto insieme, quindi non può descriverne uno. Nessun fallback: il vecchio sentinel `.claude/loom-works.initialized` non vale più e va rimosso.
+- Lo script può essere rilanciato senza rischi: salta i file già presenti
+- Il plugin non dichiara preferenze cross-project (`userConfig`); tutti i dati **per-progetto** — identità, surface e **docs-root** (`docsRoot`) — sono contenuti in `.claude/loom-works.json`, file **obbligatorio** e unico marker di project-root per `lib.sh`. Il discriminante è la portata, non il tipo di dato: un userConfig vale per tutti i progetti insieme, quindi non può descriverne uno. Non esiste alcun fallback: il vecchio sentinel `.claude/loom-works.initialized` non è più valido e va rimosso.
