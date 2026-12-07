@@ -52,6 +52,7 @@ Then bootstrap the project structure:
 | `/loom-works:recap-status` | Recap dispatcher: resolves the active task and routes to one of the two below; with no task resolved it answers «nessuna task» |
 | `/loom-works:recap-status-task` | Single-task recap: open DLV/AC, material produced, one named next step |
 | `/loom-works:recap-status-epic` | Umbrella-task recap: children with DLV/AC figures, deps, two-level entry point |
+| `/loom-works:show-waiting` | Print the queue of the conversations that wait for the user, across every project: project, task, reason, how long, where to answer — read-only |
 | `/loom-works:pull-repos` | Pull umbrella + submodules, unlock `branch:` inboxes found on main |
 | `/loom-works:statusline-task` | Manage the 📌 active-task widget in the global statusline (default patch, token `unpatch`) |
 | `/loom-works:scratch-new` | Create a scratch folder for ad-hoc investigations |
