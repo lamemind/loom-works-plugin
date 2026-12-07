@@ -4,18 +4,17 @@ description: Create a new task in the project task list with automation-ready me
 allowed-tools: Bash(*), Read, Write, Edit, AskUserQuestion
 model: opus
 ---
-
-**Docs root** — primo passo, prima di ogni altra cosa:
+**Docs root** — il primo passo, da eseguire prima di ogni altra cosa:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
 ```
 
-Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. È un fatto per-progetto, letto dal file config del progetto in cui giri: non assumerlo e non riportarlo da un'altra sessione. Lo stato shell non sopravvive fra invocazioni Bash — risolvilo una volta e riusa il valore letterale.
+Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. Il valore è specifico di ogni progetto e viene letto dal file di configurazione del progetto in cui lavori: non darlo per scontato e non riportarlo da un'altra sessione. Lo stato della shell non si conserva fra un'invocazione di Bash e l'altra: ricava il valore una volta e riusalo in forma letterale.
 
-Crea una nuova task. Supporta due modalità:
-- **Interattiva** (default): raccoglie dettagli dall'utente
-- **YOLO**: deduce tutto dalla descrizione, nessuna domanda
+Crea una nuova task. La skill supporta due modalità:
+- **Interattiva** (default): i dettagli vengono chiesti all'utente
+- **YOLO**: tutto viene dedotto dalla descrizione, senza alcuna domanda
 
 Input utente:
 ~~~human
@@ -24,29 +23,29 @@ $ARGUMENTS
 
 ## Rilevamento Modalità
 
-Cerca keyword nell'input: **"yolo"**, **"no domande"**, **"senza domande"**
-- Se presente → modalità YOLO
+Cerca nell'input le keyword **"yolo"**, **"no domande"**, **"senza domande"**
+- Se una keyword è presente → modalità YOLO
 - Altrimenti → modalità interattiva
 
 ## Task Folder — Policy
 
-Decisione binaria `CREATE_FOLDER=yes|no`:
-- Trigger esplicito da input utente: `"con task folder"`, `"con folder"`, ecc → `CREATE_FOLDER=yes`
-- In alternativa determinare da Size task:
+La decisione è binaria, `CREATE_FOLDER=yes|no`:
+- Trigger esplicito nell'input dell'utente: `"con task folder"`, `"con folder"`, ecc. → `CREATE_FOLDER=yes`
+- In alternativa, determina il valore dalla Size della task:
   - **Size = L | Epic** → `CREATE_FOLDER=yes`
   - **Size = S | M** → `CREATE_FOLDER=no`
 
-Nel template file, il campo `**Folder**:` viene popolato automaticamente dallo script (step 3b) col path root-relative `./.YY-MM-DD-slug`.
+Nel file del template, il campo `**Folder**:` viene compilato automaticamente dallo script (step 3b) con il path relativo alla root `./.YY-MM-DD-slug`.
 
-`CREATE_FOLDER=yes` **assegna il nome**, non crea la directory: la folder nasce sul disco col primo file che ci scrive qualcuno. Il campo `**Folder**:` popolato è già la risposta a «dove va il materiale» — non serve una folder vuota per rispondere.
+`CREATE_FOLDER=yes` **assegna il nome** e non crea la directory: la folder viene creata sul disco quando qualcuno vi scrive il primo file. Il campo `**Folder**:` compilato risponde già alla domanda «dove va il materiale», e per rispondere non serve una folder vuota.
 
-> ⚠️ La task folder vive in **project root**, **mai** sotto `{docs_root}/tasks/` (lì solo i task file `.md`). Nome e posizione li decide `set-task-folder.sh` allo step 3b: non inventarli a mano.
+> ⚠️ La task folder si trova nella **root del progetto**, **mai** sotto `{docs_root}/tasks/`, che contiene solo i task file `.md`. Il nome e la posizione vengono decisi da `set-task-folder.sh` allo step 3b: non inventarli a mano.
 
 ---
 
 ## Modalità YOLO
 
-Quando attiva, deduce automaticamente:
+Quando la modalità è attiva, deduci automaticamente:
 - **Nome task**: dalla descrizione → kebab-case (prime 3-4 parole significative)
 - **Priorità**: Med (default)
 - **Size**: M (default). Valori: S (express), M (standard), L (full validation), Epic (task cappello, non eseguibile)
@@ -54,7 +53,7 @@ Quando attiva, deduce automaticamente:
 - **Dipendenze**: nessuna
 - **Acceptance criteria**: "- [ ] Implementare quanto descritto"
 - **Deliverables**: "- [ ] Codice funzionante"
-- **Campi di progetto**: solo i valori nominati dal contesto o ereditati dal parent, gli altri vuoti (§2c)
+- **Campi di progetto**: solo i valori nominati dal contesto o ereditati dal parent; gli altri restano vuoti (§2c)
 
 Esempio: `/loom-works:create-task yolo migliorare logging dei servizi`
 → Nome: `migliorare-logging-servizi`, Desc: "Migliorare logging dei servizi"
@@ -67,76 +66,76 @@ Esempio: `/loom-works:create-task yolo migliorare logging dei servizi`
 ```bash
 TASK_ID=$(${CLAUDE_PLUGIN_ROOT}/scripts/utils/get-next-task-id.sh)
 ```
-Output: ID completo pronto all'uso (es: T319, T320). Prefix `T` hardcoded.
+Output: l'ID completo, pronto all'uso (es: T319, T320). Il prefisso `T` è hardcoded.
 
 ### 2. Raccolta dettagli (solo modalità interattiva)
-1. **Nome task**: valida formato kebab-case
+1. **Nome task**: verifica che il formato sia kebab-case
 2. **Priorità**: High/Med/Low
-3. **Size**: S/M/L/Epic (S = express, M = standard, L = full validation, Epic = task cappello che non si esegue — il lavoro sta nelle figlie, vedi `docs/task-management.md` §Epiche)
+3. **Size**: S/M/L/Epic (S = express, M = standard, L = full validation, Epic = task cappello che non viene eseguita: il lavoro è contenuto nelle task child, vedi `docs/task-management.md` §Epiche)
 4. **Durata stimata**
 5. **Servizi coinvolti**: bridge, runner, scheduler, pocketbase, xvfb, vnc
 6. **File critici**
 7. **Acceptance criteria**
 8. **Deliverables**
-9. **Dipendenze**: le task da cui questa dipende, per ID; nessuna se l'utente non ne nomina — vanno nella sezione `## Dependencies` del task file. Una task di un altro repo si scrive attaccata al nome del repo, `- factory·T41 (maniglia)`: scritta `T41` da sola, l'orchestrator aspetterebbe il T41 di questo progetto (`docs/perimeter-format.md` §Rimandi fra repo)
+9. **Dipendenze**: le task da cui questa dipende, indicate per ID; nessuna se l'utente non ne nomina. Le dipendenze vengono scritte nella sezione `## Dependencies` del task file. L'ID di una task di un altro repo viene scritto unito al nome del repo, `- factory·T41 (maniglia)`: se la voce riportasse solo `T41`, l'orchestrator aspetterebbe il T41 di questo progetto (`docs/perimeter-format.md` §Rimandi fra repo)
 
-**Una cifra in un AC è contata, non stimata** — vale anche in YOLO. Se la soglia dipende da una misura — byte di un file, occorrenze, righe, tempo — la misura si fa prima di scrivere la riga, e la riga porta il punto di partenza accanto al bersaglio (`da 43.206 a ≤ 26.000`), oppure il bersaglio è relativo a quel punto (`sotto il 60% di oggi`). Una cifra tonda senza la misura accanto è una promessa che il preflight smonterà al primo `wc -c`.
+**Una cifra in un AC è contata, non stimata**: la regola vale anche in YOLO. Se la soglia dipende da una misura, come i byte di un file, le occorrenze, le righe o il tempo, la misura viene eseguita prima di scrivere la riga, e la riga riporta il valore di partenza accanto all'obiettivo (`da 43.206 a ≤ 26.000`), oppure l'obiettivo è relativo a quel valore (`sotto il 60% di oggi`). Una cifra tonda senza la misura accanto è una promessa che il preflight smentirà al primo `wc -c`.
 
 ### 2b. Cattura Doc Impact (sempre, sia interattivo che YOLO)
 
-Analizza il contesto conversazionale immediatamente precedente all'invocazione di `create-task` — la discussione che ha generato l'esigenza della task. Questo è il momento più ricco per catturare nozioni documentali: problema esplicitato, decisioni emerse, vincoli scoperti, trade-off risolti, pattern individuati.
+Analizza il contesto della conversazione immediatamente precedente all'invocazione di `create-task`, cioè la discussione che ha generato l'esigenza della task. Questo è il momento più ricco per catturare le nozioni documentali: il problema esplicitato, le decisioni emerse, i vincoli scoperti, i trade-off risolti, i pattern individuati.
 
-**Scope della cattura: nozione + ancora. NON decidere il target doc.**
+**Scope della cattura: nozione + ancora. NON decidere il doc di destinazione.**
 
-Il routing della nozione verso uno specifico file doc è una decisione che richiede conoscenza dell'intero landscape documentale, e nessuna skill la prende: la nozione resta nell'inbox della task, indicizzata. A create-task manca quel contesto — qualsiasi target ipotizzato qui è un guess rumoroso.
+L'assegnazione della nozione a uno specifico file di documentazione è una decisione che richiede la conoscenza dell'intero panorama documentale, e non viene presa da nessuna skill: la nozione resta nell'inbox della task, indicizzata. Durante create-task quel contesto manca, e qualsiasi destinazione ipotizzata qui è una supposizione inaffidabile.
 
-Estrai e popola la sezione `## Doc Impact` nel task file come bullet list conciso. Per ogni nozione:
+Estrai le nozioni e compila la sezione `## Doc Impact` del task file con un elenco puntato conciso. Per ogni nozione:
 
-- **Nozione**: cosa è emerso e merita documentazione (1-2 frasi, concrete)
-- **Ancora primaria**: trigger concreto che la doc dovrebbe esporre (tag, keyword, comando, pattern). Esempio: `"interpretare il flag --watch del comando build"` è un'ancora; `"interazione con l'umano"` non lo è.
+- **Nozione**: che cosa è emerso e merita di essere documentato (1-2 frasi, concrete)
+- **Ancora primaria**: il trigger concreto che la documentazione dovrebbe esporre (tag, keyword, comando, pattern). Esempio: `"interpretare il flag --watch del comando build"` è un'ancora; `"interazione con l'umano"` non lo è.
 
 Se non emerge nulla di significativo, scrivi: `*Nessuna nozione documentale emersa al create-task.*`
 
-**Nessun marker.** La voce resta **viva**: finché la task è attiva si riscrive e si elimina, e preflight, run e il riesame del checkpoint la tengono allineata al codice. Il trasloco nell'inbox della task è del `checkpoint-task`, mai di questa skill: qui il task file è appena nato e `## Doc Impact` è per forza la sede.
+**Nessun marker.** La voce resta **viva**: finché la task è attiva, la voce può essere riscritta ed eliminata, e viene mantenuta allineata al codice dal preflight, dal run e dal riesame del checkpoint. Lo spostamento nell'inbox della task spetta a `checkpoint-task`, mai a questa skill: qui il task file è appena stato creato e `## Doc Impact` è necessariamente la sede.
 
-**Pattern dell'utente**: se l'input contiene "come appena discusso", "come discusso", "come emerso" o varianti, la discussione precedente è la sorgente principale — non chiedere conferme, cattura e procedi.
+**Pattern dell'utente**: se l'input contiene "come appena discusso", "come discusso", "come emerso" o varianti, la discussione precedente è la fonte principale: non chiedere conferme, cattura le nozioni e procedi.
 
-**YOLO**: anche in modalità YOLO questa cattura è sempre attiva. Si salta la domanda all'utente ma si legge lo stesso il contesto conversazionale.
+**YOLO**: questa cattura è sempre attiva, anche in modalità YOLO. La domanda all'utente viene omessa, ma il contesto della conversazione viene letto comunque.
 
 ### 2c. Campi di progetto (sempre, sia interattivo che YOLO)
 
-Un progetto può dichiarare in `.claude/loom-works.json` campi propri dell'header del task file (blocco `taskFields`, es. la user story Jira di riferimento). Il progetto dichiara le chiavi, non il template: i valori li raccogli tu, qui.
+Un progetto può dichiarare in `.claude/loom-works.json` campi propri dell'header del task file (blocco `taskFields`, es. la user story Jira di riferimento). Le chiavi vengono dichiarate dal progetto, non dal template, e i valori vengono raccolti da te in questo step.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" fields
 ```
 
-- **Nessuna riga, exit 0** → il progetto non dichiara campi: niente da chiedere, e allo step 3 la riga del placeholder sparisce.
-- **Exit non-zero** → il blocco è invalido, o `jq` manca e il file lo dichiara: riporta all'utente il messaggio dello script, crea la task **senza** campi di progetto e dillo nel feedback finale. Non inventare i campi leggendo il JSON a mano.
-- **Righe `FIELD|<key>|<inherit|->|<ask>`** → un campo per riga, nell'ordine di dichiarazione; `<ask>` è la domanda da porre (vuota → chiedi col nome del campo). Una riga `PATTERN|<key>|<regex>` dice che il campo ha un formato.
+- **Nessuna riga, exit 0** → il progetto non dichiara campi: non c'è niente da chiedere, e allo step 3 la riga del placeholder viene eliminata.
+- **Exit non-zero** → il blocco non è valido, oppure `jq` manca e il file dichiara il blocco: riporta all'utente il messaggio dello script, crea la task **senza** campi di progetto e segnalalo nel feedback finale. Non inventare i campi leggendo il JSON a mano.
+- **Righe `FIELD|<key>|<inherit|->|<ask>`** → ogni riga descrive un campo, nell'ordine di dichiarazione; `<ask>` è la domanda da porre (se è vuota → usa il nome del campo come domanda). Una riga `PATTERN|<key>|<regex>` indica che il campo ha un formato.
 
-**Tutti i campi sono opzionali**: il vuoto è sempre una risposta valida, e un campo si riempie anche dopo, a mano. Per ogni campo il valore si decide così, in quest'ordine:
+**Tutti i campi sono opzionali**: il vuoto è sempre una risposta valida, e un campo può essere compilato anche dopo, a mano. Per ogni campo il valore viene deciso così, in quest'ordine:
 
-1. **Default ereditato.** Se la task ha un parent — il `**Parent Task**` che scrivi quando il contesto nomina il padre — leggi i default dei campi ereditabili:
+1. **Default ereditato.** Se la task ha un parent, cioè il `**Parent Task**` che scrivi quando il contesto nomina il parent, leggi i default dei campi ereditabili:
    ```bash
    "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" inherit <parentId>
    ```
-   Ogni riga `INHERIT|<key>|<valore>` è il default di quel campo, letto dal task file del parent, qualunque Size abbia. Nessuna riga per un campo = nessun default. L'eredità vale solo qui, alla nascita: un `Parent Task` aggiunto dopo non propaga niente.
-2. **Interattiva.** Chiedi tutti i campi insieme con una domanda scritta **in chat**, non col tool — sono testo libero, e `AskUserQuestion` non ha una forma per raccoglierli. Per ogni campo: la key, la domanda `<ask>`, il default se c'è («invio = AA-1, dal parent T16»), e che il vuoto va bene. Ping pre-domanda come per le altre (§Convenzione TTS). La risposta dell'utente vince sul default; su un campo che non nomina vale il default, o il vuoto.
-3. **YOLO.** Nessuna domanda. Un campo prende un valore solo se il contesto lo attribuisce a quel campo («sub-task AA-1240»): un valore che il contesto non lega a un campo preciso non si scrive in nessuno, e un valore non si deduce mai. Il valore nominato dal contesto vince sul default ereditato; senza nessuno dei due il campo resta vuoto. Il default ereditato si scrive anche in YOLO: è un dato del repo, non un'invenzione. Vale anche quando ti invoca il triage da un altro progetto.
+   Ogni riga `INHERIT|<key>|<valore>` contiene il default di quel campo, letto dal task file del parent, qualunque sia la sua Size. Se per un campo non compare nessuna riga, il campo non ha default. L'eredità vale solo qui, alla creazione della task: un `Parent Task` aggiunto dopo non propaga alcun valore.
+2. **Interattiva.** Chiedi tutti i campi insieme con una domanda scritta **in chat**, non con il tool: i campi sono testo libero, e `AskUserQuestion` non ha una forma per raccoglierli. Per ogni campo indica la key, la domanda `<ask>`, il default se esiste («invio = AA-1, dal parent T16») e il fatto che il vuoto è accettato. Esegui il ping prima della domanda, come per le altre (§Convenzione TTS). La risposta dell'utente prevale sul default; per un campo che l'utente non nomina vale il default, o il vuoto.
+3. **YOLO.** Non porre nessuna domanda. Un campo riceve un valore solo se il contesto attribuisce il valore a quel campo («sub-task AA-1240»): un valore che il contesto non collega a un campo preciso non viene scritto in nessun campo, e un valore non viene mai dedotto. Il valore nominato dal contesto prevale sul default ereditato; se mancano entrambi, il campo resta vuoto. Il default ereditato viene scritto anche in YOLO: è un dato del repo, non un'invenzione. La regola vale anche quando la skill viene invocata dal triage da un altro progetto.
 
-**Formato.** Ogni valore non vuoto che non arriva dal parent si controlla prima di scriverlo — lo script valuta la regex nel dialetto dichiarato dal progetto, tu non la valuti a occhio:
+**Formato.** Ogni valore non vuoto che non proviene dal parent viene controllato prima di essere scritto. La regex viene valutata dallo script, nel dialetto dichiarato dal progetto, e mai da te a occhio:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" match "<key>" "<valore>"
 ```
 
-`MATCH=1` → si scrive. `MATCH=0` → in interattiva richiedi quel campo una volta, dicendo il formato atteso; se anche la seconda risposta non combacia il campo resta vuoto, e lo dici nel feedback. In YOLO un valore che non combacia non si scrive. I default di `inherit` arrivano già controllati.
+`MATCH=1` → il valore viene scritto. `MATCH=0` → in modalità interattiva chiedi di nuovo quel campo una volta, indicando il formato atteso; se neanche la seconda risposta rispetta il formato, il campo resta vuoto e lo segnali nel feedback. In YOLO un valore che non rispetta il formato non viene scritto. I default restituiti da `inherit` sono già controllati.
 
 ### 3. Creazione file task
 Crea `{docs_root}/tasks/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
 
-Il placeholder `{{campi_progetto}}` dell'header diventa una riga per campo dello step 2c, nell'ordine di dichiarazione, **anche vuota**: `- **<key>**: <valore>`, oppure `- **<key>**:` senza valore. Progetto senza campi → la riga del placeholder sparisce del tutto, senza lasciare una riga vuota: l'header resta quello di sempre, con `Progress` come ultima riga.
+Il placeholder `{{campi_progetto}}` dell'header viene sostituito da una riga per ogni campo dello step 2c, nell'ordine di dichiarazione, **anche se il campo è vuoto**: `- **<key>**: <valore>`, oppure `- **<key>**:` senza valore. Se il progetto non ha campi → la riga del placeholder viene eliminata del tutto, senza lasciare una riga vuota: l'header resta quello di sempre, con `Progress` come ultima riga.
 
 ### 3b. Task folder (condizionale)
 
@@ -146,7 +145,7 @@ Se `CREATE_FOLDER=yes` (vedi §Task Folder — Policy):
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/set-task-folder.sh ${TASK_ID} --slug ${task-name}
 ```
 
-Lo script assegna la folder canonica `{project_root}/.${YYYY-MM-DD}-${task-name}` in autonomia (campo Folder + git add del task file). **Nessun `mkdir`**: la directory non viene creata ora, nasce col primo file. Non anticiparla con `mkdir` manuali, e mai sotto `{docs_root}/tasks/`.
+Lo script assegna in autonomia la folder canonica `{project_root}/.${YYYY-MM-DD}-${task-name}` (campo Folder + git add del task file). **Nessun `mkdir`**: la directory non viene creata ora, ma insieme al primo file. Non crearla in anticipo con un `mkdir` manuale, e mai sotto `{docs_root}/tasks/`.
 
 ### 4. Finalizzazione
 ```bash
@@ -154,15 +153,15 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/task/create-task.sh ${TASK_ID} ${task-name} "${des
 # Priority: High | Med | Low
 # descrizione_breve: max 100 caratteri (troncata automaticamente dallo script)
 ```
-- Aggiunge la task alla tabella Tasks Overview di `{docs_root}/tasks.md` (formato: `| ID | Pri | Prog | Task (max 100) |`)
-- Committa e pusha le modifiche
+- Lo script aggiunge la task alla tabella Tasks Overview di `{docs_root}/tasks.md` (formato: `| ID | Pri | Prog | Task (max 100) |`)
+- Lo script esegue il commit e il push delle modifiche
 
 ### 5. Feedback finale
-- Path file creato
+- Path del file creato
 - ID assegnato
-- Campi di progetto (se il progetto ne dichiara): i valori scritti con la loro fonte (risposta, contesto, parent), quelli rimasti vuoti, e l'errore del lettore se la task è nata senza campi
-- Suggerisci review del file
-- Ping TTS fine creazione (la pre-analisi per fillare la task può durare >1min → l'utente va avvisato che è pronta):
+- Campi di progetto (se il progetto ne dichiara): i valori scritti con la loro fonte (risposta, contesto, parent), i campi rimasti vuoti, e l'errore del lettore se la task è stata creata senza campi
+- Suggerisci la review del file
+- Esegui il ping TTS di fine creazione (la pre-analisi per compilare la task può durare >1min → l'utente va avvisato che la task è pronta):
   ```bash
   source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "task $(say_id ${TASK_ID}) created"
   ```
@@ -175,13 +174,13 @@ Prima di ogni `AskUserQuestion`, esegui:
 ```bash
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "domanda su <topic 3-7 parole specifiche>"
 ```
-Topic = argomento concreto della domanda. NO generici.
+Il topic è l'argomento concreto della domanda. NO ai topic generici.
 
 ---
 
 ## Note di Esecuzione
 
 - Usa sempre path assoluti
-- Se task name contiene spazi → kebab-case
-- Timestamp formato: YYYY-MM-DD HH:mm
+- Se il nome della task contiene spazi → convertilo in kebab-case
+- Formato del timestamp: YYYY-MM-DD HH:mm
 - Adattati al branch corrente senza forzare cambi
