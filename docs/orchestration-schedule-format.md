@@ -79,7 +79,7 @@ Le task che il membro aspetta prima di **ogni** suo passo, preflight compreso. T
 - `"T21:2,4"` — dopo i DLV 2 e 4 di T21, spuntati e **chiusi a ciclo finito**: se T21 è un membro, il ciclo che li ha chiusi deve aver finito il checkpoint e le risposte alle sue segnalazioni. Una task con segnalazioni in sospeso non fa da base a nessuna.
 - `"*"` — dopo la chiusura di tutti gli altri membri, compresi quelli seguiti dall'umano.
 
-Un id di task porta l'`id` del suo progetto quando sta in un altro repo, in ogni forma: `"antfarm·T21"`, `"antfarm·T21:2,4"`. L'`id` del proprio progetto davanti a un id vale come l'id nudo, e `verify` li confronta dopo averli ridotti alla stessa forma: `"loom-works·T12"` e `"T12"` in loom-works sono lo stesso membro, e due voci così sono un membro ripetuto.
+Un id di task porta l'`id` del suo progetto quando sta in un altro repo, in ogni forma: `"antfarm·T21"`, `"antfarm·T21:2,4"`. L'`id` del proprio progetto davanti a un id vale come il solo id, e `verify` li confronta dopo averli ridotti alla stessa forma: `"loom-works·T12"` e `"T12"` in loom-works sono lo stesso membro, e due voci così sono un membro ripetuto.
 
 Una voce può nominare una task fuori dal perimetro orchestrabile, anche in un altro repo. Una dipendenza aperta che un membro dichiara verso una task fuori dal perimetro orchestrabile ferma il membro anche se il `dopo` non la nomina: lo script la legge da `tree` (`blocked=`). Una voce `T<n>:<dlv>` su quella task la sostituisce: il membro parte quando quei DLV sono spuntati, perché il ciclo di una task fuori dal perimetro orchestrabile lo script non lo vede.
 

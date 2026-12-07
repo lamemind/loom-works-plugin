@@ -208,7 +208,7 @@ La delega accende l'invio senza via. Si accende in due modi, e vale **per il pas
 - **`con delega`** negli argomenti (§0): le parole della delega sono la riga di invocazione intera;
 - **a passo aperto, in questa chat**: «rispondi tu», «ti delego le risposte» — le parole della delega sono quella frase dell'utente, alla lettera. «Revoco la delega», «da qui le approvo io» la spengono.
 
-Scrivila nello stato (`## Delega`), con l'ora e le parole alla lettera, su una riga, e toglila alla revoca: dopo una compattazione del contesto la ritrovi solo lì. Sotto la forma breve la copertura resta la stessa: la delega non allarga ciò che le parole dell'utente coprono. Sulle segnalazioni la delega va oltre la copertura (§6).
+Scrivila nello stato (`## Delega`), con l'ora e le parole alla lettera, su una riga, e toglila alla revoca: dopo una compaction del contesto la ritrovi solo lì. Sotto la forma breve la copertura resta la stessa: la delega non allarga ciò che le parole dell'utente coprono. Sulle segnalazioni la delega va oltre la copertura (§6).
 
 **Sotto delega** prepari la risposta come sopra, la scrivi in chat col perché di ogni scelta — l'utente legge cosa è stato deciso a suo nome —, e:
 
@@ -255,7 +255,7 @@ Uscita `0` → togli le domande inviate da `## Domande in sospeso`, scrivi la ri
 
 Un run è il **ciclo di lavoro** dello script del flusso: run e checkpoint nella stessa conversazione, ognuno con le risposte alle segnalazioni del proprio report. Le regole del ciclo — quando un turno chiude un passo, quando parte la richiesta di checkpoint, quando il ciclo è chiuso — stanno in `${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md`, §Quando un passo parte (il paragrafo «Il ciclo di lavoro») e §La lettura di un turno. Leggi le due sezioni prima del primo `open` di un run, e applicale da lì: due descrizioni dello stesso ciclo divergono alla prima modifica, e questa sezione dice solo ciò che cambia quando il ciclo lo porta una conversazione al posto dello script.
 
-**Il lettore sei tu.** Il testo finale di ogni turno lo leggi da `status`, con la lista bianca di §La lettura di un turno: un passo è chiuso sulla riga fissa e sulla prova su disco insieme. La prova la misuri: i DLV del perimetro eseguibile con `task-deliverables.sh <TaskID> --scope "<SCOPE_RESOLVED>"`, l'avanzamento del checkpoint come un `### Avanzamento` in più nel task file rispetto al conteggio scritto nello stato alla richiesta. Le due righe che la riga dell'organigramma chiede, `✅ Risposte registrate` e `❓ Domanda per l'orchestrator`, qui non arrivano, perché il passo non è aperto da un orchestrator: un turno di risposte alle segnalazioni lo riconosci dal testo, che nomina gli scenari scritti e il loro commit, e una domanda dal testo che la pone.
+**Il lettore sei tu.** Il testo finale di ogni turno lo leggi da `status`, con l'allowlist di §La lettura di un turno: un passo è chiuso sulla riga fissa e sulla prova su disco insieme. La prova la misuri: i DLV del perimetro eseguibile con `task-deliverables.sh <TaskID> --scope "<SCOPE_RESOLVED>"`, l'avanzamento del checkpoint come un `### Avanzamento` in più nel task file rispetto al conteggio scritto nello stato alla richiesta. Le due righe che la riga dell'organigramma chiede, `✅ Risposte registrate` e `❓ Domanda per l'orchestrator`, qui non arrivano, perché il passo non è aperto da un orchestrator: un turno di risposte alle segnalazioni lo riconosci dal testo, che nomina gli scenari scritti e il loro commit, e una domanda dal testo che la pone.
 
 **La richiesta di checkpoint la mandi tu**, subito e senza via: nei due casi in cui la manda lo script — un run chiuso con «🚦 Segnalazioni — nessuna» e coi DLV del perimetro eseguibile spuntati, oppure le risposte alle segnalazioni del run registrate e i DLV spuntati — e su un DLV che il run lascia all'utente (sotto). È l'unico messaggio che parte senza il via dell'utente e senza delega: l'utente l'ha chiesto lanciando il run. Prima del `reply` scrivi nello stato `- fase: checkpoint dal turno <n> · avanzamenti <m>`, con `<n>` il numero del turno che la richiesta apre (quello della riga `turno:` più uno) e `<m>` le righe `### Avanzamento` del task file in quel momento; un rifiuto del `reply` riporta la riga a `- fase: run`.
 
@@ -340,7 +340,7 @@ Poi la testa dello stato diventa `Stato: chiuso · SID`. La conversazione del pa
 
 ## Lo stato su disco
 
-Un file per task: `STATE_FILE` di `drive_state.py`, `.claude/loom/drive/T<id>.md`. Sta sotto `.claude/loom/`, che git ignora, perché sopravviva a una compattazione e a una chiusura senza finire in un commit. Lo scrivi col tool `Write`, intero a ogni cambio, e lo **rileggi dopo ogni compattazione del contesto**, prima di decidere il passo successivo: delega, fase del ciclo e domande in sospeso stanno lì.
+Un file per task: `STATE_FILE` di `drive_state.py`, `.claude/loom/drive/T<id>.md`. Sta sotto `.claude/loom/`, che git ignora, perché sopravviva a una compaction e a una chiusura senza finire in un commit. Lo scrivi col tool `Write`, intero a ogni cambio, e lo **rileggi dopo ogni compaction del contesto**, prima di decidere il passo successivo: delega, fase del ciclo e domande in sospeso stanno lì.
 
 ```markdown
 Stato: aperto · <SID>

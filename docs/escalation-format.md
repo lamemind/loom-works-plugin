@@ -48,7 +48,7 @@ In un passo lanciato da un orchestrator o da `drive-task` decide chi guida, se l
 
 ## La coda
 
-`loom-deck-escalate request` scrive la richiesta nel repo dell'antenato, in `.claude/loom/escalation/<richiesta>.json`, e torna subito. La coda sta nel repo dell'antenato perché task di progetti diversi possono avere lo stesso antenato. Un processo staccato, uno per antenato, serve le richieste nell'ordine di arrivo e finisce quando la coda è vuota.
+`loom-deck-escalate request` scrive la richiesta nel repo dell'antenato, in `.claude/loom/escalation/<richiesta>.json`, e torna subito. La coda sta nel repo dell'antenato perché task di progetti diversi possono avere lo stesso antenato. Un processo detached, uno per antenato, serve le richieste nell'ordine di arrivo e finisce quando la coda è vuota.
 
 - **Una session alla volta per antenato**, perché due session sullo stesso task file entrano in conflitto. Il limite conta solo le session di escalation: una tab già aperta sull'antenato non viene interrotta e non ferma la coda.
 - **Una session nuova per richiesta**, headless, con il modello opus e con `LOOM_TASK` uguale all'antenato. Nel deck compare sotto la task dell'antenato.

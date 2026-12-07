@@ -33,7 +33,7 @@ Alla chiusura della task `checkpoint-task` accende `drainable` nel marker: da l�
 
 Si eseguono con `Edit` sul file, direttamente. Non esiste una primitiva: gli scrittori sono cinque e devono anche **rileggere** ciò che è già scritto per rimetterlo in discussione, che è lavoro di conversazione, non di script.
 
-**Appendere.** Nuova riga in coda, id = `max(nN) + 1` letto nel file. Gli id sono **stabili**: si assegnano alla nascita della voce e non si riusano.
+**Aggiungere.** Nuova riga in coda, id = `max(nN) + 1` letto nel file. Gli id sono **stabili**: si assegnano alla nascita della voce e non si riusano.
 
 ```markdown
 - **n7** — <il fatto per esteso: cosa, perché, e le condizioni in cui vale>. Ancora: <comando, simbolo o path>.

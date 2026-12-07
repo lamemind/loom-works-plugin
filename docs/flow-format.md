@@ -28,7 +28,7 @@ Lo stato del giro non sta in nessun file: si ricava rileggendo il flusso dall'in
 
 | Comando | Cosa fa | Uscite |
 |---|---|---|
-| `start [--nuovo] [--context-threshold <token>] [--poll-seconds <s>]` | lancia il processo staccato e aspetta la sua riga `avvio`; se è già vivo lo dice e non ne lancia un altro. Riprende il flusso che trova; `--nuovo` archivia flusso e ordini del giro prima (`T<id>-flow.<ora>.jsonl`) e riparte da zero | `0` avviato o già vivo · `1` non partito, con le ultime righe del log · `2` `--nuovo` su un processo vivo |
+| `start [--nuovo] [--context-threshold <token>] [--poll-seconds <s>]` | lancia il processo detached e aspetta la sua riga `avvio`; se è già vivo lo dice e non ne lancia un altro. Riprende il flusso che trova; `--nuovo` archivia flusso e ordini del giro prima (`T<id>-flow.<ora>.jsonl`) e riparte da zero | `0` avviato o già vivo · `1` non partito, con le ultime righe del log · `2` `--nuovo` su un processo vivo |
 | `status` | se il processo è vivo: pid e ora d'avvio dal flusso, controllati sul processo vero | `0` vivo · `3` morto o assente |
 | `wait --dopo <seq>` | aspetta la prima riga `risveglio` oltre `<seq>` e stampa il recap da lì; esce subito se c'è già. Esce anche quando il processo muore | `0` risveglio · `3` processo morto · `2` flusso assente |
 | `recap [--dal <seq>] [--testi]` | lo stato del giro; con `--dal` anche le righe dopo quel `seq`, raccolte per membro; con `--testi` il testo finale di ogni turno letto | `0` |
@@ -97,7 +97,7 @@ Ogni passo è una conversazione headless (`loom-deck-headless open … --orchest
 
 ## La lettura di un turno
 
-**Lista bianca.** Un passo è chiuso solo su due prove insieme: una riga fissa nel testo finale e lo stato atteso su disco. Tutto il resto sveglia l'orchestrator. Un testo riconosciuto per esclusione sbaglia in silenzio alla prima skill che cambia forma; uno riconosciuto per inclusione, nel caso peggiore, sveglia l'orchestrator una volta di troppo.
+**Allowlist.** Un passo è chiuso solo su due prove insieme: una riga fissa nel testo finale e lo stato atteso su disco. Tutto il resto sveglia l'orchestrator. Un testo riconosciuto per esclusione sbaglia in silenzio alla prima skill che cambia forma; uno riconosciuto per inclusione, nel caso peggiore, sveglia l'orchestrator una volta di troppo.
 
 | Passo | Chiuso quando | Prova su disco |
 |---|---|---|

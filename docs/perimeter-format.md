@@ -89,7 +89,7 @@ Una task di un altro repo si scrive con l'`id` del suo progetto attaccato all'id
 - in `## Dependencies`;
 - nel `dopo` del piano, anche con i DLV: `antfarm·T15:2` (`orchestration-schedule-format.md`).
 
-**Un id si legge sempre nel repo del file che lo contiene.** Nel task file di un membro di antfarm, `T20` è la T20 di antfarm e `loom-works·T300` è la T300 di loom-works; un perimetro di loom-works legge quindi la prima come `antfarm·T20` e la seconda come la propria `T300`. Per lo stesso motivo l'`id` del proprio progetto davanti a un id di task vale come l'id nudo: in loom-works `loom-works·T300` e `T300` nominano la stessa task, e il lettore stampa `T300`.
+**Un id si legge sempre nel repo del file che lo contiene.** Nel task file di un membro di antfarm, `T20` è la T20 di antfarm e `loom-works·T300` è la T300 di loom-works; un perimetro di loom-works legge quindi la prima come `antfarm·T20` e la seconda come la propria `T300`. Per lo stesso motivo l'`id` del proprio progetto davanti a un id di task vale come il solo id: in loom-works `loom-works·T300` e `T300` nominano la stessa task, e il lettore stampa `T300`.
 
 **Gli alias non si risolvono.** Un prefisso corto come `lw·` o `af·`, che un progetto usa nella prosa, vale come un progetto che il registro non conosce (§Un `id` che il registro non conosce).
 
@@ -108,7 +108,7 @@ L'`id` di un progetto viene risolto nella sua cartella dal registro dei progetti
 
 - **Il file porta per ogni progetto l'`id` e la cartella assoluta, e niente altro**: gli altri campi restano nel `.claude/loom-works.json` del progetto. Su Windows la cartella si scrive con le barre in avanti (`C:/Users/u/work/antfarm`), la forma che leggono sia il bash di Git sia Python.
 - **La risoluzione controlla che il `.claude/loom-works.json` della cartella trovata dichiari lo stesso `id`.** Una cartella spostata, o riusata da un altro progetto, non risponde al posto del progetto giusto.
-- **Non esiste un ripiego sulla cartella sorella `../<id>`**: un `id` assente dal registro non si risolve.
+- **Non esiste un fallback sulla cartella sorella `../<id>`**: un `id` assente dal registro non si risolve.
 - **Il file viene scritto da `loom-works init`**, che vi registra il progetto su ogni piattaforma, anche senza dconf e senza compass. Il registro dconf che compass legge ne è una copia, derivata da `register.sh` e da `refresh.sh` dove dconf esiste (`runtime/project/project-config-architecture.md` nel cappello di loom-works).
 - **I banchi puntano a un registro di prova** con la variabile `LOOM_PROJECTS_REGISTRY`, che porta il path del file.
 

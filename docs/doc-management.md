@@ -21,11 +21,11 @@ Nei primi due la doc **è** la verità. Negli altri due la verità sta altrove, 
 
 ## La base di un path
 
-Un path in doc dichiara la propria base con la grafia. Dal token nudo chi legge non può sapere da dove l'autore lo intendesse, e provare entrambe le basi darebbe per buono un riferimento rotto che trova un omonimo dall'altra parte.
+Un path in doc dichiara la propria base con la grafia. Dal solo token chi legge non può sapere da dove l'autore lo intendesse, e provare entrambe le basi darebbe per buono un riferimento rotto che trova un omonimo dall'altra parte.
 
-- **`🏠/<path>`** parte da project root, e solo da lì, anche quando risale sopra la root: un riferimento a un progetto fratello (il corpus di gruppo) si scrive `🏠/../<fratello>/…`. Si risolve solo da project root, senza ripiego sulla cartella del file.
-- **`./…` e `../…` senza marcatore** partono dalla cartella del file che li cita, mai da project root. È la forma dei link markdown, l'unica che un editor risolve: un `../<fratello>/…` scritto pensando alla root risulta appeso anche quando il file esiste.
-- **Un path nudo con almeno una barra** (`{docs_root}/reference/x.md`) si prova dalla cartella del file e poi da project root. Il marcatore è additivo: i path nudi restano validi.
+- **`🏠/<path>`** parte da project root, e solo da lì, anche quando risale sopra la root: un riferimento a un progetto fratello (il corpus di gruppo) si scrive `🏠/../<fratello>/…`. Si risolve solo da project root, senza fallback sulla cartella del file.
+- **`./…` e `../…` senza marcatore** partono dalla cartella del file che li cita, mai da project root. È la forma dei link markdown, l'unica che un editor risolve: un `../<fratello>/…` scritto pensando alla root risulta rotto anche quando il file esiste.
+- **Un path senza marcatore con almeno una barra** (`{docs_root}/reference/x.md`) si prova dalla cartella del file e poi da project root. Il marcatore è additivo: i path senza marcatore restano validi.
 
 La grafia è una convenzione di scrittura: nessuno script verifica i riferimenti di una pagina.
 
@@ -33,7 +33,7 @@ La grafia è una convenzione di scrittura: nessuno script verifica i riferimenti
 
 `{docs_root}/inbox/` tiene le nozioni che le task hanno prodotto. Non è un quinto verdetto: è il **punto d'arrivo** di una nozione, che resta lì, indicizzata in `INDEX.md`. Nessun processo la sposta nei quattro layer. Tre nature, dichiarate dal marker in riga 3 del file (`nozioni` · `derivazione` · `sweep`); il formato e il vocabolario dei token sono degli script (`scripts/docs/inbox.sh`), mai di un prompt. Il checkpoint produce solo `nozioni`: le altre due nature restano leggibili per i file già scritti, e nessuna skill le esegue.
 
-- **`drainable` dice che il file descrive un rilascio chiuso.** Senza il token l'owner è la task che scrive il file: il corpo si appende, si riscrive e si pota a ogni checkpoint (`inbox-format.md`). La chiusura della task accende il token e il file **si congela**: da lì l'unica scrittura è il marker, che `pull-repos` riscrive quando sblocca un inbox di branch. Il nome del token resta perché lo leggono gli script, il deck e ogni inbox già scritto.
+- **`drainable` dice che il file descrive un rilascio chiuso.** Senza il token l'owner è la task che scrive il file: il corpo si estende, si riscrive e si sfoltisce a ogni checkpoint (`inbox-format.md`). La chiusura della task accende il token e il file **si congela**: da lì l'unica scrittura è il marker, che `pull-repos` riscrive quando sblocca un inbox di branch. Il nome del token resta perché lo leggono gli script, il deck e ogni inbox già scritto.
 - **Una task, un inbox**: il primo trasloco lo crea, e da lì è l'unica sede delle nozioni di quella task. Un file per trasloco moltiplicherebbe i file senza moltiplicare il contenuto.
 - **Accumulo libero**: nessun cap sul numero di file inbox, nessuna soglia che blocchi. Sul singolo file il checkpoint conta le nozioni e stampa un avviso sopra `LW_DOC_INBOX_NOZIONI` (`lib-doc.sh`), senza tagliare né splittare.
 - **Due stati, due semantiche.** Un file **drainable** descrive un rilascio: se contraddice `reference/`, **vince l'inbox**. Un file **non-drainable** descrive lavoro in corso, che il checkpoint successivo può smentire: è **inconsistenza, non precedenza** — a disposizione, non garantito, e si legge insieme alla task che lo scrive. `build-index.sh` li tiene in due sezioni distinte.

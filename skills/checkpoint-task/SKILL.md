@@ -14,7 +14,7 @@ Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa 
 
 Checkpoint di progresso sulla task attiva: analizza il diff dall'ultimo avanzamento consolidato, aggiorna il task file e `{docs_root}/tasks.md`, committa e pusha. **La doc segue il rilascio, non il commit**: le nozioni traslocano presto in un inbox WIP, che resta della task e si riesamina a ogni checkpoint, e la chiusura lo congela con `drainable`: da lì descrive un rilascio, e l'indice gli dà precedenza su `reference/`.
 
-**Una task, un inbox.** Il primo trasloco lo crea (6.2); da lì è l'unica sede delle nozioni della task, e il riesame (6.1) ci lavora dentro — appende, riscrive, elimina. **Ogni file inbox nasce non-drainable**: la drenabilità la accende la **chiusura della task** (6.4), ed è il momento in cui il corpo si congela. Sede e drenabilità restano quindi due decisioni distinte — la prima dice *dove* vive la nozione, la seconda *da quando* il file descrive un rilascio chiuso.
+**Una task, un inbox.** Il primo trasloco lo crea (6.2); da lì è l'unica sede delle nozioni della task, e il riesame (6.1) ci lavora dentro — aggiunge, riscrive, elimina. **Ogni file inbox nasce non-drainable**: `drainable` lo accende la **chiusura della task** (6.4), ed è il momento in cui il corpo si congela. Sede e `drainable` restano quindi due decisioni distinte — la prima dice *dove* vive la nozione, la seconda *da quando* il file descrive un rilascio chiuso.
 
 ## Note utente
 ~~~human
@@ -80,7 +80,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
       ```bash
       source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "${TASK_FILE}" "$(lw_task_folder "${TASK_FILE}")"
       ```
-      Ogni riga stampata è un oggetto marcato ancora nella folder; senza righe la task si chiude. 💎 vuol dire «portalo fuori prima di chiudere»: la task folder è temporanea e la potatura la elimina, e questa è l'ultima sessione che sa a cosa serve l'oggetto. Spostalo fuori dalla folder, nel path durevole del progetto dove serve dopo la task; riscrivi il path della sua voce in `## Materiale`; aggiungi il path vecchio e quello nuovo alla pathspec dello step 5; poi ripeti il controllo. Se dal contesto non ricavi dove deve vivere l'oggetto, non chiudere la task: lascia Progress com'è e riporta l'oggetto nelle Segnalazioni.
+      Ogni riga stampata è un oggetto marcato ancora nella folder; senza righe la task si chiude. 💎 vuol dire «portalo fuori prima di chiudere»: la task folder è temporanea e la prune la elimina, e questa è l'ultima sessione che sa a cosa serve l'oggetto. Spostalo fuori dalla folder, nel path durevole del progetto dove serve dopo la task; riscrivi il path della sua voce in `## Materiale`; aggiungi il path vecchio e quello nuovo alla pathspec dello step 5; poi ripeti il controllo. Se dal contesto non ricavi dove deve vivere l'oggetto, non chiudere la task: lascia Progress com'è e riporta l'oggetto nelle Segnalazioni.
    2. Imposta Progress a `✔️ Done` (nel file task)
    3. **Se nel task file esiste il campo `**Parent Task**: T{N}`**, anche nella forma `<id>·T{N}` con l'`id` di questo progetto:
       - Risolvi task parent: `{docs_root}/tasks/T{N}-*.md`
@@ -146,7 +146,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
       ```
       Una voce = una riga su stdin, **per esteso** (il fatto, il perché, le condizioni; l'ancora in coda alla voce). Lo script assegna gli id `n1..nN`, valida i marker e stampa `INBOX_PATH=`. Exit 1 = input malformato: correggi, non aggirare.
 
-      Lo slug descrive **la task**, non il tema di queste voci: il file le assorbirà tutte fino alla chiusura. Stessa ragione per il TLDR — perimetro della task, scritto qui una volta e **mai più riscritto** (`docs/inbox-format.md` §Struttura). `--branch <nome>` se la task dichiara `**Branch**:`: lo sblocco è di `pull-repos`, al merge, ed è un gate suo indipendente dalla drenabilità.
+      Lo slug descrive **la task**, non il tema di queste voci: il file le assorbirà tutte fino alla chiusura. Stessa ragione per il TLDR — perimetro della task, scritto qui una volta e **mai più riscritto** (`docs/inbox-format.md` §Struttura). `--branch <nome>` se la task dichiara `**Branch**:`: lo sblocco è di `pull-repos`, al merge, ed è un gate suo indipendente da `drainable`.
    4. **Nel task file, al posto delle voci traslocate**, due righe:
       ```markdown
       - → inbox <basename del file creato> · storia: <sha>
@@ -160,7 +160,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
 
    **6.3 — Riconciliazione.** Se il puntatore esiste **e** `## Doc Impact` porta comunque delle voci, qualcuno ha scritto nella sede sbagliata (una skill non allineata, il modello in chat prima di leggere il puntatore). Spostale nell'inbox con `Edit`, con id `max+1`, e togli le righe dal task file. Non è un secondo trasloco: nessun file nuovo, nessuna riga puntatore in più.
 
-   **6.4 — Accensione della drenabilità.** Gira **solo se la task si è chiusa** allo step 4, e **dopo** il 6.2: il trasloco ha appena scritto la propria riga puntatore, e questo giro la deve vedere.
+   **6.4 — Accensione di `drainable`.** Gira **solo se la task si è chiusa** allo step 4, e **dopo** il 6.2: il trasloco ha appena scritto la propria riga puntatore, e questo giro la deve vedere.
 
    La lista degli inbox della task è già nel task file: il trasloco ha lasciato in `## Doc Impact` la riga `- → inbox <basename>.md · storia: <sha>`. Normalmente è una sola — una task ha un inbox — ma una task riaperta dopo la chiusura può averne una seconda, e il giro le prende tutte. È la fonte esatta, e risolve da sé il caso della figlia di un'epica: il file si chiama col cappello (`T74-…`), ma la riga sta nel task file della task che ha traslocato.
 
@@ -187,7 +187,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
    (( n > LW_DOC_INBOX_NOZIONI )) && echo "[inbox] ${n} nozioni, soglia ${LW_DOC_INBOX_NOZIONI}"
    ```
 
-   Sopra soglia riporta la riga in output e **prosegui**: non tagli, non splitti, non apri una task. È un dato per chi legge il checkpoint, non un cancello — la soglia vive in `lib-doc.sh` e l'avviso dichiara il numero contro cui ha misurato.
+   Sopra soglia riporta la riga in output e **prosegui**: non tagli, non splitti, non apri una task. È un dato per chi legge il checkpoint, non un gate — la soglia vive in `lib-doc.sh` e l'avviso dichiara il numero contro cui ha misurato.
 
 7. **Aggiorna {docs_root}/tasks.md**
    1. Cella Prog della Tasks Overview e glifo dei nodi nel grafo dell'Execution Plan li scrivono le stesse due funzioni di `promote-ready` e `promote-wip`, mai tu a mano. `G` vale `✔️` se la task si è chiusa allo step 4, altrimenti `🟡`:
@@ -204,7 +204,7 @@ Vale anche su un'epica con DLV propri ancora aperti: `run-task` rifiuta sempre u
       ```
 
    2. `lw_tasks_md_graph_set` stampa da sé i nodi riscritti. Exit 1 senza nessuna riga è la task assente dal grafo, il caso normale di una task spot. Il `WARN` della cella Prog va nelle Segnalazioni. Non correggi il grafo a mano e non togli il 🔒 ai dipendenti: lo sblocco richiede di leggere tutte le dipendenze del dipendente.
-   3. L'ordine fra questo step e la fase doc è **libero**: la Prog in `tasks.md` non è un cancello per niente — a governare le sezioni dell'indice è il marker dentro il file inbox, che il 6.4 accende alla chiusura.
+   3. L'ordine fra questo step e la fase doc è **libero**: la Prog in `tasks.md` non è un gate per niente — a governare le sezioni dell'indice è il marker dentro il file inbox, che il 6.4 accende alla chiusura.
 
 8. **Commit e push — fase tracking e doc**
 
@@ -346,7 +346,7 @@ SCENARIO
 `--ancora` va solo con `--uscita ignora`, dove è obbligatoria: su `subito` e `task` lo script la rifiuta ed esce `1`. Poi un commit solo per tutti, con lo snippet sopra.
 
 - **Nessun default.** La segnalazione su cui l'umano non dice niente non produce niente: non la decidi tu e non la ripresenti. Il recupero delle segnalazioni rimaste senza risposta si fa a posteriori, fuori da questa conversazione.
-- **L'approfondimento è obbligatorio quando la risposta lo porta.** Sono le parole con cui l'umano accompagna l'uscita — il criterio con cui la sceglie, la forma dell'azione, il progetto dove eseguirla — e lo script le scrive alla lettera nel campo `Approfondimento` dello scenario: senza, due scenari `task` della stessa sessione restano indistinguibili. Il ritaglio di una `S{N}` è tutto ciò che l'umano dice su quella segnalazione, parola d'uscita compresa; restano fuori solo l'identificatore (`S1`, «la prima») e la punteggiatura che la separa dalle vicine. Non ritocchi niente, refusi compresi; parole dettate su più righe le unisci con uno spazio, perché il campo sta su una riga. Un'uscita nuda, una conferma o un rifiuto nudo («subito», «ok», «no») non hanno approfondimento: la seconda riga non si scrive. Una frase che vale per più segnalazioni entra nello scenario di ognuna, e i pezzi non contigui della stessa segnalazione si uniscono nell'ordine in cui compaiono con ` […] ` a segnare il salto: «S1 subito, S2 ignora ; AUTORIZZO» dà a S1 `subito […] AUTORIZZO`. Con `--chi agente` non c'è nessuna risposta da citare, e lo script rifiuta il campo.
+- **L'approfondimento è obbligatorio quando la risposta lo porta.** Sono le parole con cui l'umano accompagna l'uscita — il criterio con cui la sceglie, la forma dell'azione, il progetto dove eseguirla — e lo script le scrive alla lettera nel campo `Approfondimento` dello scenario: senza, due scenari `task` della stessa sessione restano indistinguibili. Il ritaglio di una `S{N}` è tutto ciò che l'umano dice su quella segnalazione, parola d'uscita compresa; restano fuori solo l'identificatore (`S1`, «la prima») e la punteggiatura che la separa dalle vicine. Non ritocchi niente, refusi compresi; parole dettate su più righe le unisci con uno spazio, perché il campo sta su una riga. Un'uscita, una conferma o un rifiuto senza altre parole («subito», «ok», «no») non hanno approfondimento: la seconda riga non si scrive. Una frase che vale per più segnalazioni entra nello scenario di ognuna, e i pezzi non contigui della stessa segnalazione si uniscono nell'ordine in cui compaiono con ` […] ` a segnare il salto: «S1 subito, S2 ignora ; AUTORIZZO» dà a S1 `subito […] AUTORIZZO`. Con `--chi agente` non c'è nessuna risposta da citare, e lo script rifiuta il campo.
 - **Le parole dell'umano dettano la forma dell'esecuzione, non solo l'uscita.** «task» con «aggiungi un DLV alla task corrente» aggiunge il DLV e non apre nessuna task; «ci penso io» non esegue niente. Vale anche per il modo: «fallo subito ma in un subagente» resta `subito`, il modo sta nell'approfondimento, e `Uscita` resta il solo campo che si conta.
 - **«subito» nel flusso è operativo**: scrivi lo scenario ed esegui, nella forma che le parole dicono.
 - **«task» nel flusso è operativo come «subito»**: scrivi lo scenario e fai senza chiedere niente ciò che le parole dicono. Quando non dicono altro, apri la task: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento, una task per segnalazione. «task» è già la richiesta della task: aspettare una seconda conferma lascerebbe la decisione registrata e il lavoro da nessuna parte.
@@ -431,6 +431,6 @@ Topic = argomento concreto della domanda. NO generici.
 - **Due fasi di commit**: la fase codice (step 5) chiude e pusha il lavoro prima che la doc cominci; la seconda (step 8) porta `tasks.md` e l'eventuale trasloco con pathspec esplicita. Un fallimento della fase doc non porta con sé il codice.
 - **Due eventi, ognuno dopo il proprio push**: `deliverableDone` dopo lo step 5, solo per i DLV spuntati in questo giro; `taskDone` dopo lo step 8, solo nel giro che chiude. Un checkpoint che non spunta e non chiude non invoca niente.
 - **Riesame ≠ archivio**: il riesame (6.1) è il lavoro della fase doc anche quando nessun trasloco scatta — ed è il grosso del lavoro dopo il primo, perché da lì in avanti c'è solo lui. Un checkpoint che non riscrive mai niente sta saltando la fase, non risparmiandola. Sull'inbox vale di più che sul task file: rigiudica un file già pubblicato e indicizzato, letto da chi non ha la task in mano.
-- **Il file inbox è WIP finché la task è aperta**: l'owner è la task, e il corpo si appende, si riscrive e si pota a ogni checkpoint — le tre operazioni e la regola degli id stanno in `${CLAUDE_PLUGIN_ROOT}/docs/inbox-format.md`. Il congelamento arriva con `drainable` (6.4): da lì l'unica scrittura ammessa è la riga marker (lo sblocco di `pull-repos`).
+- **Il file inbox è WIP finché la task è aperta**: l'owner è la task, e il corpo si estende, si riscrive e si sfoltisce a ogni checkpoint — le tre operazioni e la regola degli id stanno in `${CLAUDE_PLUGIN_ROOT}/docs/inbox-format.md`. Il congelamento arriva con `drainable` (6.4): da lì l'unica scrittura ammessa è la riga marker (lo sblocco di `pull-repos`).
 - **Solo detached**: niente analisi del diff, stage selettivo obbligatorio — ogni commit porta la propria pathspec.
 - **Nessuna allerta sul numero di file**: l'accumulo degli inbox è libero — nessun cap, nessun tetto. L'unico conteggio è quello del 6.5, dentro un singolo file, e stampa un numero senza chiedere niente.

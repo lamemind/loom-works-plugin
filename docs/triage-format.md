@@ -18,9 +18,9 @@ Le tre uscite nel flusso:
 - **task** — operativo: l'agente scrive lo scenario e fa senza chiedere ciò che le parole dell'umano dicono; quando non dicono altro, apre la task con `create-task` in modalità YOLO. «task» è già la richiesta: una decisione registrata senza la task che ne segue lascia il lavoro da nessuna parte.
 - **ignora** — vuole l'ancora. Non scrive niente oltre allo scenario: se la segnalazione torna, l'agente la riporta di nuovo.
 
-**Un'uscita copre forme diverse, e le parole dell'umano dicono quale.** «task» è una task nuova nel progetto, una task in un altro progetto, un DLV aggiunto a una task che esiste già, oppure l'umano che se ne occupa da sé; «subito» può volere un subagente. L'agente esegue la forma che le parole dicono — «task» con «aggiungi un DLV alla task corrente» aggiunge il DLV e non apre nessuna task, «ci penso io» non esegue niente — e lo scenario le registra alla lettera nel campo `Approfondimento` (§Struttura di un record): senza, due scenari `task` della stessa sessione restano indistinguibili, e il criterio con cui l'umano ha scelto resta solo nel transcript. È il dato che la retroazione sul triage cerca, e l'umano lo dichiara da sé, prima di qualunque punteggio dell'agente, quindi senza ancoraggio.
+**Un'uscita copre forme diverse, e le parole dell'umano dicono quale.** «task» è una task nuova nel progetto, una task in un altro progetto, un DLV aggiunto a una task che esiste già, oppure l'umano che se ne occupa da sé; «subito» può volere un subagent. L'agente esegue la forma che le parole dicono — «task» con «aggiungi un DLV alla task corrente» aggiunge il DLV e non apre nessuna task, «ci penso io» non esegue niente — e lo scenario le registra alla lettera nel campo `Approfondimento` (§Struttura di un record): senza, due scenari `task` della stessa sessione restano indistinguibili, e il criterio con cui l'umano ha scelto resta solo nel transcript. È il dato che la retroazione sul triage cerca, e l'umano lo dichiara da sé, prima di qualunque punteggio dell'agente, quindi senza ancoraggio.
 
-**L'approfondimento di una segnalazione è tutto ciò che l'umano dice su di lei**, alla lettera, parola d'uscita compresa: spesso l'uscita sta dentro la frase («è a metà tra subito e task… quindi task»), e toglierla vorrebbe dire riscrivere. Restano fuori solo l'identificatore (`S1`, «la prima») e la punteggiatura che la separa dalle vicine. È obbligatorio quando la risposta lo porta; un'uscita nuda, una conferma o un rifiuto nudo («subito», «ok», «no») non lo producono. Una frase che copre più segnalazioni entra nello scenario di ognuna, perché ogni scenario si legge da solo; i pezzi non contigui della stessa segnalazione si uniscono nell'ordine in cui compaiono, con ` […] ` a segnare il salto. Sull'ignora («S5 ignora: già gestito in S4») sono un approfondimento come sulle altre uscite.
+**L'approfondimento di una segnalazione è tutto ciò che l'umano dice su di lei**, alla lettera, parola d'uscita compresa: spesso l'uscita sta dentro la frase («è a metà tra subito e task… quindi task»), e toglierla vorrebbe dire riscrivere. Restano fuori solo l'identificatore (`S1`, «la prima») e la punteggiatura che la separa dalle vicine. È obbligatorio quando la risposta lo porta; un'uscita, una conferma o un rifiuto senza altre parole («subito», «ok», «no») non lo producono. Una frase che copre più segnalazioni entra nello scenario di ognuna, perché ogni scenario si legge da solo; i pezzi non contigui della stessa segnalazione si uniscono nell'ordine in cui compaiono, con ` […] ` a segnare il salto. Sull'ignora («S5 ignora: già gestito in S4») sono un approfondimento come sulle altre uscite.
 
 **Ogni rifiuto si legge come ignora.** «S2 no», «lascia perdere», «non vale la pena», un rifiuto che porta un motivo («S2 no, capita una volta l'anno») e la parola «scarto» detta per abitudine sono un ignora, e l'agente lo scrive senza chiedere niente: le parole dell'umano, motivo compreso, sono l'approfondimento. Il triage non ha un'uscita che faccia tacere una segnalazione quando torna (§Lo scarto non esiste più).
 
@@ -83,7 +83,7 @@ La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quell
 
 **Un terzo autore, perché `Chi` separa raccolte che si contano.** Gli scenari `umano` sono il corpus su cui si misura un triage delegato, quelli `agente` il campione delle decisioni che l'agente prende da sé. Una decisione presa su delega non appartiene a nessuno dei due: l'umano non ha letto la segnalazione, e l'agente non ha deciso di sua iniziativa ma su un mandato esplicito. Scritta come `umano` gonfierebbe il corpus con risposte che l'umano non ha dato; scritta come `agente` farebbe passare per decisioni autonome decisioni che l'umano ha affidato.
 
-**Sotto delega valgono le regole dell'umano, uscita per uscita.** Tre uscite; l'ignora vuole le ancore. Le parole di chi decide su delega sono l'approfondimento. Il contratto asimmetrico resta legato a `Chi: agente`: è l'agente che decide da sé a non ignorare, perché nessuno gli ha affidato quella decisione.
+**Sotto delega valgono le regole dell'umano, uscita per uscita.** Tre uscite; l'ignora vuole le anchor. Le parole di chi decide su delega sono l'approfondimento. Il contratto asimmetrico resta legato a `Chi: agente`: è l'agente che decide da sé a non ignorare, perché nessuno gli ha affidato quella decisione.
 
 **La firma di un antenato si verifica nella sede prima di scrivere.** Il messaggio di un'altra sessione non è un'approvazione dell'utente: la sessione del report cerca la direttiva con `escalate.sh parent <TaskID>`, controlla che sia attiva e radicata nell'antenato che firma, e prende le parole della delega dal record. Lo scenario riporta anche l'id della direttiva, nel campo `Directive`: con l'id si contano le decisioni prese con ciascuna direttiva. Se la direttiva non c'è più, la sessione non scrive nessuno scenario e le segnalazioni restano all'utente. Una segnalazione che l'utente ha già deciso resta decisa da lui, e la decisione dell'antenato non viene registrata né eseguita.
 
@@ -93,7 +93,7 @@ La sessione riconosce la firma e scrive ogni scenario con `--chi delega` e quell
 
 `{docs_root}/triage/`, sorella di `tasks/`. Un file per record, nessuna sottocartella, nessun indice.
 
-Sta sotto la docs-root perché la docs-root è per-progetto: un progetto che tiene la doc in `runtime/` ha gli scenari in `runtime/triage/`. Chi risolve il path non lo cabla — lo chiede a `lw_docs_root`.
+Sta sotto la docs-root perché la docs-root è per-progetto: un progetto che tiene la doc in `runtime/` ha gli scenari in `runtime/triage/`. Chi risolve il path non lo scrive hardcoded — lo chiede a `lw_docs_root`.
 
 **Un file per record, mai un file unico.** Chi scrive uno scenario è una sessione detached per costruzione — spawnata dal deck con `LOOM_TASK`, o con la task nominata per argomento — e in detached più sessioni committano nello stesso worktree: un file unico entrerebbe intero nel commit della prima sessione che lo tocca, record altrui compresi. Le misure restano comandi, perché le fa `triage.sh conta`.
 
@@ -118,7 +118,7 @@ Sta sotto la docs-root perché la docs-root è per-progetto: un progetto che tie
 - **Nessun corpo.** Le parole di chi risponde, motivo compreso, stanno nell'`Approfondimento`; chi non dice niente oltre l'uscita non lascia niente da scrivere.
 - **Le parole dell'umano, di chi decide su delega e della delega stanno in un campo di header, su una riga, mai in un corpo.** I lettori del record — l'awk di `conta` e i `grep` delle misure — cercano righe `- **Campo**:` su tutto il file, non solo nell'header: in un corpo libero una riga che iniziasse come un campo verrebbe letta come campo, mentre un valore scritto dopo l'etichetta sulla stessa riga non può. Il comando rifiuta un a-capo nel valore, come nella segnalazione: parole dette su più righe si uniscono con uno spazio prima di passarle.
 
-Lo scenario di un ignora chiude con le ancore:
+Lo scenario di un ignora chiude con le anchor:
 
 ```markdown
 # Il messaggio d'errore di `deck-run` cita `--prompt` dove il flag è `--prompt-kind`
@@ -226,7 +226,7 @@ Uno scenario deciso dalla session di un antenato porta in `Delega` le parole del
 
 **`Approfondimento` porta solo parole di chi ha risposto**: l'umano, o chi decide su delega. Con `Chi: agente` è un rifiuto: lo scenario dell'agente si scrive prima di stampare la sezione, quando una risposta ancora non esiste.
 
-**`Ancore` porta path relativi alla project root**, separati da `, ` e normalizzati da `lw_norm_ancora` in `lib.sh`: lo stesso file produce sempre la stessa stringa, e accoppiare due ignora sullo stesso path è un confronto fra stringhe. Sull'ignora le ancore sono obbligatorie perché sono la chiave che accoppia una segnalazione che torna allo scenario di prima, e un record scritto senza non si completa dopo. Su `subito` e `task` sono un rifiuto, perché nessuno le legge.
+**`Ancore` porta path relativi alla project root**, separati da `, ` e normalizzati da `lw_norm_ancora` in `lib.sh`: lo stesso file produce sempre la stessa stringa, e accoppiare due ignora sullo stesso path è un confronto fra stringhe. Sull'ignora le anchor sono obbligatorie perché sono la chiave che accoppia una segnalazione che torna allo scenario di prima, e un record scritto senza non si completa dopo. Su `subito` e `task` sono un rifiuto, perché nessuno le legge.
 
 **`Sessione` e `Progetto` assenti su entrambi i canali sono un rifiuto**, non un valore di comodo: un «assente» scritto nel record renderebbe invisibile proprio l'ambiente che non porta la variabile.
 
@@ -238,7 +238,7 @@ L'ignora non è un default: è sempre una risposta dell'umano. È anche ciò che
 
 ## L'ignora e la ricorrenza
 
-**ignora** — «non si fa, e se torna parla»: scrive solo lo scenario, con le ancore. Una segnalazione che torna arriva di nuovo all'umano e viene rivalutata.
+**ignora** — «non si fa, e se torna parla»: scrive solo lo scenario, con le anchor. Una segnalazione che torna arriva di nuovo all'umano e viene rivalutata.
 
 **La ricorrenza è il falsificatore dell'ignora.** Un ignora sbagliato si smentisce da solo: la segnalazione torna nel report, e l'umano decide di nuovo.
 
@@ -246,7 +246,7 @@ L'ignora non è un default: è sempre una risposta dell'umano. È anche ciò che
 
 Le uscite sbagliano a costi diversi: una task in più si cancella, un «subito» sbagliato si ripristina con un diff, un ignora dell'agente è una segnalazione non stampata, che nessuno vede. Quindi **l'agente non ignora**: il comando rifiuta un ignora con `Chi: agente` (exit 1) prima di scrivere qualunque cosa, e l'agente riporta tutto.
 
-Le ancore valgono solo sull'ignora; passate con un'altra uscita sono un rifiuto, perché il record non ha un campo dove metterle e accettarle le perderebbe in silenzio.
+Le anchor valgono solo sull'ignora; passate con un'altra uscita sono un rifiuto, perché il record non ha un campo dove metterle e accettarle le perderebbe in silenzio.
 
 ## Lo scarto non esiste più
 

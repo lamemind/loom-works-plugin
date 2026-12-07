@@ -21,7 +21,7 @@ Recap di **una task**, per rientrarci sapendo dove mettere le mani nel prossimo 
 
 ## Le coordinate opache
 
-**Una coordinata opaca porta sempre la sua maniglia.** `T113`, `D14`, `#4782` non sono termini da imparare, sono indirizzi: ogni citazione porta la sua maniglia verbo+oggetto — `T113 (partizione di recap-status)`, mai `T113` nudo. Fa eccezione l'id che l'utente ha nominato lui nel prompt: quello è già in memoria a chi legge.
+**Una coordinata opaca porta sempre la sua maniglia.** `T113`, `D14`, `#4782` non sono termini da imparare, sono indirizzi: ogni citazione porta la sua maniglia verbo+oggetto — `T113 (partizione di recap-status)`, mai `T113` da solo. Fa eccezione l'id che l'utente ha nominato lui nel prompt: quello è già in memoria a chi legge.
 
 ## 1. Risolvi e leggi la task
 
@@ -51,7 +51,7 @@ Poi, se il campo `**Folder**:` è popolato, lista la task folder (`ls -la`) — 
 
 Il materiale prodotto è **parte dello stato della task**, non un allegato: su una task di progettazione le sole checkbox misurano zero avanzamento mentre il lavoro prodotto è tutto testo.
 
-**Se `## Materiale` è popolata**, è la fonte: onora i glifi (`📖` fonte · `🔬` analisi · `📤` prodotto · `🎬` stato dell'orchestrator, in un perimetro orchestrabile · `💎` da portare fuori prima della chiusura, accanto al glifo di ruolo) e risolvi la radice `📁/` contro il campo `**Folder**:`. Riporta le voci con la loro maniglia, non i path nudi.
+**Se `## Materiale` è popolata**, è la fonte: onora i glifi (`📖` fonte · `🔬` analisi · `📤` prodotto · `🎬` stato dell'orchestrator, in un perimetro orchestrabile · `💎` da portare fuori prima della chiusura, accanto al glifo di ruolo) e risolvi la root `📁/` contro il campo `**Folder**:`. Riporta le voci con la loro maniglia, non i soli path.
 
 **Se manca o è vuota**, ricostruisci l'insieme da due sedi:
 

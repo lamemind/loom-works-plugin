@@ -19,7 +19,7 @@ Tipo e dominio di ogni proprietà: `templates/loom-works.schema.json`. Lo schema
 
 ## `taskFields` — campi dell'header
 
-Ogni voce dichiara un campo. Nel task file il campo diventa una riga dell'header, `- **<key>**: <valore>`, al posto del segnaposto `{{campi_progetto}}` di `templates/task-template.md`: dopo `Folder`, prima di `Progress`, nell'ordine di dichiarazione, anche vuota. Un progetto senza `taskFields` ha l'header di sempre, perché la riga del segnaposto sparisce.
+Ogni voce dichiara un campo. Nel task file il campo diventa una riga dell'header, `- **<key>**: <valore>`, al posto del placeholder `{{campi_progetto}}` di `templates/task-template.md`: dopo `Folder`, prima di `Progress`, nell'ordine di dichiarazione, anche vuota. Un progetto senza `taskFields` ha l'header di sempre, perché la riga del placeholder sparisce.
 
 | Proprietà | Obbligo | Effetto |
 |---|---|---|

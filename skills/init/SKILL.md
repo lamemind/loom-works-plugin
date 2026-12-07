@@ -96,7 +96,7 @@ Controlla `{project_root}/.claude/loom-works.json`:
 
 Poi scrivi il file con `Write`. **Tutti i campi si scrivono sempre**, anche quando il valore coincide col fallback del consumer (`defaultSurface: terminal`, `permissionMode: manual`): l'omissione cancella la differenza fra «qualcuno ha scelto» e «nessuno ha mai deciso», e senza il campo scritto non c'è modo di sapere quali domande siano già state poste. Il significato dell'assenza non cambia — per ogni consumer un campo assente vale il fallback.
 
-**`purgeDays: 60` si scrive solo quando il file è ASSENTE, e senza chiedere.** La chiave accende la potatura periodica delle task chiuse, che il deck esegue al più una volta al giorno con la soglia in giorni che la chiave porta; assente, il giro è spento. Su un progetto nuovo non c'è niente da proteggere, quindi il giro parte acceso. Su un file PRESENTE la chiave **non si aggiunge e non si propone**: un progetto esistente può avere task chiuse con materiale da portare fuori prima della prima potatura, e il giro lo accende chi ha controllato. Quando la chiave c'è, il suo valore si conserva come ogni altro campo non chiesto.
+**`purgeDays: 60` si scrive solo quando il file è ASSENTE, e senza chiedere.** La chiave accende la prune periodica delle task chiuse, che il deck esegue al più una volta al giorno con la soglia in giorni che la chiave porta; assente, il giro è spento. Su un progetto nuovo non c'è niente da proteggere, quindi il giro parte acceso. Su un file PRESENTE la chiave **non si aggiunge e non si propone**: un progetto esistente può avere task chiuse con materiale da portare fuori prima della prima prune, e il giro lo accende chi ha controllato. Quando la chiave c'è, il suo valore si conserva come ogni altro campo non chiesto.
 
 ```json
 {
@@ -131,7 +131,7 @@ Senza queste righe le skill task-level partono cieche, perché non sanno dove st
 - @{docs_root}/reference/INDEX.md [Reference Index]({docs_root}/reference/INDEX.md)
 ```
 
-**Nessun task file va @-importato**, mai — nemmeno "per comodità". La task attiva la scrive in contesto **solo** l'hook `SessionStart` (`inject-task.sh`), che la legge da `$LOOM_TASK`. Un `@-import` la farebbe entrare in tutte le sessioni del progetto, comprese quelle legate a un'altra task: il modello si troverebbe **due** task attive divergenti, l'iniettata e quella importata.
+**Nessun task file va @-importato**, mai — nemmeno "per comodità". La task attiva la inserisce nel contesto **solo** l'hook `SessionStart` (`inject-task.sh`), che la legge da `$LOOM_TASK`. Un `@-import` la farebbe entrare in tutte le sessioni del progetto, comprese quelle legate a un'altra task: il modello si troverebbe **due** task attive divergenti, l'iniettata e quella importata.
 
 **Rilevazione**: le due righe `@{docs_root}/…` dentro `CLAUDE.md`.
 

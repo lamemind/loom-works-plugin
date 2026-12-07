@@ -44,7 +44,7 @@ Senza task risolta non c'è un recap da produrre: stampi la riga `nessuna task`,
 
 Il `Size` si legge facendo `Read` di `TASK_FILE`, non da ciò che l'iniezione ha portato in contesto: il fill del budget può averlo troncato.
 
-Se l'utente ha nominato lui la sotto-skill (`/loom-works:recap-status-task` invocata a mano) questa skill non è nemmeno in mezzo — non c'è niente da dispacciare.
+Se l'utente ha nominato lui la sotto-skill (`/loom-works:recap-status-task` invocata a mano) questa skill non è nemmeno in mezzo — non c'è niente da smistare.
 
 ## 3. Invoca
 

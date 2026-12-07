@@ -80,7 +80,7 @@ Distingui lo **stato del perimetro orchestrabile** da quello dei membri: i DLV e
 
 **3b. La catena delle fasi — o, per una lista custom, il perimetro orchestrabile dichiarato.**
 
-- **Epica**: le figlie in ordine, con la loro Prog, come catena leggibile — non una tabella di id nudi.
+- **Epica**: le figlie in ordine, con la loro Prog, come catena leggibile — non una tabella di soli id.
 - **Lista custom**: al posto della catena, i **membri** dal file della lista custom, nell'ordine della lista, ognuno con la sua maniglia, la sua Prog da `tasks.md` e l'epica a cui appartiene (`Parent Task`) o «orfana».
 
 Poi, per l'una e per l'altra, il **piano** (`orchestration-schedule.md`), in due blocchi. L'**analisi**: le relazioni fra i membri della prosa, riga per riga, con la loro fonte — le collisioni che nessun campo dichiara vengono da una lettura dei task file, e se un membro è cambiato dopo possono essere vecchie. L'**ordine del giro**: le preferenze e le risorse della prosa, e dal blocco JSON i membri che segue l'utente (`umano`), quelli che aspettano tutti gli altri (`"*"`) e i perimetri eseguibili (`dlv`), detti come valgono — solo per questo perimetro orchestrabile, e solo per lo script del flusso. Un piano assente si dichiara in una riga: l'orchestrator non parte senza, e lo scrive `/loom-works:prepare-perimeter <id del perimetro orchestrabile>`.
@@ -94,7 +94,7 @@ Un perimetro orchestrabile preparato prima del piano può portare nel task file 
 
 Il preflight fatto è un investimento già pagato, ed è il discriminante che più pesa sulla scelta di dove ripartire.
 
-**3d. Interdipendenze.** Fra i membri: chi blocca chi, cosa è già sbloccato, cosa resta appeso a una fase non chiusa. Fonte: `## Dependencies` dei membri, l'Execution Plan di `tasks.md`, e ciò che il testo del cappello dichiara sull'ordine delle fasi; poi il piano, che però vale meno delle dipendenze dichiarate dai membri quando le contraddicono — una dipendenza dichiarata dopo la stesura del piano, che il suo `dopo` non porta, la dici come tale: l'orchestrator non parte finché il piano non la ripete. Senza questo blocco il punto d'ingresso è indistinguibile da una scelta arbitraria fra i membri percorribili.
+**3d. Interdipendenze.** Fra i membri: chi blocca chi, cosa è già sbloccato, cosa resta sospeso per una fase non chiusa. Fonte: `## Dependencies` dei membri, l'Execution Plan di `tasks.md`, e ciò che il testo del cappello dichiara sull'ordine delle fasi; poi il piano, che però vale meno delle dipendenze dichiarate dai membri quando le contraddicono — una dipendenza dichiarata dopo la stesura del piano, che il suo `dopo` non porta, la dici come tale: l'orchestrator non parte finché il piano non la ripete. Senza questo blocco il punto d'ingresso è indistinguibile da una scelta arbitraria fra i membri percorribili.
 
 **3e. Il punto d'ingresso — blocco terminale, due livelli.** Chiudi nella forma «**riprendi da T{N}** *(maniglia)*, e lì fai il **DLV {X}**»: prima quale membro, poi quale voce dentro quel membro. Non è leggibile da nessun campo — si ricava incrociando la Prog dei membri, l'ordine delle fasi (o l'ordine del giro del piano) e le dipendenze appena scritte, e la ragione dell'incrocio va detta in una riga.
 

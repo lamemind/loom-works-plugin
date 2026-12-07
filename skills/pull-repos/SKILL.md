@@ -1,6 +1,6 @@
 ---
 name: pull-repos
-description: Aggiorna dal remoto il cappello e i submodule (registro: .gitmodules, nessuna lista a mano) e sblocca gli inbox branch trovati su main: la presenza È la prova del merge. Non è presidiata.
+description: Aggiorna dal remote il cappello e i submodule (registro: .gitmodules, nessuna lista a mano) e sblocca gli inbox branch trovati su main: la presenza È la prova del merge. Non è presidiata.
 allowed-tools: Bash(*), Read, Write, Edit, Glob, Grep
 model: sonnet
 ---
@@ -30,7 +30,7 @@ git -C <submodule> pull --ff-only 2>&1 || echo "RED FLAG: <submodule>"
 
 ## 2. Sblocco — la presenza su main È la prova del merge
 
-Un inbox creato su un branch porta `branch:<nome>`: l'indice lo dà valido solo per chi lavora su quel branch, e il file non diventa `drainable`. Trovarlo adesso nel working tree di main significa che il merge è avvenuto — nessun confronto di liste di branch, nessuna domanda su chi ha mergiato. Funziona identico che il merge arrivi dal remoto o sia fatto in locale.
+Un inbox creato su un branch porta `branch:<nome>`: l'indice lo dà valido solo per chi lavora su quel branch, e il file non diventa `drainable`. Trovarlo adesso nel working tree di main significa che il merge è avvenuto — nessun confronto di liste di branch, nessuna domanda su chi ha mergiato. Funziona identico che il merge arrivi dal remote o sia fatto in locale.
 
 Per ogni file di `{docs_root}/inbox/` il cui marker porta `branch:` (colonna BRANCH di `doc-metrics --inbox` non vuota):
 

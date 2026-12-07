@@ -5,9 +5,9 @@ allowed-tools: Bash(*), Read, AskUserQuestion
 model: sonnet
 ---
 
-Pota task su indicazione diretta. Operazione distruttiva ma recuperabile via git history.
+Esegue la prune di task su indicazione diretta. Operazione distruttiva ma recuperabile via git history.
 
-Gli stessi due script girano anche senza questa skill: il deck esegue `clean-tasks.sh` dal tasto `CANC`, e `cleanup-done-tasks.sh` ogni giorno sui progetti che dichiarano `purgeDays` in `.claude/loom-works.json`, sempre con `--ignored-files skip` (§3b). La skill serve a chi pota a mano, e resta il solo canale che sceglie fra `keep` e `purge`.
+Gli stessi due script girano anche senza questa skill: il deck esegue `clean-tasks.sh` dal tasto `CANC`, e `cleanup-done-tasks.sh` ogni giorno sui progetti che dichiarano `purgeDays` in `.claude/loom-works.json`, sempre con `--ignored-files skip` (§3b). La skill serve a chi esegue la prune a mano, e resta il solo canale che sceglie fra `keep` e `purge`.
 
 Tutto il lavoro lo fa lo script: per ogni task elimina il task file, la folder dot-prefixed e la riga della Tasks Overview in `tasks.md` (l'Execution Plan non lo tocca: è design scritto a mano), e fa **un commit atomico per task**. Il tuo compito è solo interpretare l'input, lanciare il dry-run, chiedere conferma quando serve, eseguire `--apply`. Non fare git/rm a mano e non aggiungere commit tuoi: lo script possiede l'intero flusso, range inclusi.
 
@@ -34,7 +34,7 @@ In Modo B estrai `DAYS` dal linguaggio naturale (default `60`).
 
 Se `$ARGUMENTS` contiene **`yolo`** (o **"no domande"**, **"senza domande"** — stesso rilevamento di `create-task`), il chiamante dichiara di aver **già raccolto la conferma**: salta **ogni** `AskUserQuestion` di questa skill — quella sui target NON-Done (§2) e quella sul gate `--ignored-files` (§3b) — e vai diretto all'apply. Il token non cambia nient'altro: il dry-run si esegue e si mostra lo stesso, l'esito si verifica lo stesso.
 
-Il canale esiste perché **una skill che chiede conferma con `AskUserQuestion` non è invocabile da un consumer headless**: in `claude -p` non c'è nessuno che risponda, la sessione resta appesa finché non la si uccide, e per chi la osserva dall'esterno (evento `result` che non arriva mai) è indistinguibile da un'operazione lenta. Un consumer che vuole tenere la conferma dalla propria parte deve poterlo **dire** alla skill, o la conferma resta doppia e la seconda blocca.
+Il canale esiste perché **una skill che chiede conferma con `AskUserQuestion` non è invocabile da un consumer headless**: in `claude -p` non c'è nessuno che risponda, la sessione resta bloccata finché non la si termina, e per chi la osserva dall'esterno (evento `result` che non arriva mai) è indistinguibile da un'operazione lenta. Un consumer che vuole tenere la conferma dalla propria parte deve poterlo **dire** alla skill, o la conferma resta doppia e la seconda blocca.
 
 Col token, se il gate `--ignored-files` scatta (§3b) e il chiamante non ha passato una direttiva, **non chiedere**: riporta il blocco `ERROR` con folder e file superstiti. Scegliere al posto di chi non ha risposto significherebbe decidere in silenzio se dei file si perdono. Una task rifiutata per il materiale 💎 (§3c) non si chiede mai, col token o senza.
 
@@ -135,7 +135,7 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/task/clean-tasks.sh \
 
 ### 3c. Task protetta — materiale 💎 nella folder
 
-Task folder e task file sono temporanei: la potatura li elimina. Una voce di `## Materiale` che porta 💎 accanto al glifo di ruolo (``- 📤💎 `📁/report.xlsx` — …``) marca un oggetto da portare fuori dalla folder prima della chiusura, e `checkpoint-task` non chiude la task finché l'oggetto resta lì. Il controllo dello script è la rete per le task chiuse prima di quella regola: se l'oggetto esiste e sta nella task folder, o in una folder che la task porterebbe via come ultima che la usa, lo script **rifiuta la task**, anche quando la folder resta perché un'altra task la usa. Task file, folder e riga di `tasks.md` restano, le altre task dello stesso giro partono. Una folder condivisa con una task rifiutata resta anche per le task che partono (`· folder <nome> resta (condivisa con T…)`). Una task rifiutata è fuori dal gate `--ignored-files` (§3b): non parte, e non lascia niente da decidere.
+Task folder e task file sono temporanei: la prune li elimina. Una voce di `## Materiale` che porta 💎 accanto al glifo di ruolo (``- 📤💎 `📁/report.xlsx` — …``) marca un oggetto da portare fuori dalla folder prima della chiusura, e `checkpoint-task` non chiude la task finché l'oggetto resta lì. Il controllo dello script è la rete per le task chiuse prima di quella regola: se l'oggetto esiste e sta nella task folder, o in una folder che la task porterebbe via come ultima che la usa, lo script **rifiuta la task**, anche quando la folder resta perché un'altra task la usa. Task file, folder e riga di `tasks.md` restano, le altre task dello stesso giro partono. Una folder condivisa con una task rifiutata resta anche per le task che partono (`· folder <nome> resta (condivisa con T…)`). Una task rifiutata è fuori dal gate `--ignored-files` (§3b): non parte, e non lascia niente da decidere.
 
 L'apply la nomina in `--- rifiuto <id> ---` e chiude con `-> rifiutate: <id>, … — materiale 💎 nella folder` ed **exit 3**: 0 vuol dire tutte eliminate, 2 è il gate `--ignored-files`, 4 una task rimasta per i file non tracciati con `skip`. Quando nella stessa invocazione restano task per tutte e due le cause, l'exit è 3 e l'apply stampa entrambe le righe, `-> rifiutate:` e `-> rimaste:`. A un 3 non si rilancia niente — `--ignored-files` non sblocca una task protetta, e non esiste un flag che forzi l'eliminazione.
 
@@ -155,15 +155,15 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "task cleanup do
 
 - **Dry-run di default**: sicuro da invocare per sola ispezione.
 - **Restore granulare**: ogni commit include file + folder + riga della stessa task → `git checkout <commit>~1 -- <path>`.
-- **Modo A ignora stato ed età**: rimuove anche task non-Done (con conferma) e non guarda la soglia giorni; il Modo B pota solo Done oltre `--days`.
+- **Modo A ignora stato ed età**: rimuove anche task non-Done (con conferma) e non guarda la soglia giorni; il Modo B elimina solo Done oltre `--days`.
 - **Righe orfane**: ID con riga in `tasks.md` ma file già assente → riconciliate con commit dedicato.
 - **Folder ignored/untracked**: `git rm` non tocca i file ignorati/untracked di una task folder → gate exit 2, decidi keep, purge o skip (§3b). `--ignored-files` obbligatorio solo se ci sono superstiti.
-- **Folder condivisa fra task che partono insieme**: la prima la rimuove, le altre la trovano già sparita e saltano pulito.
+- **Folder condivisa fra task che partono insieme**: la prima la rimuove, le altre la trovano già sparita e la saltano senza errori.
 - **Folder che resta**: task file e riga partono, la folder resta sul disco e in git, e il commit lo scrive in `Folder kept:`. Tre motivi, i primi due anche insieme (`condivisa con T15, citata da T20`):
   - `condivisa con T…` — un'altra task che resta (fuori da questa invocazione, o rifiutata, o rimasta con `skip`) dichiara nel campo `Folder` la stessa folder, una sua sottocartella o una che la contiene;
   - `citata da T…` — un'altra task che resta ne cita il nome nel testo, campo `Folder` compreso. Il confronto è sul nome intero (`.26-x` non cita `.26-xy`) e sbaglia solo per eccesso: una citazione storica tiene in vita la folder più del necessario;
   - `non ha la forma .YY-MM-DD-slug` — il campo `Folder` non nomina una task folder in project root (es. `Folder: .` sarebbe la project root intera).
 - **Folder rilasciata**: una folder rimasta per un purge precedente (`Folder kept:` in un commit `chore(tasks): purge` raggiungibile da HEAD) parte col purge dell'ultima task che la nomina, quando nessuna task che resta la usa: il dry-run la legge `+ folder <nome> (ultima task che la usa)`, il commit la toglie e la scrive in `Folder released:`. Una scratch folder di `scratch-new`, mai registrata in `Folder kept:`, resta anche quando la task che la cita parte.
 - **Folder senza file tracciati** (vuota, o con soli file non tracciati sotto `purge`): parte come le altre. Se dopo la rimozione restano file che git non elenca (il contenuto di una `.git`), la folder resta sul disco con un avviso `⚠ folder rimasta sul disco`: va guardata a mano.
-- **Materiale 💎**: la task che porta nella folder un oggetto marcato non parte, le altre sì, exit 3 (§3c). Un oggetto marcato fuori dalla folder, o già spostato, non ferma niente: la potatura non lo eliminerebbe. L'oggetto si porta fuori prima della chiusura, quando chi lo ha prodotto sa ancora a cosa serve: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder.
+- **Materiale 💎**: la task che porta nella folder un oggetto marcato non parte, le altre sì, exit 3 (§3c). Un oggetto marcato fuori dalla folder, o già spostato, non ferma niente: la prune non lo eliminerebbe. L'oggetto si porta fuori prima della chiusura, quando chi lo ha prodotto sa ancora a cosa serve: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder.
 - **Push**: nessun push automatico; manuale o via `checkpoint-task`.

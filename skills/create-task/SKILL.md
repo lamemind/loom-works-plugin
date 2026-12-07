@@ -111,7 +111,7 @@ Un progetto può dichiarare in `.claude/loom-works.json` campi propri dell'heade
 "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" fields
 ```
 
-- **Nessuna riga, exit 0** → il progetto non dichiara campi: niente da chiedere, e allo step 3 la riga del segnaposto sparisce.
+- **Nessuna riga, exit 0** → il progetto non dichiara campi: niente da chiedere, e allo step 3 la riga del placeholder sparisce.
 - **Exit non-zero** → il blocco è invalido, o `jq` manca e il file lo dichiara: riporta all'utente il messaggio dello script, crea la task **senza** campi di progetto e dillo nel feedback finale. Non inventare i campi leggendo il JSON a mano.
 - **Righe `FIELD|<key>|<inherit|->|<ask>`** → un campo per riga, nell'ordine di dichiarazione; `<ask>` è la domanda da porre (vuota → chiedi col nome del campo). Una riga `PATTERN|<key>|<regex>` dice che il campo ha un formato.
 
@@ -136,7 +136,7 @@ Un progetto può dichiarare in `.claude/loom-works.json` campi propri dell'heade
 ### 3. Creazione file task
 Crea `{docs_root}/tasks/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
 
-Il segnaposto `{{campi_progetto}}` dell'header diventa una riga per campo dello step 2c, nell'ordine di dichiarazione, **anche vuota**: `- **<key>**: <valore>`, oppure `- **<key>**:` senza valore. Progetto senza campi → la riga del segnaposto sparisce del tutto, senza lasciare una riga vuota: l'header resta quello di sempre, con `Progress` come ultima riga.
+Il placeholder `{{campi_progetto}}` dell'header diventa una riga per campo dello step 2c, nell'ordine di dichiarazione, **anche vuota**: `- **<key>**: <valore>`, oppure `- **<key>**:` senza valore. Progetto senza campi → la riga del placeholder sparisce del tutto, senza lasciare una riga vuota: l'header resta quello di sempre, con `Progress` come ultima riga.
 
 ### 3b. Task folder (condizionale)
 

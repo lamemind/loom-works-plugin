@@ -38,7 +38,7 @@ for candidate in python3 python; do "$candidate" -c 'import sys; sys.exit(sys.ve
 
 L'interprete è il primo fra `python3` e `python` che risponde con Python 3: su Windows `python3` può essere l'alias del Microsoft Store, che esiste ma non risponde. Nessuno dei due → dillo all'utente e fermati: senza Python lo script non parte.
 
-Lo stato della shell non passa da una chiamata Bash all'altra: d'ora in poi scrivi per esteso il path dell'interprete (lo chiamiamo `PY`), la cartella `R` = `${CLAUDE_PLUGIN_ROOT}/scripts/orchestrator` e la radice del progetto. Ogni script si lancia con `"PY" -B -I "R/<script>"`: `-I` lo isola dalla cartella corrente, `-B` non scrive bytecode nella cache del plugin.
+Lo stato della shell non passa da una chiamata Bash all'altra: d'ora in poi scrivi per esteso il path dell'interprete (lo chiamiamo `PY`), la cartella `R` = `${CLAUDE_PLUGIN_ROOT}/scripts/orchestrator` e la root del progetto. Ogni script si lancia con `"PY" -B -I "R/<script>"`: `-I` lo isola dalla cartella corrente, `-B` non scrive bytecode nella cache del plugin.
 
 ### 0b. Il tuo session id
 
@@ -153,7 +153,7 @@ Lancia `/loom-works:recap-status-epic <id del perimetro orchestrabile>` col tool
 
 ### 0h. La memoria dell'orchestrator
 
-Il giro dura ore e il contesto si compatta: la memoria non può vivere solo nella conversazione. Scrivila in `STATE_FILE` col tool `Write`, riscrivila intera a ogni cambio, e **rileggila dopo ogni compattazione del contesto**, prima di decidere qualunque cosa.
+Il giro dura ore e il contesto si compatta: la memoria non può vivere solo nella conversazione. Scrivila in `STATE_FILE` col tool `Write`, riscrivila intera a ogni cambio, e **rileggila dopo ogni compaction del contesto**, prima di decidere qualunque cosa.
 
 La memoria porta solo ciò che l'orchestrator giudica e che lo script non sa: i passi, gli esiti dei turni, le conversazioni headless e i checkpoint stanno nel flusso dello script, e si leggono con `flow.py recap`.
 
@@ -237,7 +237,7 @@ Lanciato col tool Bash e **`run_in_background: true`**: non ha scadenza, a diffe
 
 ## 1. Il giro: aspettare e leggere
 
-**Un `wait` solo, sempre.** Lo lanci in tre momenti e in nessun altro: al lancio (§0j), alla notifica di fine di un `wait` che ha portato risvegli nuovi, e dopo aver rilanciato uno script morto. Un prompt dell'utente non tocca il `wait`, che è ancora in corso; una compattazione del contesto nemmeno.
+**Un `wait` solo, sempre.** Lo lanci in tre momenti e in nessun altro: al lancio (§0j), alla notifica di fine di un `wait` che ha portato risvegli nuovi, e dopo aver rilanciato uno script morto. Un prompt dell'utente non tocca il `wait`, che è ancora in corso; una compaction del contesto nemmeno.
 
 **Il risveglio.** Alla notifica di fine del `wait`, una lettura sola:
 
@@ -251,7 +251,7 @@ Le righe sono in `flow-format.md` §Le righe di `recap`: lo stato del giro, una 
 - **Solo `keep-alive`** → il risveglio serve a tenere calda la cache (`flow-format.md` §Il keep-alive): rilanci il `wait` col `--dopo` uguale al `SEQ` della lettura, nessuna riga in chat, nessuna scrittura della memoria.
 - **Altri risvegli** → li tratti tutti (§2), nell'ordine in cui sono scritti, poi i fatti del perimetro orchestrabile (sotto), poi la memoria con `Letto fino a` = il `SEQ` della lettura, poi il `wait` col `--dopo` uguale a quel `SEQ`.
 
-**Il `wait` che esce con `3`** → lo script è morto. `flow.py status <id del perimetro orchestrabile>` dice perché (`FINE=…`); un motivo diverso da uno stop tuo → lo rilanci con `start` senza `--nuovo` (§0i), che riparte dal flusso, e ti riattacchi col `wait`. Se muore di nuovo prima del risveglio successivo, non lo rilanci più: scali all'utente (§6) con le ultime righe di `.claude/loom/orchestrator/T<id del perimetro orchestrabile>-flow.log`.
+**Il `wait` che esce con `3`** → lo script è morto. `flow.py status <id del perimetro orchestrabile>` dice perché (`FINE=…`); un motivo diverso da uno stop tuo → lo rilanci con `start` senza `--nuovo` (§0i), che riparte dal flusso, e ti riattacchi col `wait`. Se muore di nuovo prima del risveglio successivo, non lo rilanci più: avvisi l'utente (§6) con le ultime righe di `.claude/loom/orchestrator/T<id del perimetro orchestrabile>-flow.log`.
 
 **In chat**, a ogni risveglio che non è un keep-alive: cosa è successo dall'ultima lettura, una riga per passo aperto o chiuso, e cosa vuol dire per il perimetro orchestrabile; poi i risvegli e cosa ne hai fatto. Ogni id porta la sua maniglia: `T32 (campione Naviga su dev)`. Un passo chiuso senza storia prende una riga; non riempire il silenzio. L'evento è un fatto, la deduzione si dice come tale.
 
@@ -269,7 +269,7 @@ Un report o un messaggio di un membro può portare un fatto che riguarda il peri
 
 Non lo è il lavoro interno di un membro — DLV spuntati, misure, file toccati —: vive nel suo task file.
 
-**Li ricavi dai testi dei turni** che la lettura del risveglio stampa: tutti, anche quelli dei passi che lo script ha chiuso da sé. Un turno pulito non sveglia nessuno, e il suo report si legge al risveglio dopo: è il prezzo accettato del flusso meccanico. Se un fatto arrivato da un report pulito dice che un passo già partito non doveva partire — un blocco nuovo su un membro in corsa — fermalo lì: `flow.py tieni <membro>` sul membro bloccato e sulle sue dipendenti, una riga in `## Rami fermi`, e scala all'utente (§6).
+**Li ricavi dai testi dei turni** che la lettura del risveglio stampa: tutti, anche quelli dei passi che lo script ha chiuso da sé. Un turno pulito non sveglia nessuno, e il suo report si legge al risveglio dopo: è il prezzo accettato del flusso meccanico. Se un fatto arrivato da un report pulito dice che un passo già partito non doveva partire — un blocco nuovo su un membro in corsa — fermalo lì: `flow.py tieni <membro>` sul membro bloccato e sulle sue dipendenti, una riga in `## Rami fermi`, e avvisa l'utente (§6).
 
 Scrivili subito in `## Fatti del perimetro` della memoria, una riga per fatto col membro da cui viene e dove l'ha detto, e una riga all'utente. Un fatto superato — il blocco è caduto, la decisione è presa — resta nella sezione con la parola che lo chiude. Un fatto che cambia l'ordine o le collisioni del giro cambia il piano (§4). Dalla memoria i fatti arrivano al file del perimetro orchestrabile: `checkpoint-perimeter` legge `## Fatti del perimetro` dal file su disco (`orchestrator_state.py facts`) e li porta nella prosa del perimetro orchestrabile, che è committata. Per questo un fatto si scrive per esteso, col membro e la fonte: chi lo porta nella prosa non ha questa conversazione.
 
@@ -293,21 +293,21 @@ Cosa fai per motivo:
 | `proposte` | un preflight chiude con sole `P{N}`: leggile. Se nessuna contraddice una decisione già congelata in un altro membro, il silenzio le accetta: `prosegui`. Se una la contraddice, la nomini all'utente con le due decisioni a confronto, e aspetti il via |
 | `segnalazioni` | un report chiude con delle `S{N}`: senza delega, prima la richiesta all'antenato del membro (§3, L'antenato prima dell'utente); poi la proposta di risposta (§3). Inviata la risposta, il membro scrive gli scenari e chiude con `✅ Risposte registrate`: lo script legge quella riga e passa al checkpoint, o chiude il checkpoint |
 | `domanda` | un turno chiude con `❓ Domanda per l'orchestrator`: la proposta di risposta (§3) |
-| `dlv aperti` | un run chiude pulito ma lascia aperto un DLV del suo perimetro eseguibile: leggi perché. Un DLV lasciato all'utente → `prosegui` per il checkpoint, poi `tieni`, una riga in `## Rami fermi` e la scalata (§6): senza il `tieni` lo script rilancerebbe un run sul DLV rimasto. Un DLV lasciato per un guasto → ramo fermo (sotto) |
+| `dlv aperti` | un run si chiude senza errori ma lascia aperto un DLV del suo perimetro eseguibile: leggi perché. Un DLV lasciato all'utente → `prosegui` per il checkpoint, poi `tieni`, una riga in `## Rami fermi` e l'avviso (§6): senza il `tieni` lo script rilancerebbe un run sul DLV rimasto. Un DLV lasciato per un guasto → ramo fermo (sotto) |
 | `non classificato` | leggi il testo: un report chiuso con parole diverse dalla riga fissa → `prosegui`, per un run solo coi DLV del suo perimetro eseguibile spuntati (`"${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh" <membro>`); una domanda → come `domanda`; altro → ramo fermo |
-| `errore` · `permesso negato` | ramo fermo (sotto). Su un permesso negato nessuna risposta che riformuli la richiesta, nemmeno sotto delega: il lavoro è passato per una via che nessuno ha approvato. La scalata porta strumento e input di ogni chiamata negata, e la via: riprendere la conversazione in una tab dal deck con ⏎, dove l'utente approva |
-| `premessa decaduta` | il membro è fermo: la ricostruzione delle premesse è dell'utente. Scali; quando l'utente dice che le premesse sono ricostruite, `prosegui` |
-| `ciclo interrotto` · `non chiusa` | il membro ha i DLV tutti spuntati e la Prog non ✔️, e il checkpoint in una conversazione nuova non ha il contesto del run. Scali; con l'ok dell'utente, `prosegui`, e lo script apre il checkpoint |
+| `errore` · `permesso negato` | ramo fermo (sotto). Su un permesso negato nessuna risposta che riformuli la richiesta, nemmeno sotto delega: il lavoro è passato per una via che nessuno ha approvato. L'avviso porta strumento e input di ogni chiamata negata, e la via: riprendere la conversazione in una tab dal deck con ⏎, dove l'utente approva |
+| `premessa decaduta` | il membro è fermo: la ricostruzione delle premesse è dell'utente. Avvisi l'utente; quando l'utente dice che le premesse sono ricostruite, `prosegui` |
+| `ciclo interrotto` · `non chiusa` | il membro ha i DLV tutti spuntati e la Prog non ✔️, e il checkpoint in una conversazione nuova non ha il contesto del run. Avvisi l'utente; con l'ok dell'utente, `prosegui`, e lo script apre il checkpoint |
 | `rifiuto` | il deck ha rifiutato `open` o `reply`: ramo fermo, col motivo |
 | `stallo` | il turno headless di un passo è fermo da dieci minuti: `"PY" -B -I "R/sessions.py" tail <prefisso> --chars 6000`, poi ramo fermo |
-| `piano` | il piano non si legge o non combacia coi file, e i passi nuovi sono in pausa: il motivo sta nella riga `PIANO=` della lettura. Una relazione nuova che sai risolvere — un membro entrato, una dipendenza dichiarata dopo, un path in comune nuovo — → riscrivi il piano (§4). Un piano rotto o un cambio che non sai risolvere → scali, col rimando a `prepare-perimeter` |
+| `piano` | il piano non si legge o non combacia coi file, e i passi nuovi sono in pausa: il motivo sta nella riga `PIANO=` della lettura. Una relazione nuova che sai risolvere — un membro entrato, una dipendenza dichiarata dopo, un path in comune nuovo — → riscrivi il piano (§4). Un piano rotto o un cambio che non sai risolvere → avvisi l'utente, col rimando a `prepare-perimeter` |
 | `tab` | un evento di una tab aperta da te: §5 |
 | `contesto` | la soglia di contesto: §8 |
-| `fermo` | niente da lanciare e membri che restano, con il perché di ognuno nel dettaglio: scali (§6). A giro in chiusura è il segnale per passare le consegne (§8) |
-| `fine giro` | i membri sono chiusi, e il checkpoint del perimetro orchestrabile, se serviva, è già passato: scali che il perimetro orchestrabile non ha più niente da lanciare. La chiusura di una lista custom è dell'utente |
+| `fermo` | niente da lanciare e membri che restano, con il perché di ognuno nel dettaglio: avvisi l'utente (§6). A giro in chiusura è il segnale per passare le consegne (§8) |
+| `fine giro` | i membri sono chiusi, e il checkpoint del perimetro orchestrabile, se serviva, è già passato: dici all'utente che il perimetro orchestrabile non ha più niente da lanciare. La chiusura di una lista custom è dell'utente |
 | `keep-alive` | niente (§1) |
 
-**Il ramo fermo.** Il membro resta col passo in attesa, e lo script non gli apre niente: scrivi il motivo in `## Rami fermi`, con le task che aspettano lui, e scali all'utente (§6). **Nessun ritento**: un secondo tentativo su una causa non capita ripete il guasto, e può ripetere anche quello che il primo ha già scritto. I rami indipendenti continuano. Il ramo riparte quando l'utente lo dice: `prosegui` se il passo è da dare per buono, `abbandona` se va rifatto in una conversazione nuova.
+**Il ramo fermo.** Il membro resta col passo in attesa, e lo script non gli apre niente: scrivi il motivo in `## Rami fermi`, con le task che aspettano lui, e avvisi l'utente (§6). **Nessun ritento**: un secondo tentativo su una causa non capita ripete il guasto, e può ripetere anche quello che il primo ha già scritto. I rami indipendenti continuano. Il ramo riparte quando l'utente lo dice: `prosegui` se il passo è da dare per buono, `abbandona` se va rifatto in una conversazione nuova.
 
 Prima di proporre, o di decidere su un testo, leggi il turno per intero: il testo finale sta nella lettura del risveglio, e il transcript intero con `"PY" -B -I "R/sessions.py" tail <prefisso del sessionId> --chars 6000`.
 
@@ -339,7 +339,7 @@ loom-deck-headless reply <sessionId> - --orchestrator T<id del perimetro orchest
 MESSAGGIO
 ```
 
-Per un membro di un altro repo `--root` è la root del suo repo, e si aggiunge `--orchestrator-root "<radice>"`, la radice di questo progetto: il deck del repo del membro verifica il perimetro qui e dà al turno l'identità `<id>·T<n>`.
+Per un membro di un altro repo `--root` è la root del suo repo, e si aggiunge `--orchestrator-root "<radice>"`, la root di questo progetto: il deck del repo del membro verifica il perimetro qui e dà al turno l'identità `<id>·T<n>`.
 
 `--orchestrator` a ogni `reply`: ogni turno è un processo nuovo, e la riga dell'organigramma la porta solo il comando che lo lancia. Nessun `--model`: il turno usa il modello della conversazione. Uscita `0` → turno avviato: lo segue lo script, e lo leggi al risveglio dopo. Uscita `1` → rifiuto, col motivo su stderr: un processo vivo — un turno in corso, o l'utente che ha ripreso la conversazione in una tab — vuol dire che la conversazione non è ferma, e il messaggio aspetta; ogni altro motivo è un ramo fermo. A una tab il messaggio parte con `SendMessage` (§5).
 
@@ -411,7 +411,7 @@ S2 → ignora
 - **un'azione negata dal classificatore di auto mode** — l'orchestrator non riformula per aggirarlo e non la chiede a un altro membro;
 - **un'azione distruttiva** — un dato cancellato, un file sovrascritto, un `push --force`, un branch o un worktree distrutti, un trigger spento, una tabella altrui: la proposta la dice per esteso, cosa sparisce e cosa resta, e aspetta il via.
 
-Su questi casi si scala come sempre (§6).
+Su questi casi si avvisa l'utente come sempre (§6).
 
 ## 4. Il piano a metà giro
 
@@ -466,7 +466,7 @@ Una **tab** nasce solo quando l'utente la chiede per **quel** passo, nella chat 
 
 Una tab che si chiude a metà ciclo è un ramo fermo (§2). Un ciclo chiuso in una tab lo script non lo conta fra quelli che chiedono il checkpoint del perimetro orchestrabile: se il giro finisce senza altri cicli, a `fine giro` e allo stop di' all'utente che il file del perimetro orchestrabile non è allineato (`/loom-works:checkpoint-task <id del perimetro orchestrabile>`).
 
-## 6. Scalare all'utente
+## 6. Avvisare l'utente
 
 Un orchestrator che aspetta l'utente chiude il turno, e compass lo mostra `done`, non `ask`: il badge non avvisa nessuno. Quando l'orchestrator ha bisogno dell'utente lo avvisa da sé, su **tre canali insieme**:
 
@@ -478,9 +478,9 @@ Un orchestrator che aspetta l'utente chiude il turno, e compass lo mostra `done`
    source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "orchestrator $(say_id T<id del perimetro orchestrabile>) <argomento in 3-7 parole>"
    ```
 
-**Si scala per**: proposte nuove in attesa di via (§3); una risposta da dare nella tab; un ramo fermo (§2), col motivo; una premessa decaduta, un ciclo interrotto, un DLV lasciato all'utente; un piano che non sai rimettere in vigore; un fatto che ferma un passo già partito; uno script che muore due volte; un perimetro orchestrabile fermo o finito (`fermo`, `fine giro`). Nel passaggio di consegne (§8): la soglia superata con un deck che non sa aprire il successore, il successore rifiutato dal deck, la sua tab scaduta in coda la prima volta, la delega ereditata dal successore.
+**Si avvisa l'utente per**: proposte nuove in attesa di via (§3); una risposta da dare nella tab; un ramo fermo (§2), col motivo; una premessa decaduta, un ciclo interrotto, un DLV lasciato all'utente; un piano che non sai rimettere in vigore; un fatto che ferma un passo già partito; uno script che muore due volte; un perimetro orchestrabile fermo o finito (`fermo`, `fine giro`). Nel passaggio di consegne (§8): la soglia superata con un deck che non sa aprire il successore, il successore rifiutato dal deck, la sua tab scaduta in coda la prima volta, la delega ereditata dal successore.
 
-**Non si scala** per i passi che lo script porta da sé — un preflight chiuso, un run pulito, un checkpoint andato liscio, un commit: bastano le righe del riporto. Una notifica che non serviva si somma alle altre e insegna a ignorarle.
+**Non si avvisa** per i passi che lo script porta da sé — un preflight chiuso, un run pulito, un checkpoint andato liscio, un commit: bastano le righe del riporto. Una notifica che non serviva si somma alle altre e insegna a ignorarle.
 
 ## 7. Stop
 
@@ -508,7 +508,7 @@ La memoria e il flusso non si cancellano, né allo stop né dopo: i fatti servon
 
 ## 8. Il passaggio di consegne
 
-Oltre la soglia di contesto (§0d, La soglia) il giro si chiude in modo morbido e l'orchestrator passa le consegne a un orchestrator nuovo, il **successore**: una tab aperta dal deck sullo stesso perimetro orchestrabile, a contesto vuoto, che riprende dalla memoria e dal flusso. La compattazione automatica di Claude Code perde dettaglio, e ogni risveglio rilegge tutto il contesto: il passaggio tiene l'orchestrator sotto un tetto.
+Oltre la soglia di contesto (§0d, La soglia) il giro si chiude in modo ordinato e l'orchestrator passa le consegne a un orchestrator nuovo, il **successore**: una tab aperta dal deck sullo stesso perimetro orchestrabile, a contesto vuoto, che riprende dalla memoria e dal flusso. La compaction automatica di Claude Code perde dettaglio, e ogni risveglio rilegge tutto il contesto: il passaggio tiene l'orchestrator sotto un tetto.
 
 ### I gradini
 
@@ -520,7 +520,7 @@ Lo script misura il contesto dell'orchestrator dal suo transcript e scrive nel f
 | 100% | **il giro si chiude**: lo script non apre passi nuovi, i cicli aperti arrivano al checkpoint, e il checkpoint del perimetro orchestrabile parte a fine giro. Una riga all'utente: quali cicli restano aperti, e che passerai le consegne a giro chiuso |
 | 120% | **secondo tetto**: passi le consegne subito, anche coi cicli aperti |
 
-Con `HANDOFF=no` al gate (§0c) non puoi passare le consegne: al 100% il giro si chiude lo stesso, e scali all'utente (§6) che la soglia è superata e il deck installato non sa aprire il successore. Le strade sono sue: lo stop (§7), o il deck aggiornato e riavviato — `npm install -g @lamemind/loom-deck@latest` —, dopo il quale te lo dice in chat, rilanci il gate e con `HANDOFF=sì` passi le consegne.
+Con `HANDOFF=no` al gate (§0c) non puoi passare le consegne: al 100% il giro si chiude lo stesso, e dici all'utente (§6) che la soglia è superata e il deck installato non sa aprire il successore. Le strade sono sue: lo stop (§7), o il deck aggiornato e riavviato — `npm install -g @lamemind/loom-deck@latest` —, dopo il quale te lo dice in chat, rilanci il gate e con `HANDOFF=sì` passi le consegne.
 
 ### Quando passi
 
@@ -541,7 +541,7 @@ In quest'ordine, un passo alla volta:
    Nessun `--orchestrator`: la conversazione che si apre è un orchestrator, non un membro. Il deck apre una tab con `orchestrate-perimeter <id del perimetro orchestrabile>`, senza argomenti, e scrive su di te la marca `origin: orchestrator`: la riga `consegne:` lo conferma. È la marca che permette al successore di chiuderti.
    - **Uscita `0`** → la tab è nata, e la riga `sessionId:` è il successore. Avanti al passo 3.
    - **Uscita `4`** → la tab è in coda (§Il successore in coda).
-   - **Ogni altra uscita** → il successore non c'è. Riscrivi la testa `Stato: attiva · SID`, niente recap, e scala all'utente (§6) col motivo che riporta la skill: il giro resta chiuso, e l'utente sceglie fra lo stop (§7) e un rimedio, dopo il quale te lo dice e riparti dal passo 1. Nessun ritento da te.
+   - **Ogni altra uscita** → il successore non c'è. Riscrivi la testa `Stato: attiva · SID`, niente recap, e avvisa l'utente (§6) col motivo che riporta la skill: il giro resta chiuso, e l'utente sceglie fra lo stop (§7) e un rimedio, dopo il quale te lo dice e riparti dal passo 1. Nessun ritento da te.
 3. **Il recap.** `"PY" -B -I "R/perimeter.py" recap <id del perimetro orchestrabile>`, e le sue righe in chat in breve. È il segno con cui gli altri orchestrator, e la guardia del successore (§0f), sanno che sei fermo. Viene dopo lo spawn: con uno spawn fallito continueresti a lavorare invisibile agli altri orchestrator.
 4. **Il `wait`.** `TaskStop` sul tuo `wait`, se ne hai l'id: il successore si riattacca col suo. **Lo script non si ferma**: segue la testa della memoria, e dal passo 5 riconosce il successore come orchestrator.
 5. **La memoria passata.** Riscrivi la testa `Stato: passata a <sessionId del successore> · da SID`, e in `## Passaggio di consegne` la riga `successore <sessionId> · nato alle <ora>`; il resto intero. Poi l'ultima riga in chat — a chi hai passato le consegne, e che il successore chiuderà questa conversazione — e chiudi il turno. Nessun altro tool e nessun altro messaggio: una notifica che arriva dopo è in ritardo, e se l'utente ti scrive gli rispondi che l'orchestrator è passato al successore.
@@ -559,7 +559,7 @@ Il successore è una tab, e su Linux la sua richiesta passa dal controllo della 
   ```
 
 - **Nasce** → il Bash esce con `0`: passi 3, 4 e 5.
-- **Scade** → il Bash esce con `124`: nessuna tab nascerà, e richiedi tu il successore, dal passo 2, col suo Bash nuovo, e scrivi il numero della richiesta. Una richiesta scaduta non apre più nessuna tab, quindi richiederla non fa nascere due successori. Alla **prima** scadenza scali all'utente (§6): il successore aspetta una finestra del progetto in focus, o lo sblocco dello schermo. Alle successive basta una riga in chat.
+- **Scade** → il Bash esce con `124`: nessuna tab nascerà, e richiedi tu il successore, dal passo 2, col suo Bash nuovo, e scrivi il numero della richiesta. Una richiesta scaduta non apre più nessuna tab, quindi richiederla non fa nascere due successori. Alla **prima** scadenza avvisi l'utente (§6): il successore aspetta una finestra del progetto in focus, o lo sblocco dello schermo. Alle successive basta una riga in chat.
 
 ### La ripresa del successore
 
