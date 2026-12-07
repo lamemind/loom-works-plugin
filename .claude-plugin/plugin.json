@@ -1,7 +1,7 @@
 {
   "name": "loom-works",
   "description": "Task management with coupled documentation lifecycle",
-  "version": "17.0.0",
+  "version": "17.1.0",
   "settings": {
     "permissions": {
       "allow": [
