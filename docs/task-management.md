@@ -60,7 +60,7 @@ Flusso: `create-task → preflight-task → run-task ⇄ checkpoint-task`. Il pr
 
 **Epiche (task cappello)**: `Size: Epic` marca il cappello. Serve un marker: la parentela viene scritta dalla **task child**, e il task file del parent non elenca le proprie task child. Il cappello contiene visione, ordine delle fasi e in Acceptance una checkbox per task child; le task child contengono il lavoro eseguibile. Una **lista custom** (`Size: Custom`; vale anche il vecchio nome `Size: Mandate`) elenca nel proprio file membri anche di epiche diverse. Epica e lista custom sono i due **perimetri orchestrabili**: nessuna delle due copia stato o cifre dei membri, e `run-task` non le esegue. Membri: `resolve-task.sh <id> --members`; formato: `perimeter-format.md`.
 
-**Materiale della task**: la sezione `## Materiale` dichiara i file di **alto rilievo**, non l'inventario della folder. Voce = glifo + path + maniglia verbo+oggetto. 📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · `📁/` = root della task folder (campo `Folder`). 💎 marca un oggetto da portare fuori prima della chiusura: è un flag dopo il glifo di ruolo (`📤💎`), non un ruolo (§Task Folder).
+**Materiale della task**: la sezione `## Materiale` dichiara i file di **alto rilievo**, non l'inventario della folder. Voce = glifo + path + label verbo+oggetto. 📖 fonte · 🔬 analisi · 📤 prodotto · 🎬 stato dell'orchestrator · `📁/` = root della task folder (campo `Folder`). 💎 marca un oggetto da portare fuori prima della chiusura: è un flag dopo il glifo di ruolo (`📤💎`), non un ruolo (§Task Folder).
 
 ### Detached (più task in parallelo, stesso worktree)
 
