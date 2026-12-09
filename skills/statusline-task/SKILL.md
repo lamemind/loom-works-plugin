@@ -4,16 +4,16 @@ description: Manage the loom-works active-task widget (📌 $LOOM_TASK) in the u
 allowed-tools: Bash(*), Read, Edit, AskUserQuestion
 ---
 
-Gestisce sulla **statusline globale** il widget `📌 Tnn` che mostra la task della sessione, letta da `$LOOM_TASK` (binding per-sessione, es. spawn `deck-run`). Il task file si cerca nel progetto della sessione (`workspace.project_dir`), per mostrare lo slug intero e il glifo di `Progress`. Senza `$LOOM_TASK` il widget non compare.
+Questa skill gestisce sulla **statusline globale** il widget `📌 Tnn`, che mostra la task della sessione letta da `$LOOM_TASK` (binding per sessione, per esempio lo spawn di `deck-run`). Il task file viene cercato nel progetto della sessione (`workspace.project_dir`) per mostrare lo slug intero e il glifo di `Progress`. Senza `$LOOM_TASK` il widget non compare.
 
-Il widget è **self-contained inline** (non dipende da `${CLAUDE_PLUGIN_ROOT}`, che NON espande nel contesto statusLine) e delimitato da **sentinel markers** → patch idempotente, unpatch deterministico.
+Il widget è **self-contained inline**, cioè non dipende da `${CLAUDE_PLUGIN_ROOT}`, che nel contesto statusLine NON viene espansa, ed è delimitato da **sentinel markers**: per questo la patch è idempotente e l'unpatch è deterministico.
 
 ## Modo
 
-Due modi, stesso file, stessi marker:
+La skill ha due modi, che operano sullo stesso file con gli stessi marker:
 
-- **patch** (default) — inietta il widget.
-- **unpatch** — lo rimuove. Attivo se le Note utente contengono il token `unpatch` (o una richiesta esplicita di rimozione).
+- **patch** (default): inserisce il widget.
+- **unpatch**: rimuove il widget. Si attiva se le Note utente contengono il token `unpatch` (o una richiesta esplicita di rimozione).
 
 ## 0. Risolvi il target (entrambi i modi)
 
@@ -21,8 +21,8 @@ Due modi, stesso file, stessi marker:
 TARGET=$(${CLAUDE_PLUGIN_ROOT}/scripts/statusline/resolve-target.sh) && echo "target: $TARGET"
 ```
 
-- **exit 2/3** (nessuna statusLine, o command inline senza file `.sh`): NON inventare. In patch riporta che non c'è uno script statusline da patchare e fermati (oppure offri di crearne uno minimale solo se l'utente lo chiede). In unpatch: niente da rimuovere, riporta e fermati.
-- **ok**: prosegui col modo scelto.
+- **exit 2/3** (nessuna statusLine, oppure un command inline senza file `.sh`): NON inventare nulla. In patch riferisci che non esiste uno script statusline a cui applicare la patch e fermati (oppure, solo se l'utente lo chiede, proponi di crearne uno minimale). In unpatch non c'è niente da rimuovere: riferiscilo e fermati.
+- **ok**: prosegui con il modo scelto.
 
 ---
 
@@ -34,40 +34,40 @@ TARGET=$(${CLAUDE_PLUGIN_ROOT}/scripts/statusline/resolve-target.sh) && echo "ta
 ${CLAUDE_PLUGIN_ROOT}/scripts/statusline/strip.sh "$TARGET"
 ```
 
-Rimuove un'eventuale versione precedente del widget (no-op se assente). Ora reinserisci da zero.
+Lo script rimuove l'eventuale versione precedente del widget e non esegue nulla se il widget è assente. A questo punto reinserisci il widget da zero.
 
 ### 2. Leggi e comprendi lo script
 
-`Read "$TARGET"`. Identifica due cose:
+Leggi lo script con `Read "$TARGET"` e individua due variabili:
 
 | Cosa | Come | Default tipico |
 | --- | --- | --- |
-| **Var JSON** | la variabile che cattura stdin (`x=$(cat)` / `$(</dev/stdin)`) | `data` |
-| **Var output** | la variabile con la stringa finale stampata da `echo`/`printf` in fondo | `parts` |
+| **Var JSON** | la variabile che cattura lo stdin (`x=$(cat)` / `$(</dev/stdin)`) | `data` |
+| **Var output** | la variabile che contiene la stringa finale, stampata da `echo`/`printf` in fondo allo script | `parts` |
 
 ### 3. Inserisci il blocco
 
-Blocco canonico (single source of truth):
+Leggi il blocco canonico (single source of truth):
 
 ```bash
 cat ${CLAUDE_PLUGIN_ROOT}/scripts/statusline/task-widget.block.sh
 ```
 
-Inseriscilo con `Edit` **dopo** la cattura del JSON e **prima** dell'assemblaggio dell'output finale. Adatta SOLO se il target differisce dai default:
+Inserisci il blocco con `Edit` **dopo** la cattura del JSON e **prima** dell'assemblaggio dell'output finale. Modifica il blocco SOLO se il target differisce dai default:
 
-- se la var JSON non è `data` → sostituisci `"$data"` nel blocco con la var giusta.
-- folder docs: il blocco cerca il task file in `runtime/tasks/` e `docs/tasks/`. Se la docs-root del progetto è diversa da entrambe — leggila con `"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"` — aggiungi `"$LW_proj/{docs_root}/tasks"` come primo candidato nel loop.
-- **non toccare** i marker `# >>> ... >>>` / `# <<< ... <<<`.
+- se la var JSON non è `data`, sostituisci `"$data"` nel blocco con la variabile corretta.
+- cartella docs: il blocco cerca il task file in `runtime/tasks/` e in `docs/tasks/`. Se la docs-root del progetto è diversa da entrambe (leggila con `"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"`), aggiungi `"$LW_proj/{docs_root}/tasks"` come primo candidato del loop.
+- **non modificare** i marker `# >>> ... >>>` / `# <<< ... <<<`.
 
 ### 4. Wire nell'output
 
-Aggiungi una **riga dedicata** (mai append a una riga host esistente) subito prima della stampa finale, che prepende il widget alla var output con separatore condizionale:
+Subito prima della stampa finale aggiungi una **riga dedicata**, mai accodata a una riga esistente dello script host, che antepone il widget alla var output con un separatore condizionale:
 
 ```bash
 parts="${LW_task:+$LW_task | }$parts"   # loom-works:task-widget:wire
 ```
 
-Sostituisci `parts` con la var output reale. La riga DEVE terminare col commento `# loom-works:task-widget:wire` (è il contratto per l'unpatch).
+Sostituisci `parts` con la var output reale. La riga DEVE terminare con il commento `# loom-works:task-widget:wire`, perché il commento è il contratto su cui si basa l'unpatch.
 
 ### 5. Test (obbligatorio)
 
@@ -81,11 +81,11 @@ echo "=== SENZA \$LOOM_TASK ==="; env -u LOOM_TASK bash "$TARGET" <<<"$SL_JSON" 
 rm -rf "$SL_DIR"
 ```
 
-Atteso: env con file → `📌 T99-smoke` (ID risolto allo slug); env senza file → `📌 T42` (fallback grezzo); senza `$LOOM_TASK` → niente 📌, riga valida.
+Risultato atteso: con la variabile d'ambiente e il file → `📌 T99-smoke` (ID risolto nello slug); con la variabile d'ambiente senza il file → `📌 T42` (fallback sull'ID grezzo); senza `$LOOM_TASK` → nessun 📌 e una riga valida.
 
 ### 6. Report
 
-Riporta in forma compatta: target patchato, esito test, una riga d'esempio. Ricorda: rimovibile con `/loom-works:statusline-task unpatch`. Nessun restart necessario.
+Riferisci in forma compatta il target a cui è stata applicata la patch, l'esito del test e una riga d'esempio. Ricorda che il widget si rimuove con `/loom-works:statusline-task unpatch`. Non serve alcun restart.
 
 ---
 
@@ -97,7 +97,7 @@ Riporta in forma compatta: target patchato, esito test, una riga d'esempio. Rico
 ${CLAUDE_PLUGIN_ROOT}/scripts/statusline/strip.sh "$TARGET"
 ```
 
-Rimuove blocco marcato (`# >>> ... >>>` → `# <<< ... <<<`) + la wire line (`# loom-works:task-widget:wire`). L'output dice se ha rimosso qualcosa o se non c'era nulla.
+Lo script rimuove il blocco marcato (`# >>> ... >>>` → `# <<< ... <<<`) e la wire line (`# loom-works:task-widget:wire`), e il suo output indica se ha rimosso qualcosa o se non c'era nulla da rimuovere.
 
 ### 2. Verifica
 
@@ -108,12 +108,12 @@ printf '%s' '{"model":{"display_name":"X"},"context_window":{"context_window_siz
 
 ### 3. Report
 
-Conferma rimozione + esito test. Ricorda: ri-aggiungibile con `/loom-works:statusline-task`.
+Conferma la rimozione e riferisci l'esito del test. Ricorda che il widget si aggiunge di nuovo con `/loom-works:statusline-task`.
 
 ---
 
 ## Note
 
-- **Globale**: lo script serve TUTTE le sessioni/progetti. Nelle sessioni senza `$LOOM_TASK` il widget degrada vuoto. Corretto.
-- **Idempotente**: patch re-invocata = strip + reinsert → nessuna duplicazione; unpatch su widget assente = no-op dichiarato.
-- **Sicuro**: `strip.sh` rifiuta di editare se trova begin marker senza end marker (file corrotto) → nessun troncamento.
+- **Globale**: lo script viene eseguito in TUTTE le sessioni e in tutti i progetti. Nelle sessioni senza `$LOOM_TASK` il widget degrada a vuoto, ed è il comportamento corretto.
+- **Idempotente**: una patch invocata di nuovo esegue lo strip e il reinserimento, quindi non duplica il widget; un unpatch su un widget assente è un no-op dichiarato.
+- **Sicuro**: `strip.sh` rifiuta di modificare il file se trova un begin marker senza end marker (file corrotto), quindi non tronca nulla.
