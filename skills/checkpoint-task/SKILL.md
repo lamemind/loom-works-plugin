@@ -274,7 +274,7 @@ Il body di una skill hook viene inserito nel contesto a ogni invocazione e vale 
 
 ## 🚦 Segnalazioni — la sezione fissa del report
 
-> Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage va segnalato lì, e per quel limite non va aperta una task qui.
+> Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage si segnala lì, non si apre una task qui.
 
 Una segnalazione è un problema, incontrato durante il checkpoint, che richiede una decisione: un difetto fuori perimetro, un rischio, un residuo, una cosa che hai lasciato com'era, una cosa che hai corretto di tua iniziativa. Ogni segnalazione ha tre uscite — **subito** (viene risolta ora), **task** (diventa una task), **ignora** (non viene trattata e, se si ripresenta, viene segnalata di nuovo) — e ogni decisione viene scritta su disco come **scenario**. Formato e sede: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`.
 
@@ -296,20 +296,20 @@ Una segnalazione è un problema, incontrato durante il checkpoint, che richiede 
   ☑ subito (agente) · task · ignora
 ```
 
-Senza segnalazioni, la sezione si riduce a una riga sola: `**🚦 Segnalazioni** — nessuna`, senza tabella.
+A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`, senza tabella.
 
-**Con almeno una segnalazione, la tabella e la riga di sintesi compaiono fra il titolo e le righe `**S{N}** — `.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola simile può essere applicata riga per riga solo a valori chiusi.
+**La tabella e la riga di sintesi stanno fra il titolo e le righe `**S{N}** — `, con almeno una segnalazione.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola così si applica riga per riga solo a valori chiusi.
 
-- **Una riga per segnalazione**, nell'ordine delle `S{N}`, comprese quelle che hai corretto di tua iniziativa. La prima cella contiene `S{N}`, senza grassetto, e la segnalazione in poche parole: il testo intero compare nella riga `**S{N}** — ` sottostante, ed è il testo che lo scenario cita.
-- **Ogni cella contiene un solo valore, preso dal vocabolario chiuso della sua colonna:**
-  - **Gravità** — che cosa succede se la segnalazione resta com'è. `alta`: la segnalazione, lasciata com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono. `media`: la segnalazione produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: la segnalazione non influisce sul comportamento e riguarda la forma, la leggibilità o un residuo.
-  - **Semplicità del rimedio** — quanto costa chiudere la segnalazione. `alta`: il rimedio è noto, riguarda pochi punti di un file, non richiede nessuna decision e viene completato nella conversazione del report. `media`: il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede la scrittura di test. `bassa`: il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto.
-  - **Bloccante** — `sì, per <cosa blocca>`: un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no`: nessun lavoro attende la segnalazione.
+- **Una riga per segnalazione**, nell'ordine delle `S{N}`, comprese quelle che hai corretto di tua iniziativa. La prima cella porta `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero sta nella riga `**S{N}** — ` sotto, ed è quello che lo scenario cita.
+- **Ogni cella porta un valore solo, dal vocabolario chiuso della sua colonna:**
+  - **Gravità** — che cosa succede se la segnalazione resta com'è. `alta`: la segnalazione, lasciata com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono. `media`: la segnalazione produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: la segnalazione non ha effetto sul comportamento: forma, leggibilità, un residuo.
+  - **Semplicità del rimedio** — quanto costa chiuderla. `alta`: il rimedio è noto, riguarda pochi punti di un file, non richiede nessuna decision e si chiude nella conversazione del report. `media`: il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede test da scrivere. `bassa`: il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto.
+  - **Bloccante** — `sì, per <cosa blocca>`: un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no`: nessun lavoro aspetta la segnalazione.
 - **La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità: «Blocca S{N}, per <cosa blocca>; non bloccano S{N} e S{N}; la più grave è S{N}.» Senza bloccanti: «Nessuna blocca; la più grave è S{N}.»
-- **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: i valori guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
-- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati tali e quali dalla tabella: la regola vale per lo scenario che scrivi prima di stampare la sezione e per quelli che scrivi dopo la risposta. I valori restano quelli assegnati da te anche quando l'umano li contesta, e la sua correzione viene riportata nell'approfondimento. Il valore di Bloccante va scritto fra virgolette doppie e senza backtick, perché la shell eseguirebbe un backtick come comando.
+- **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
+- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati tali e quali dalla tabella: lo scenario che scrivi prima di stampare la sezione e quelli che scrivi dopo la risposta. I valori restano i tuoi anche quando l'umano li contesta, e la sua correzione entra nell'approfondimento. Il valore di Bloccante va fra virgolette doppie e senza backtick, perché la shell eseguirebbe un backtick come comando.
 
-- **Le `S{N}` sono numerate da 1 dentro questo report**, e la riga contiene l'id e la segnalazione, nient'altro: lo scenario cita byte per byte il testo dopo `— `.
+- **`S{N}` numera da 1 dentro questo report**, e la riga porta l'id e la segnalazione, nient'altro: il testo dopo `— ` è quello che lo scenario cita byte per byte.
 - **Un hook di progetto fallito è sempre una segnalazione** (§Hook di progetto): `S{N} — hook <skill> fallito su DLV<n>: <motivo>` (o `su taskDone`), oppure `S{N} — hook <evento> non invocati: <messaggio dello script>`. L'avviso in linea si perde nel transcript; l'umano decide sulla riga di questa sezione.
 - **Ciò che hai corretto di tua iniziativa va riportato nella sezione, con «subito» già marcato e chi = agente, e mai in un inciso del report.** «Ho corretto un difetto pre-esistente» è una decisione che hai già preso: l'umano può ribaltarla solo se la vede fra le segnalazioni. Prima di stampare la sezione, scrivi lo scenario della correzione:
 
@@ -333,7 +333,7 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
 
 ### Le direttive dell'umano, prima della sezione
 
-**Con almeno una segnalazione, prima di comporre la sezione, un comando confronta le segnalazioni con le direttive dell'umano.** Una direttiva è una regola permanente che nomina una classe di segnalazioni e la loro uscita. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §Le direttive. Le sezioni citate fra parentesi qui sotto appartengono a `triage/directives-contract.md` di factory, la fonte delle regole, che non va aperto durante l'esecuzione.
+**Con almeno una segnalazione, prima di comporre la sezione, un comando confronta le segnalazioni con le direttive dell'umano.** Una direttiva è una regola permanente che nomina una classe di segnalazioni e la loro uscita. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §Le direttive. Le sezioni citate fra parentesi qui sotto appartengono a `triage/directives-contract.md` di factory, la fonte delle regole, che non va aperta durante l'esecuzione.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/evaluate-signals.sh" ${taskId} --skill checkpoint-task <<'SEGNALAZIONI'
@@ -347,37 +347,37 @@ path: <path>
 SEGNALAZIONI
 ```
 
-- **Una sola chiamata per report, con un blocco per segnalazione**, e una riga vuota fra un blocco e l'altro. Dalla chiamata restano escluse le segnalazioni che hai già corretto di tua iniziativa, perché il loro rimedio è già stato eseguito (§La valutazione, §La dichiarazione dei field).
-- **`severity`, `simplicity` e `blocking`** sono la Gravità, la Semplicità del rimedio e il Bloccante della riga della tabella. Assegnali prima della chiamata e non cambiarli dopo.
-- **`reserved` vale `sì`** quando il rimedio richiede un atto dell'umano, per esempio un acquisto o una firma, oppure un'azione irreversibile, un cambio dello scope del parent della task, una decisione architetturale di alto livello, l'approvazione di un permesso o un'azione negata dal controllo dei permessi (§La dichiarazione dei field, §Il parent). Nessuna direttiva si applica a una segnalazione simile. Nel dubbio, il valore è `sì`.
-- **`reserved` vale `sì` anche su ogni segnalazione regolata dalle parole con cui l'umano ha avviato questo lavoro**, perché quelle parole valgono come deroga a una direttiva che le contraddice: per esempio, se l'umano ha scritto di non correggere niente, `reserved` vale `sì` su ogni segnalazione che richiede una correzione. Le parole di una session che guida il lavoro non valgono come deroga, a meno che non citino quelle dell'umano (§La dichiarazione dei field).
-- **`path`** è un path esistente, relativo alla project root, che la segnalazione tocca: la dichiarazione contiene una riga per path, e nessuna riga quando la segnalazione non tocca alcun path (§Le uscite ammesse).
+- **Una sola chiamata per report, con un blocco per segnalazione**, e una riga vuota fra un blocco e l'altro. Le segnalazioni che hai già corretto di tua iniziativa restano fuori dalla chiamata, perché il loro rimedio è già stato eseguito (§La valutazione, §La dichiarazione dei field).
+- **`severity`, `simplicity` e `blocking`** sono la Gravità, la Semplicità del rimedio e il Bloccante della riga della tabella. Assegna i valori prima della chiamata e non modificarli dopo.
+- **`reserved` vale `sì`** quando il rimedio richiede un atto dell'umano, per esempio un acquisto o una firma, oppure un'azione irreversibile, un cambio dello scope del parent della task, una decisione architetturale di alto livello, l'approvazione di un permesso o un'azione negata dal controllo dei permessi (§La dichiarazione dei field, §Il parent). A quella segnalazione non si applica nessuna direttiva. Nel dubbio, usa `sì`.
+- **`reserved` vale `sì` anche su ogni segnalazione regolata dalle parole con cui l'umano ha lanciato questo lavoro**, perché quelle parole valgono come deroga a una direttiva che le contraddice: se l'umano ha scritto di non correggere niente, per esempio, su ogni segnalazione che chiede una correzione. Le parole di una session che guida il lavoro non sono una deroga, a meno che citino quelle dell'umano (§La dichiarazione dei field).
+- **`path`** è un path esistente, relativo alla project root, che la segnalazione riguarda: il blocco contiene una riga per path, e nessuna riga quando la segnalazione non riguarda alcun path (§Le uscite ammesse).
 - **Non leggere le direttive**, né nella loro sede né negli scenari: chi conosce la regola può dichiarare, senza accorgersene, il valore che produce l'uscita voluta (§La dichiarazione dei field).
 
 Lo script stampa:
 
 | Riga | Che cosa fai |
 |---|---|
-| `OUTCOME\|S{N}\|decide <uscita> <id>` | la segnalazione è stata decisa in base a una direttiva, e lo scenario è già stato scritto |
-| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta: non eseguire nessuna uscita e non raccomandarne una (§L'umano) |
-| `LINE\|S{N}\|<riga>` | stampi `<riga>` con i suoi due spazi iniziali: sotto una segnalazione decisa, al posto delle tre uscite; sotto una segnalazione aperta, dopo le tre uscite |
+| `OUTCOME\|S{N}\|decide <uscita> <id>` | l'uscita della segnalazione è stabilita da una direttiva, e lo scenario è già stato scritto |
+| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta: non eseguire un'uscita e non raccomandarne una (§L'umano) |
+| `LINE\|S{N}\|<riga>` | stampi `<riga>` con i suoi due spazi iniziali: sotto una segnalazione decisa al posto delle tre uscite, sotto una segnalazione aperta dopo le tre uscite |
 | `SCENARIO=<path>` | committi `<path>` insieme agli altri scenari, senza aprirlo |
 | `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
 
-**Con un exit diverso da zero, nessuna segnalazione è stata decisa.** Se il messaggio segnala che la dichiarazione è malformata, correggi la forma della dichiarazione, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
+**Con un exit diverso da zero, nessuna segnalazione risulta decisa.** Se il messaggio dello script indica che la dichiarazione è malformata, correggi la forma della dichiarazione, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
 
 **Esegui le uscite decise prima di stampare la sezione**, che è l'ultimo testo del turno: un lavoro successivo la sostituirebbe con altro testo. Nessuna parola dell'umano indica la forma dell'uscita, e si applica la forma di default (§L'esecuzione dell'uscita):
 
 - **`subito`** — esegui il rimedio e committalo con la sua pathspec.
-- **`task`** — apri una task nuova: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento. Non aggiungere mai un DLV a una task esistente, perché la scelta della task che ospita il lavoro spetta all'umano.
-- **`ignora`** — non serve eseguire altro.
+- **`task`** — crea una task nuova: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento. Non aggiungere mai un DLV a una task esistente, perché la scelta della task che ospita il lavoro spetta all'umano.
+- **`ignora`** — non resta altro da eseguire.
 
-Le uscite `subito` e `task` vengono eseguite nel progetto che la segnalazione nomina, oppure in questo. In un altro progetto vengono eseguite da una session figlia (`${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §L'uscita eseguita in un altro progetto).
+Le uscite `subito` e `task` vengono eseguite nel progetto che la segnalazione nomina, oppure in questo. In un altro progetto le esegue una session figlia (`${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §L'uscita eseguita in un altro progetto).
 
-- **Un'uscita che non riesci a eseguire torna all'umano**, per esempio a causa di un permesso negato, di un progetto che non viene risolto o di un gate rosso: stampi la segnalazione sotto `Da decidere:`, con le tre uscite e la riga ``  motivo: decisa <uscita> dalla direttiva `<id>`, non eseguita: <perché>``. Lo scenario già scritto non viene rimosso.
-- **Una segnalazione che nasce da un rimedio** va stampata sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non passi la segnalazione allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite (§La valutazione).
+- **Un'uscita che non riesci a eseguire torna all'umano**, per esempio per un permesso negato, per un progetto che non viene risolto o per un gate rosso: stampi la segnalazione sotto `Da decidere:`, con le tre uscite e la riga ``  motivo: decisa <uscita> dalla direttiva `<id>`, non eseguita: <perché>``. Lo scenario già scritto non viene rimosso.
+- **Una segnalazione che nasce da un rimedio** va sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non la passi allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite (§La valutazione).
 
-**Le segnalazioni decise vengono stampate fra la tabella e quelle aperte**, e l'umano non deve rispondere alle segnalazioni decise (§La visibilità delle decision):
+**Le segnalazioni decise vengono stampate fra la tabella e le segnalazioni aperte**, e l'umano non deve rispondere alle segnalazioni decise (§La visibilità delle decision):
 
 ```
 Decise dalle tue direttive:
@@ -392,14 +392,14 @@ Da decidere:
   motivo: <motivo>
 ```
 
-- **Le due etichette compaiono solo con almeno una segnalazione decisa.** Una segnalazione che hai corretto di tua iniziativa va stampata sotto `Da decidere:`.
+- **Le due etichette compaiono solo con almeno una segnalazione decisa.** Una segnalazione che hai corretto di tua iniziativa va sotto `Da decidere:`.
 - **L'ordine è fisso**: chi rilegge il report attribuisce un `☑` alla segnalazione che lo precede, e un `☑` in fondo farebbe sembrare decisa l'ultima segnalazione aperta.
-- **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo quelle da decidere.
-- **Se tutte le segnalazioni sono state decise in base alle direttive**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e la sezione non contiene la riga di sintesi né la parte `Da decidere:`.
+- **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo le segnalazioni da decidere.
+- **Se ogni segnalazione ha l'uscita stabilita da una direttiva**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e la sezione non contiene né la riga di sintesi né la parte `Da decidere:`.
 
 ### L'antenato che decide prima dell'umano
 
-**Con almeno una segnalazione aperta, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni, cioè una direttiva `judgment`. Lo script cerca l'antenato più vicino che ha una delega simile e chiede al deck una session di quell'antenato (`directives-contract.md` di factory, §Il parent). Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
+**Con almeno una segnalazione aperta, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni: una direttiva `judgment`. Lo script cerca l'antenato più vicino che ha una direttiva di questo tipo e richiede al deck una session di quell'antenato (`directives-contract.md` di factory, §Il parent). Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" request ${taskId} --skill checkpoint-task <<'SEGNALAZIONI'
@@ -407,10 +407,10 @@ Da decidere:
 SEGNALAZIONI
 ```
 
-- **La sezione va passata intera.** Lo script inoltra solo le segnalazioni che la session dell'antenato può decidere ed esclude quelle già decise in base a una direttiva e quelle che spettano all'umano, con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
-- **Ogni riga `REPORT|<testo>` va aggiunta in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non stampa righe `REPORT|`, la sezione resta com'è.
-- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione aperta, e il turno si chiude senza attendere la risposta dell'antenato (`directives-contract.md` di factory, §L'umano).
-- **Un exit diverso da zero non ferma il report**: in fondo alla sezione va aggiunta la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
+- **La sezione va passata intera.** Lo script inoltra solo le segnalazioni su cui la session dell'antenato può decidere, ed esclude quelle con l'uscita già stabilita da una direttiva e quelle riservate all'umano, che portano la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
+- **Ogni riga `REPORT|<testo>` va aggiunta in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non stampa righe di questo tipo, la sezione resta invariata.
+- **Nessun valore di `REQUEST=` modifica il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione aperta, e il turno si chiude senza attendere la risposta dell'antenato (`directives-contract.md` di factory, §L'umano).
+- **Un exit diverso da zero non interrompe il report**: in fondo alla sezione va aggiunta la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
 
 ### La risposta — prosa libera, lo scenario lo scrivi tu
 

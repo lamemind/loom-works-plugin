@@ -156,7 +156,7 @@ Poi riporta quali DLV sono chiusi e quali restano aperti nel task file e, per og
 
 ## 8. 🚦 Segnalazioni — la sezione fissa del report
 
-> Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage va segnalato lì, e non va aperta una task qui.
+> Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage si segnala lì, non si apre una task qui.
 
 Una segnalazione è un problema incontrato durante il lavoro che richiede una decisione: un difetto fuori perimetro, un rischio, un residuo, una cosa che hai lasciato com'era, una cosa che hai corretto di tua iniziativa. Ogni segnalazione ha tre uscite: **subito** (viene risolta ora), **task** (diventa una task) e **ignora** (il rimedio non viene eseguito e, se la segnalazione si ripresenta, viene riportata). Ogni decisione viene registrata su disco come **scenario**. Formato e sede: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`.
 
@@ -178,20 +178,20 @@ Una segnalazione è un problema incontrato durante il lavoro che richiede una de
   ☑ subito (agente) · task · ignora
 ```
 
-Senza segnalazioni, la sezione è una riga sola, senza tabella: `**🚦 Segnalazioni** — nessuna`.
+A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`, senza tabella.
 
-**Con almeno una segnalazione, la tabella e la riga di sintesi compaiono fra il titolo e le righe `**S{N}** — `.** L'umano decide leggendo la tabella, spesso con una sola regola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola del genere può essere applicata riga per riga solo a valori chiusi.
+**La tabella e la riga di sintesi stanno fra il titolo e le righe `**S{N}** — `, con almeno una segnalazione.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola così si applica riga per riga solo a valori chiusi.
 
-- **Una riga per segnalazione**, nell'ordine delle `S{N}`, comprese le segnalazioni che hai corretto di tua iniziativa. La prima cella contiene `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero compare nella riga `**S{N}** — ` sottostante, e lo scenario cita quel testo.
-- **Ogni cella contiene un solo valore, preso dal vocabolario chiuso della sua colonna:**
-  - **Gravità** — che cosa accade se la segnalazione resta com'è. `alta`: il problema, lasciato com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono. `media`: il problema produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: il problema non modifica il comportamento: forma, leggibilità, un residuo.
-  - **Semplicità del rimedio** — quanto costa risolverla. `alta`: il rimedio è noto, tocca pochi punti di un file, non richiede alcuna decision e viene completato nella conversazione del report. `media`: il rimedio è noto, ma tocca più file o più componenti, oppure richiede la scrittura di test. `bassa`: il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto.
-  - **Bloccante** — `sì, per <cosa blocca>`: un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no`: nessun lavoro attende la chiusura della segnalazione.
+- **Una riga per segnalazione**, nell'ordine delle `S{N}`, comprese quelle che hai corretto di tua iniziativa. La prima cella porta `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero sta nella riga `**S{N}** — ` sotto, ed è quello che lo scenario cita.
+- **Ogni cella porta un valore solo, dal vocabolario chiuso della sua colonna:**
+  - **Gravità** — che cosa succede se la segnalazione resta com'è. `alta`: la segnalazione, lasciata com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono. `media`: la segnalazione produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: la segnalazione non ha effetto sul comportamento: forma, leggibilità, un residuo.
+  - **Semplicità del rimedio** — quanto costa chiuderla. `alta`: il rimedio è noto, riguarda pochi punti di un file, non richiede nessuna decision e si chiude nella conversazione del report. `media`: il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede test da scrivere. `bassa`: il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto.
+  - **Bloccante** — `sì, per <cosa blocca>`: un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no`: nessun lavoro aspetta la segnalazione.
 - **La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità: «Blocca S{N}, per <cosa blocca>; non bloccano S{N} e S{N}; la più grave è S{N}.» Senza bloccanti: «Nessuna blocca; la più grave è S{N}.»
-- **I valori sono il tuo self-report, non una misura.** I valori vengono assegnati da te, che hai prodotto la segnalazione, e nessun altro attore li verifica: l'umano li legge come guida e poi sceglie l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
-- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati senza modifiche dalla tabella: sia lo scenario che scrivi prima di stampare la sezione, sia quelli che scrivi dopo la risposta. I valori restano i tuoi anche quando l'umano li contesta, e la sua correzione viene registrata nell'approfondimento. Il valore di Bloccante va scritto fra virgolette doppie e senza backtick, perché la shell eseguirebbe come comando il testo fra backtick.
+- **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
+- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati tali e quali dalla tabella: lo scenario che scrivi prima di stampare la sezione e quelli che scrivi dopo la risposta. I valori restano i tuoi anche quando l'umano li contesta, e la sua correzione entra nell'approfondimento. Il valore di Bloccante va fra virgolette doppie e senza backtick, perché la shell eseguirebbe un backtick come comando.
 
-- **`S{N}` parte da 1 in questo report**, e la riga contiene l'id e la segnalazione, nient'altro: lo scenario cita byte per byte il testo dopo `— `.
+- **`S{N}` numera da 1 dentro questo report**, e la riga porta l'id e la segnalazione, nient'altro: il testo dopo `— ` è quello che lo scenario cita byte per byte.
 - **Un hook di progetto fallito è sempre una segnalazione** (§6, passo 4): `S{N} — hook <skill> fallito su DLV<n>: <motivo>`, oppure `S{N} — hook deliverableDone non invocati: <messaggio dello script>`. L'avviso in linea si perde nel transcript; l'umano decide sulla riga di questa sezione.
 - **Ciò che hai corretto di tua iniziativa compare dentro la sezione, con «subito» già marcato e chi = agente, e mai in un inciso del report.** «Ho corretto un difetto pre-esistente» è una decisione che hai già preso: l'umano può ribaltarla solo se la vede fra le segnalazioni. Prima di stampare la sezione scrivi lo scenario della correzione:
 
@@ -232,7 +232,7 @@ SEGNALAZIONI
 - **Una sola chiamata per report, con un blocco per segnalazione**, e una riga vuota fra un blocco e l'altro. Le segnalazioni che hai già corretto di tua iniziativa restano fuori dalla chiamata, perché il loro rimedio è già stato eseguito (§La valutazione, §La dichiarazione dei field).
 - **`severity`, `simplicity` e `blocking`** sono la Gravità, la Semplicità del rimedio e il Bloccante della riga della tabella. Assegna i valori prima della chiamata e non modificarli dopo.
 - **`reserved` vale `sì`** quando il rimedio richiede un atto dell'umano, per esempio un acquisto o una firma, oppure un'azione irreversibile, un cambio dello scope del parent della task, una decisione architetturale di alto livello, l'approvazione di un permesso o un'azione negata dal controllo dei permessi (§La dichiarazione dei field, §Il parent). A quella segnalazione non si applica nessuna direttiva. Nel dubbio, usa `sì`.
-- **`reserved` vale `sì` anche su ogni segnalazione regolata dalle parole con cui l'umano ha avviato questo lavoro**, perché quelle parole valgono come deroga a una direttiva che le contraddice: per esempio, se l'umano ha scritto di non correggere niente, `reserved` vale `sì` su ogni segnalazione che richiede una correzione. Le parole di una session che guida il lavoro non sono una deroga, a meno che non citino quelle dell'umano (§La dichiarazione dei field).
+- **`reserved` vale `sì` anche su ogni segnalazione regolata dalle parole con cui l'umano ha lanciato questo lavoro**, perché quelle parole valgono come deroga a una direttiva che le contraddice: se l'umano ha scritto di non correggere niente, per esempio, su ogni segnalazione che chiede una correzione. Le parole di una session che guida il lavoro non sono una deroga, a meno che citino quelle dell'umano (§La dichiarazione dei field).
 - **`path`** è un path esistente, relativo alla project root, che la segnalazione riguarda: il blocco contiene una riga per path, e nessuna riga quando la segnalazione non riguarda alcun path (§Le uscite ammesse).
 - **Non leggere le direttive**, né nella loro sede né negli scenari: chi conosce la regola può dichiarare, senza accorgersene, il valore che produce l'uscita voluta (§La dichiarazione dei field).
 
@@ -257,7 +257,7 @@ Lo script stampa:
 Le uscite `subito` e `task` vengono eseguite nel progetto che la segnalazione nomina, oppure in questo. In un altro progetto le esegue una session figlia (`${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §L'uscita eseguita in un altro progetto).
 
 - **Un'uscita che non riesci a eseguire torna all'umano**, per esempio per un permesso negato, per un progetto che non viene risolto o per un gate rosso: stampi la segnalazione sotto `Da decidere:`, con le tre uscite e la riga ``  motivo: decisa <uscita> dalla direttiva `<id>`, non eseguita: <perché>``. Lo scenario già scritto non viene rimosso.
-- **Una segnalazione che nasce da un rimedio** va sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non passi la segnalazione allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite (§La valutazione).
+- **Una segnalazione che nasce da un rimedio** va sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non la passi allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite (§La valutazione).
 
 **Le segnalazioni decise vengono stampate fra la tabella e le segnalazioni aperte**, e l'umano non deve rispondere alle segnalazioni decise (§La visibilità delle decision):
 
