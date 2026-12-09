@@ -185,7 +185,7 @@ Una copia in una sezione che il giro non scrive — un glifo in `## Membri`, una
 
 **Solo in un'epica.** Ogni riga dell'Acceptance che nomina una figlia con Prog ✔️ (da `tree`) e porta ancora `[ ]` passa a `[x]`: il checkpoint della figlia doveva spuntarla e non l'ha fatto. Matcha sull'id, il primo riferimento a una task della riga, e riscrivi solo il box, lasciando maniglia e testo intatti.
 
-**La figlia di un altro repo** (`- [ ] antfarm·T15 (maniglia) chiusa`) si spunta solo qui: il `checkpoint-task` della figlia lavora nel suo repo e non scrive in questo (`perimeter-format.md` §La parentela fra repo). La sua Prog è quella che `tree` legge nel `tasks.md` del suo repo, e la riga si riconosce dal riferimento qualificato, mai dal solo `T<numero>`, che in questo repo nomina un'altra task.
+**La figlia di un altro repo** (`- [ ] antfarm·T15 (maniglia) chiusa`) si spunta solo qui: il `checkpoint-task` della figlia lavora nel suo repo e non scrive in questo (`perimeter-format.md` §La parentela fra repo). La sua Prog è quella che `tree` legge nel `tasks.md` del suo repo, e la riga si riconosce dal riferimento qualificato, mai dal solo `T<numero>`, che in questo repo nomina un'altra task. Il riferimento qualificato vale anche con gli spazi attorno al `·`, fra backtick o in grassetto (``- [ ] antfarm · `T15` (maniglia) chiusa``): è la tolleranza di lettura di `scripts/task/parent-checkbox.sh`, descritta in `perimeter-format.md` §La parentela fra repo. Lo script dà l'esito `epica` quando conta su questo giro per la spunta, e una lettura più stretta lascerebbe la casella senza spunta.
 
 Una riga `[x]` su una figlia che non è ✔️ — una figlia riaperta — resta com'è, e va nelle Segnalazioni.
 
