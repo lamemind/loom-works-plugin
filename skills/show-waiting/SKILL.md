@@ -10,15 +10,15 @@ Argomenti:
 $ARGUMENTS
 ~~~
 
-Esegui questo comando, una volta sola:
+Esegui questo comando una volta sola:
 
 ```bash
 for candidate in python3 python; do "$candidate" -c 'import sys; sys.exit(sys.version_info[0] != 3)' 2>/dev/null && { "$candidate" -I "${CLAUDE_PLUGIN_ROOT}/scripts/waiting/waiting.py" list; break; }; done
 ```
 
-Stampa in chat l'output del comando così com'è: la riga con il numero delle conversazioni e la tabella, oppure `Nessuna conversazione ti aspetta.` Se la domanda dell'utente o gli argomenti restringono la coda («solo factory», «cosa blocca»), stampa solo le righe che corrispondono e dichiara quante ne hai escluse. Non aggiungere commenti e non leggere i transcript: il motivo nella tabella basta a scegliere a quale conversazione rispondere.
+Stampa in chat l'output del comando così com'è: la riga con il numero delle conversazioni e la tabella, oppure `Nessuna conversazione ti aspetta.` Se la domanda dell'utente o gli argomenti limitano la coda a un sottoinsieme («solo factory», «cosa blocca»), stampa solo le righe corrispondenti e dichiara quante righe hai escluso. Non aggiungere commenti e non leggere i transcript, perché il motivo riportato nella tabella basta per scegliere a quale conversazione rispondere.
 
 - **Nessun output** significa che Python 3 non è installato su questa macchina, e senza Python gli hook non scrivono la coda: avvisa l'utente.
-- **La coda è incompleta per costruzione.** Non contiene le domande in prosa scritte in una forma che il pattern non riconosce, né le conversazioni cominciate prima che il plugin avesse questi hook, finché non vengono riavviate. Se l'utente cerca una conversazione che nella tabella non compare, spiega questi due limiti.
+- **La coda è incompleta per costruzione.** Non contiene le domande in prosa scritte in una forma che il pattern non riconosce, né le conversazioni avviate prima che questi hook venissero aggiunti al plugin, finché quelle conversazioni non vengono riavviate. Se l'utente cerca una conversazione che non compare nella tabella, spiegagli questi due limiti.
 
-Le regole della coda: `${CLAUDE_PLUGIN_ROOT}/docs/waiting-format.md`.
+Le regole della coda sono descritte in `${CLAUDE_PLUGIN_ROOT}/docs/waiting-format.md`.
