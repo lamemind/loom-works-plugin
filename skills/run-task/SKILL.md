@@ -10,55 +10,55 @@ allowed-tools: Bash(*), Task, Read, Edit, Write, Glob, Grep, TodoWrite, Skill
 "${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
 ```
 
-Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. È un fatto per-progetto, letto dal file config del progetto in cui giri: non assumerlo e non riportarlo da un'altra sessione. Lo stato shell non sopravvive fra invocazioni Bash — risolvilo una volta e riusa il valore letterale.
+Lo script stampa la docs-root di **questo** progetto (per esempio `runtime`; il default è `docs`). Usa il valore ottenuto in ogni punto in cui sotto compare `{docs_root}`. Il valore dipende dal progetto e viene letto dal file di configurazione del progetto in cui lavori: non darlo per scontato e non riprenderlo da un'altra sessione. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava il valore una volta sola e riusalo in forma letterale.
 
 ## Note utente
 ~~~human
 $ARGUMENTS
 ~~~
 
-Da qui si leggono due cose, e due sole: l'**ID della task** (es. `T310`) e il **perimetro eseguibile**, cioè i DLV da eseguire, in qualunque forma l'utente lo scriva — `solo DLV5`, `1,2,6`, `dal 3 all'8`, `fermati al 4`. Traducilo nella spec dello script (§2). Tutto il resto è istruzione libera, e vale quanto qualunque altra riga del prompt.
+Dalle Note utente leggi due cose, e due sole: l'**ID della task** (per esempio `T310`) e il **perimetro eseguibile**, cioè i DLV da eseguire, in qualunque forma l'utente lo scriva: `solo DLV5`, `1,2,6`, `dal 3 all'8`, `fermati al 4`. Converti il perimetro eseguibile nella spec dello script (§2). Tutto il resto è un'istruzione libera e vale quanto qualunque altra riga del prompt.
 
 ## 0. Presenta la task
 
-Risolvi il task file con lo script, mai a mano — la cascata `arg → $LOOM_TASK` è una sola per tutta la famiglia:
+Ricava il task file con lo script, mai a mano: la cascata `arg → $LOOM_TASK` è unica per tutta la famiglia:
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh ${taskId}
 ```
 
-`${taskId}` = ID trovato nelle Note utente; ometti l'argomento se non c'è. Output: `TASK_ID` · `TASK_FILE` (assoluto) · `TASK_SRC` ∈ `arg|env`. Exit non-zero = nessun binding risolvibile: chiedi all'utente quale task eseguire, non tirare a indovinare.
+`${taskId}` è l'ID trovato nelle Note utente; se le note non contengono un ID, ometti l'argomento. Lo script stampa `TASK_ID` · `TASK_FILE` (assoluto) · `TASK_SRC` ∈ `arg|env`. Un exit non-zero indica che nessun binding è risolvibile: chiedi all'utente quale task eseguire e non procedere per tentativi.
 
-Fai **sempre** `Read` di `TASK_FILE`: in contesto può non esserci affatto (invocazione on-the-fly) o esserci troncato (budget dell'hook di iniezione).
+Leggi **sempre** `TASK_FILE` con `Read`: il task file può mancare del tutto dal contesto (invocazione on-the-fly) oppure comparirvi troncato (budget dell'hook di iniezione).
 
 ## 1. Gate `Size: Epic` e `Size: Custom` — dichiara e fermati
 
-Prima di ogni altra cosa, e prima del fallback su Size assente, o un'epica o una lista custom verrebbe eseguita come una task media. Un perimetro eseguibile dichiarato nelle Note utente **non** apre il gate.
+Questo controllo viene eseguito prima di ogni altra cosa, e prima del fallback su Size assente; altrimenti un'epica o una lista custom verrebbe eseguita come una task media. Un perimetro eseguibile dichiarato nelle Note utente **non** apre il gate.
 
-Una task `Size: Epic` è un cappello: il suo lavoro sta tutto nelle figlie. Una task `Size: Custom` è una lista custom, il perimetro orchestrabile che elenca nel proprio file task di epiche diverse e orfane, e il lavoro sta tutto nei membri (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md`); `Size: Mandate`, il nome di prima, vale uguale. Nessuna delle due ha lavoro eseguibile proprio. Non aprire nessun deliverable, non scrivere codice. Stampa invece:
+Una task `Size: Epic` è un contenitore: tutto il suo lavoro sta nelle task child. Una task `Size: Custom` è una lista custom, cioè il perimetro orchestrabile che elenca nel proprio task file le task di epiche diverse e le task orfane, e tutto il suo lavoro sta nei membri (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md`); `Size: Mandate`, il nome precedente, ha lo stesso valore. Nessuna delle due ha un lavoro eseguibile proprio. Non aprire nessun deliverable e non scrivere codice. Stampa invece:
 
 - che `${taskId}` è un'epica, o una lista custom, e che `run-task` non la esegue
-- l'elenco dei membri con la loro Prog, da `${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh ${taskId} --members` — le figlie per un'epica, la lista `## Membri` per una lista custom; un `TASK_MEMBER_MISSING=<id>` è un membro dichiarato senza task file, e va nell'elenco come tale
-- l'invito a eseguire un membro (`/loom-works:run-task T{N}`) o a chiedere il quadro con `/loom-works:recap-status-epic ${taskId}`
+- l'elenco dei membri con la loro Prog, ottenuto da `${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh ${taskId} --members`: le task child per un'epica, la lista `## Membri` per una lista custom. Una riga `TASK_MEMBER_MISSING=<id>` indica un membro dichiarato senza task file, che compare nell'elenco come tale
+- l'invito a eseguire un membro (`/loom-works:run-task T{N}`) o a chiedere il quadro della situazione con `/loom-works:recap-status-epic ${taskId}`
 
-Poi termina. Nessuna promozione, nessun ping TTS, nessuna fase Doc Impact: non è stato fatto lavoro.
+Poi termina, senza promozione, senza ping TTS e senza fase Doc Impact, perché non è stato fatto nessun lavoro.
 
 ## 2. Perimetro eseguibile — quali DLV entrano
 
-I deliverable sono **oggetti indirizzabili**, numerati **posizionalmente 1-based** sulle checkbox a colonna zero di `## Deliverables Checklist`. Il conteggio non lo fai a occhio: lo fa lo script, che è anche quello che spunta (§6) — due conteggi diversi divergerebbero al primo task file con una forma inattesa.
+I deliverable sono **oggetti indirizzabili**, numerati **per posizione a partire da 1** sulle checkbox in colonna zero di `## Deliverables Checklist`. Non contare i deliverable a occhio: il conteggio viene eseguito dallo script che spunta anche le voci (§6), perché due conteggi diversi divergerebbero al primo task file con una forma inattesa.
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} [--scope "1,3-5"]
 ```
 
-- **Nessun perimetro eseguibile nelle Note utente** → invoca senza `--scope`: il perimetro eseguibile è **tutti i DLV ancora `[ ]`**, in ordine di file.
-- **Perimetro eseguibile dichiarato** → traducilo in spec: lista `1,2,6`, range `3-8`, combinabili `1,3-5,9`. «Fermati al 4» su una task ai primi DLV è `1-4`.
+- **Nessun perimetro eseguibile nelle Note utente** → invoca lo script senza `--scope`: il perimetro eseguibile comprende **tutti i DLV ancora `[ ]`**, nell'ordine del file.
+- **Perimetro eseguibile dichiarato** → convertilo in una spec: una lista `1,2,6`, un range `3-8` o una combinazione dei due, `1,3-5,9`. «Fermati al 4» su una task ai primi DLV diventa `1-4`.
 
-Output: una riga per deliverable — `DLV|<n>|open⎪done|in⎪out|<testo>` — più `SCOPE_RESOLVED` e `SCOPE_COUNT`. Il testo è sempre l'ultimo campo perché può contenere `|`.
+Lo script stampa una riga per ogni deliverable, `DLV|<n>|open⎪done|in⎪out|<testo>`, più `SCOPE_RESOLVED` e `SCOPE_COUNT`. Il testo è sempre l'ultimo campo perché può contenere `|`.
 
-**Exit non-zero = fermati e riporta l'errore all'utente.** Lo script rifiuta un indice fuori range, una spec malformata, un perimetro eseguibile vuoto e un DLV già `[x]` nominato esplicitamente — un deliverable fatto non si ri-esegue mai, nemmeno chiesto da solo; per rifarlo davvero l'utente toglie la spunta a mano. Non ripiegare su «eseguo quello che ho capito»: un run-task che lavora su un insieme diverso da quello annunciato è indistinguibile a valle da uno corretto.
+**Con un exit non-zero fermati e riporta l'errore all'utente.** Lo script rifiuta un indice fuori range, una spec malformata, un perimetro eseguibile vuoto e un DLV già `[x]` nominato esplicitamente: un deliverable completato non viene mai rieseguito, nemmeno quando è l'unico richiesto, e per rifarlo davvero l'utente toglie la spunta a mano. Non ripiegare su «eseguo quello che ho capito»: un run-task che lavora su un insieme diverso da quello annunciato è indistinguibile a valle da uno corretto.
 
-**Dichiara il perimetro eseguibile in apertura**, prima di aprire qualunque file di lavoro — è il contratto con chi ti ha invocato:
+**Dichiara il perimetro eseguibile in apertura**, prima di aprire qualunque file di lavoro; la dichiarazione è il contratto con chi ti ha invocato:
 
 ```
 🎯 Perimetro eseguibile: DLV 3, 5, 6 di 8
@@ -71,48 +71,48 @@ Output: una riga per deliverable — `DLV|<n>|open⎪done|in⎪out|<testo>` — 
 
 ## 3. Gate preflight — mai partire con dubbi architetturali aperti
 
-Il piano dev'essere chiaro **prima** di scrivere codice. Chi congela le aspettative è `preflight-task`, non tu: da questa skill non parte nessuna domanda architetturale inline.
+Il piano deve essere chiaro **prima** che tu scriva codice. Le aspettative vengono congelate da `preflight-task`, non da te: questa skill non pone nessuna domanda architetturale inline.
 
-- **Size L** → preflight **obbligatorio**. Assente = rifiuto: fermati e rimanda a `/loom-works:preflight-task ${taskId}`.
-- **Size S/M** → preflight **preteso quando i dubbi emergono**. Finché la strada è chiara procedi; al primo dubbio architetturale ti fermi e rimandi, non decidi tu e non chiedi in chat.
+- **Size L** → preflight **obbligatorio**. Senza preflight la task viene rifiutata: fermati e rimanda a `/loom-works:preflight-task ${taskId}`.
+- **Size S/M** → preflight **preteso quando emergono dubbi**. Finché la strada è chiara procedi; al primo dubbio architetturale fermati e rimanda, senza decidere tu e senza chiedere in chat.
 
-«Preflight fatto» lo attesta il blocco `## Decisions` datato nel task file — vale anche un marker esplicito di «nessuna ambiguità». La Prog 🟢 è il glifo derivato, la fonte è il file.
+Il blocco `## Decisions` datato nel task file attesta lo stato «Preflight fatto», e vale anche un marker esplicito di «nessuna ambiguità». La Prog 🟢 è il glifo derivato, mentre la fonte è il file.
 
-**Non vale un blocco il cui heading porta `— premessa decaduta`**: è il preflight che si è fermato davanti a una premessa smentita dalla misura, e non ha posto domande. Se è il blocco `### Preflight` più recente, fermati **a ogni Size** e rimanda alla ricostruzione delle premesse nel task file, poi a `/loom-works:preflight-task ${taskId}`: i DLV poggiano su un meccanismo che la misura ha smentito, ed eseguirli produce lavoro ben formato su un terreno falso.
+**Non vale un blocco il cui heading contiene `— premessa decaduta`**: quel blocco registra un preflight che si è fermato davanti a una premessa smentita dalla misura, senza porre domande. Se è il blocco `### Preflight` più recente, fermati **qualunque sia la Size** e rimanda prima alla ricostruzione delle premesse nel task file, poi a `/loom-works:preflight-task ${taskId}`: i DLV poggiano su un meccanismo che la misura ha smentito, e la loro esecuzione produce lavoro ben formato su un terreno falso.
 
 ## 4. Rito di validazione — lo sceglie `Size`
 
-`Size` e perimetro eseguibile sono **ortogonali**: Size decide quanta validazione e pianificazione precedono il codice, il perimetro eseguibile su quali DLV si lavora.
+`Size` e perimetro eseguibile sono **ortogonali**: Size stabilisce quanta validazione e quanta pianificazione precedono il codice, il perimetro eseguibile stabilisce su quali DLV si lavora.
 
 | Size | Rito |
 |------|------|
-| **S** | Nessuno. Leggi, implementa, testa, builda. |
-| **M** | Validazione leggera: requisiti chiari, dipendenze dichiarate presenti. `TodoWrite` solo se servono più di 3 step distinti. |
-| **L** | Validazione profonda (collocazione dell'implementazione, requisiti a monte verificabili e presenti, librerie esterne dichiarate) · scomposizione in micro-step con `TodoWrite`, ognuno validabile · piano top-down prima di toccare codice. |
+| **S** | Nessuno. Leggi, implementa, testa ed esegui la build. |
+| **M** | Validazione leggera: requisiti chiari e dipendenze dichiarate presenti. Usa `TodoWrite` solo se servono più di 3 passi distinti. |
+| **L** | Validazione profonda (collocazione dell'implementazione, requisiti a monte verificabili e presenti, librerie esterne dichiarate) · scomposizione con `TodoWrite` in micro-step, ciascuno validabile · piano top-down prima di modificare il codice. |
 
-Size assente → tratta come **M**.
+Size assente → tratta la task come **M**.
 
-Nessun checkpoint di feedback, a nessun Size: il punto di fermo è il commit per-DLV di §6, e una task L può chiudersi in un'unica passata. Esecuzione unsupervised — qualità e correttezza vincono su velocità, l'utente controllerà ogni riga.
+Nessuna Size prevede checkpoint di feedback: il punto di fermo è il commit di ogni DLV descritto in §6, e una task L può chiudersi in un'unica passata. L'esecuzione è unsupervised: qualità e correttezza prevalgono sulla velocità, e l'utente controllerà ogni riga.
 
 ## 5. Promozione a 🟡 — subito prima di scrivere codice
 
-Dopo i gate (§1, §3) e dopo il piano quando Size è L:
+Dopo i gate (§1, §3), e dopo il piano quando Size è L:
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/promote-wip.sh ${taskId}
 ```
 
-Aggiorna insieme cella `Prog`, nodo del grafo e campo `Progress` del task file, poi committa e pusha da sé. Promuove **solo da 🔵 e da 🟢**; da ✔️ o 🔒 dichiara il no-op e non tocca niente, così un id sbagliato non riapre una task chiusa.
+Lo script aggiorna insieme la cella `Prog`, il nodo del grafo e il campo `Progress` del task file, poi esegue da sé il commit e il push. Promuove **solo da 🔵 e da 🟢**; da ✔️ o 🔒 dichiara il no-op e non modifica niente, così un id sbagliato non riapre una task chiusa.
 
-Il commit è dedicato e immediato perché `tasks.md` è condiviso: una promozione lasciata non committata viaggia sul commit della prima altra sessione che passa — contenuto giusto, attribuzione sbagliata.
+Il commit è dedicato e immediato perché `tasks.md` è condiviso: una promozione lasciata fuori da un commit finisce nel commit della prima altra sessione che ne esegue uno, con il contenuto giusto e l'attribuzione sbagliata.
 
 ## 6. Il ciclo — un DLV alla volta
 
 Per ogni DLV del perimetro eseguibile, **in ordine**:
 
-1. **Lavora** il deliverable fino a chiuderlo davvero: implementa, testa, builda.
+1. **Lavora** il deliverable fino a chiuderlo davvero: implementa, testa ed esegui la build.
 2. **Spunta** la voce: `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} --check <n>`
-3. **Committa** solo il codice di quel DLV, più la spunta appena scritta:
+3. **Committa** solo il codice di quel DLV, insieme alla spunta appena scritta:
 
    ```bash
    source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
@@ -121,28 +121,28 @@ Per ogni DLV del perimetro eseguibile, **in ordine**:
      && git log -1 --format='DLV_SHA=%h' -- "${TASK_FILE}"
    ```
 
-   La pathspec è **obbligatoria** e la componi tu, elencando i file che hai toccato per quel deliverable: l'indice è una zona comune del worktree e un commit senza path rastrella anche ciò che altre sessioni hanno in stage. È anche ciò che tiene un DLV separato dal successivo.
+   La pathspec è **obbligatoria** e la componi tu, elencando i file che hai modificato per quel deliverable, perché l'indice è un'area comune del worktree e un commit senza path include anche ciò che altre sessioni hanno messo in stage. La pathspec tiene inoltre separato un DLV dal successivo.
 
-   `DLV_SHA` è il commit del DLV, letto come l'ultimo commit che tocca il task file e non come `HEAD`: un'altra sessione sullo stesso worktree può committare fra il tuo commit e la riga dopo. Compare solo se commit e push sono riusciti.
-4. **Hook di progetto** — l'evento `deliverableDone`, solo se il passo 3 ha stampato `DLV_SHA`:
+   `DLV_SHA` è il commit del DLV, ricavato come l'ultimo commit che modifica il task file e non come `HEAD`, perché un'altra sessione sullo stesso worktree può eseguire un commit fra il tuo commit e la riga successiva. Il valore compare solo se il commit e il push sono riusciti.
+4. **Hook di progetto** — solleva l'evento `deliverableDone` solo se il passo 3 ha stampato `DLV_SHA`:
 
    ```bash
    "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" hooks deliverableDone --task ${taskId} --dlv <n> --sha <DLV_SHA>
    ```
 
-   Senza `DLV_SHA` commit o push non sono riusciti: l'evento non parte, perché la skill hook riceverebbe un commit che le altre sessioni non vedono, e il guasto va in §8.
+   Se manca `DLV_SHA`, il commit o il push non è riuscito: l'evento non viene sollevato, perché la skill hook riceverebbe un commit che le altre sessioni non vedono, e il guasto viene riportato in §8.
 
    - **Nessuna riga, exit 0** → il progetto non dichiara hook su questo evento: passa al DLV successivo.
-   - **Righe `HOOK|<i>|<skill>` e una riga `ARGS=<argomenti>`** → per ogni `HOOK`, nell'ordine di `<i>`, invoca il tool `Skill` con `skill` = `<skill>` e `args` = il valore di `ARGS` copiato tale e quale. Una skill alla volta: la successiva parte quando la precedente ha dichiarato il suo esito.
-   - **Exit non-zero** → nessuna skill per questo DLV. Il messaggio dello script nomina il guasto: blocco `hooks` invalido, jq assente, task, DLV o sha non risolvibili.
+   - **Righe `HOOK|<i>|<skill>` e una riga `ARGS=<argomenti>`** → per ogni `HOOK`, nell'ordine di `<i>`, invoca il tool `Skill` con `skill` = `<skill>` e `args` = il valore di `ARGS` copiato tale e quale. Invoca una skill alla volta: la successiva parte quando la precedente ha dichiarato il suo esito.
+   - **Exit non-zero** → non invocare nessuna skill per questo DLV. Il messaggio dello script indica il guasto: blocco `hooks` non valido, jq assente, oppure task, DLV o sha non risolvibili.
 
-   **Un hook non ferma mai il ciclo.** Il DLV è già committato e pushato, e l'hook non lo riapre. Una skill che non esiste, che dà errore o che dichiara un esito di fallimento produce un avviso in linea — `⚠ hook <skill> fallito su DLV<n>: <motivo>` — e una riga in §8; le skill successive della lista e i DLV successivi girano comunque. Nessun secondo tentativo: un hook fallito a metà ha già potuto scrivere fuori dal repo (un commento sulla issue), e lo scriverebbe due volte. Un exit non-zero dello script vale uguale: `⚠ hook deliverableDone non invocati su DLV<n>: <messaggio>`, e una riga sola in §8 anche se si ripete a ogni DLV.
+   **Un hook non ferma mai il ciclo.** Il DLV ha già il commit e il push, e l'hook non lo riapre. Una skill che non esiste, che restituisce un errore o che dichiara un esito di fallimento produce un avviso in linea, `⚠ hook <skill> fallito su DLV<n>: <motivo>`, e una riga in §8; le skill successive della lista e i DLV successivi vengono eseguiti comunque. Non ripetere il tentativo: un hook fallito a metà può aver già scritto fuori dal repo (un commento sull'issue), e un secondo tentativo scriverebbe quel contenuto due volte. Un exit non-zero dello script segue la stessa regola: produce `⚠ hook deliverableDone non invocati su DLV<n>: <messaggio>` e una sola riga in §8, anche se si ripete a ogni DLV.
 
-   Il body di una skill hook entra nel contesto a ogni invocazione e vale per quell'hook soltanto. Quando la skill ha dichiarato l'esito riprendono le regole di questo ciclo: prossimo DLV del perimetro eseguibile, commit leggero, nessuna fase doc. Ciò che la skill hook fa resta suo: non si spunta e non entra nel commit di nessun DLV.
+   Il body di una skill hook viene inserito nel contesto a ogni invocazione e vale soltanto per quell'hook. Quando la skill ha dichiarato l'esito, tornano a valere le regole di questo ciclo: prossimo DLV del perimetro eseguibile, commit leggero, nessuna fase doc. Il lavoro della skill hook resta suo: non viene spuntato e non entra nel commit di nessun DLV.
 
-Il commit è **leggero**: codice + spunta, niente `Prog`, niente Progress Log, niente inbox. Il tracking e la doc restano di `checkpoint-task`, che è l'unico a chiudere la task (✔️, `Done at`, trasloco delle nozioni). Non fare qui il suo mestiere.
+Il commit è **leggero**: contiene il codice e la spunta, e non modifica `Prog`, il Progress Log o l'inbox. Il tracking e la doc restano compito di `checkpoint-task`, l'unico che chiude la task (✔️, `Done at`, spostamento delle nozioni). Non svolgere qui il suo lavoro.
 
-Un DLV che non riesci a chiudere: **non spuntarlo e non committarlo come fatto**. Fermati, dichiara quale è e perché, e lascia intatti quelli dopo. Un DLV non chiuso non solleva `deliverableDone`.
+Se non riesci a chiudere un DLV, **non spuntarlo e non committarlo come fatto**: fermati, dichiara quale DLV è e perché, e lascia intatti quelli successivi. Un DLV non chiuso non solleva `deliverableDone`.
 
 ## 7. Chiusura
 
@@ -152,15 +152,15 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "$(say_id ${task
 
 In caso di blocco reale: `say_auto "$(say_id ${taskId}) blocked"`.
 
-Poi riporta quali DLV sono chiusi e quali restano aperti nel task file, per ogni DLV chiuso gli hook invocati col loro esito (quando il progetto ne dichiara), e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log, fase doc). Il report chiude con la sezione `🚦 Segnalazioni` (§8), sempre.
+Poi riporta quali DLV sono chiusi e quali restano aperti nel task file e, per ogni DLV chiuso, gli hook invocati con il loro esito (quando il progetto ne dichiara), e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log, fase doc). Il report si chiude sempre con la sezione `🚦 Segnalazioni` (§8).
 
 ## 8. 🚦 Segnalazioni — la sezione fissa del report
 
-> Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage si segnala lì, non si apre una task qui.
+> Stato e requisiti rinviati: factory · T12 §Custodia — un limite del triage va segnalato lì, e non va aperta una task qui.
 
-Una segnalazione è un problema incontrato durante il lavoro che chiede una decisione: un difetto fuori perimetro, un rischio, un residuo, una cosa che hai lasciato com'era, una cosa che hai corretto di tua iniziativa. Ogni segnalazione ha tre uscite — **subito** (si risolve ora), **task** (diventa una task), **ignora** (non si fa, e se torna parla) — e ogni decisione diventa uno **scenario** su disco. Formato e sede: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`.
+Una segnalazione è un problema incontrato durante il lavoro che richiede una decisione: un difetto fuori perimetro, un rischio, un residuo, una cosa che hai lasciato com'era, una cosa che hai corretto di tua iniziativa. Ogni segnalazione ha tre uscite: **subito** (viene risolta ora), **task** (diventa una task) e **ignora** (il rimedio non viene eseguito e, se la segnalazione si ripresenta, viene riportata). Ogni decisione viene registrata su disco come **scenario**. Formato e sede: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`.
 
-**La sezione c'è sempre, anche vuota**: l'assenza di segnalazioni è un fatto dichiarato, non una dimenticanza. La forma è fissa, perché è ciò che chi rilegge i transcript cerca:
+**La sezione compare sempre, anche vuota**: l'assenza di segnalazioni è un fatto dichiarato, non una dimenticanza. La forma è fissa, perché chi rilegge i transcript cerca proprio questa forma:
 
 ```
 **🚦 Segnalazioni**
@@ -178,22 +178,22 @@ Una segnalazione è un problema incontrato durante il lavoro che chiede una deci
   ☑ subito (agente) · task · ignora
 ```
 
-A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`, senza tabella.
+Senza segnalazioni, la sezione è una riga sola, senza tabella: `**🚦 Segnalazioni** — nessuna`.
 
-**La tabella e la riga di sintesi stanno fra il titolo e le righe `**S{N}** — `, con almeno una segnalazione.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola così si applica riga per riga solo a valori chiusi.
+**Con almeno una segnalazione, la tabella e la riga di sintesi compaiono fra il titolo e le righe `**S{N}** — `.** L'umano decide leggendo la tabella, spesso con una sola regola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola del genere può essere applicata riga per riga solo a valori chiusi.
 
-- **Una riga per segnalazione**, nell'ordine delle `S{N}`, comprese quelle che hai corretto di tua iniziativa. La prima cella porta `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero sta nella riga `**S{N}** — ` sotto, ed è quello che lo scenario cita.
-- **Ogni cella porta un valore solo, dal vocabolario chiuso della sua colonna:**
-  - **Gravità** — che cosa succede se la segnalazione resta com'è. `alta`: la segnalazione, lasciata com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono. `media`: la segnalazione produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: la segnalazione non ha effetto sul comportamento: forma, leggibilità, un residuo.
-  - **Semplicità del rimedio** — quanto costa chiuderla. `alta`: il rimedio è noto, riguarda pochi punti di un file, non richiede nessuna decision e si chiude nella conversazione del report. `media`: il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede test da scrivere. `bassa`: il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto.
-  - **Bloccante** — `sì, per <cosa blocca>`: un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no`: nessun lavoro aspetta la segnalazione.
+- **Una riga per segnalazione**, nell'ordine delle `S{N}`, comprese le segnalazioni che hai corretto di tua iniziativa. La prima cella contiene `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero compare nella riga `**S{N}** — ` sottostante, e lo scenario cita quel testo.
+- **Ogni cella contiene un solo valore, preso dal vocabolario chiuso della sua colonna:**
+  - **Gravità** — che cosa accade se la segnalazione resta com'è. `alta`: il problema, lasciato com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono. `media`: il problema produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: il problema non modifica il comportamento: forma, leggibilità, un residuo.
+  - **Semplicità del rimedio** — quanto costa risolverla. `alta`: il rimedio è noto, tocca pochi punti di un file, non richiede alcuna decision e viene completato nella conversazione del report. `media`: il rimedio è noto, ma tocca più file o più componenti, oppure richiede la scrittura di test. `bassa`: il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto.
+  - **Bloccante** — `sì, per <cosa blocca>`: un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no`: nessun lavoro attende la chiusura della segnalazione.
 - **La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità: «Blocca S{N}, per <cosa blocca>; non bloccano S{N} e S{N}; la più grave è S{N}.» Senza bloccanti: «Nessuna blocca; la più grave è S{N}.»
-- **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
-- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati tali e quali dalla tabella: lo scenario che scrivi prima di stampare la sezione e quelli che scrivi dopo la risposta. I valori restano i tuoi anche quando l'umano li contesta, e la sua correzione entra nell'approfondimento. Il valore di Bloccante va fra virgolette doppie e senza backtick, perché la shell eseguirebbe un backtick come comando.
+- **I valori sono il tuo self-report, non una misura.** I valori vengono assegnati da te, che hai prodotto la segnalazione, e nessun altro attore li verifica: l'umano li legge come guida e poi sceglie l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
+- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati senza modifiche dalla tabella: sia lo scenario che scrivi prima di stampare la sezione, sia quelli che scrivi dopo la risposta. I valori restano i tuoi anche quando l'umano li contesta, e la sua correzione viene registrata nell'approfondimento. Il valore di Bloccante va scritto fra virgolette doppie e senza backtick, perché la shell eseguirebbe come comando il testo fra backtick.
 
-- **`S{N}` numera da 1 dentro questo report**, e la riga porta l'id e la segnalazione, nient'altro: il testo dopo `— ` è quello che lo scenario cita byte per byte.
-- **Un hook di progetto fallito è sempre una segnalazione** (§6, passo 4): `S{N} — hook <skill> fallito su DLV<n>: <motivo>`, oppure `S{N} — hook deliverableDone non invocati: <messaggio dello script>`. L'avviso in linea si perde nel transcript; la riga qui è ciò che l'umano decide.
-- **Ciò che hai corretto di tua iniziativa sta dentro la sezione, con «subito» già marcato e chi = agente — mai in un inciso del report.** «Ho corretto un difetto pre-esistente» è una decisione che hai già preso: resta ribaltabile solo se l'umano la vede fra le segnalazioni. Prima di stampare la sezione ne scrivi lo scenario:
+- **`S{N}` parte da 1 in questo report**, e la riga contiene l'id e la segnalazione, nient'altro: lo scenario cita byte per byte il testo dopo `— `.
+- **Un hook di progetto fallito è sempre una segnalazione** (§6, passo 4): `S{N} — hook <skill> fallito su DLV<n>: <motivo>`, oppure `S{N} — hook deliverableDone non invocati: <messaggio dello script>`. L'avviso in linea si perde nel transcript; l'umano decide sulla riga di questa sezione.
+- **Ciò che hai corretto di tua iniziativa compare dentro la sezione, con «subito» già marcato e chi = agente, e mai in un inciso del report.** «Ho corretto un difetto pre-esistente» è una decisione che hai già preso: l'umano può ribaltarla solo se la vede fra le segnalazioni. Prima di stampare la sezione scrivi lo scenario della correzione:
 
   ```bash
   "${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito --chi agente \
@@ -203,9 +203,9 @@ A zero segnalazioni, una riga sola: `**🚦 Segnalazioni** — nessuna`, senza t
   SCENARIO
   ```
 
-- **Tu non ignori.** Una segnalazione che ritieni irrilevante la riporti comunque con le tre uscite: un tuo ignora è una segnalazione non stampata, e lo script lo rifiuta con `--chi agente`.
+- **Tu non ignori.** Anche una segnalazione che ritieni irrilevante va riportata con le tre uscite: un ignora deciso da te equivale a una segnalazione non stampata, e lo script rifiuta quell'uscita con `--chi agente`.
 
-Gli scenari si scrivono con `--no-commit`, uno per segnalazione, e si committano insieme — i path sono quelli che lo script stampa (`-> scenario scritto:`):
+Gli scenari vengono scritti con `--no-commit`, uno per segnalazione, e committati insieme; i path da committare sono quelli che lo script stampa (`-> scenario scritto:`):
 
 ```bash
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
@@ -215,7 +215,7 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
 
 ### Le direttive dell'umano, prima della sezione
 
-**Con almeno una segnalazione, prima di comporre la sezione, un comando confronta le segnalazioni con le direttive dell'umano.** Una direttiva è una regola permanente, che nomina una classe di segnalazioni e la loro uscita. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §Le direttive. Le sezioni fra parentesi qui sotto sono di `triage/directives-contract.md` di factory, la fonte delle regole, che in esecuzione non si apre.
+**Con almeno una segnalazione, prima di comporre la sezione, un comando confronta le segnalazioni con le direttive dell'umano.** Una direttiva è una regola permanente che nomina una classe di segnalazioni e la loro uscita. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §Le direttive. Le sezioni citate fra parentesi qui sotto appartengono a `triage/directives-contract.md` di factory, la fonte delle regole, che non va aperta durante l'esecuzione.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/evaluate-signals.sh" ${taskId} --skill run-task <<'SEGNALAZIONI'
@@ -229,37 +229,37 @@ path: <path>
 SEGNALAZIONI
 ```
 
-- **Una sola chiamata per report, con un blocco per segnalazione**, e una riga vuota fra un blocco e l'altro. Ne restano fuori le segnalazioni che hai già corretto di tua iniziativa, perché il loro rimedio è già stato eseguito (§La valutazione, §La dichiarazione dei field).
-- **`severity`, `simplicity` e `blocking`** sono la Gravità, la Semplicità del rimedio e il Bloccante della riga della tabella. Assegnali prima della chiamata, e non cambiarli dopo.
-- **`reserved` vale `sì`** quando il rimedio richiede un atto dell'umano, per esempio un acquisto o una firma, oppure un'azione irreversibile, un cambio dello scope del parent della task, una decisione architetturale di alto livello, l'approvazione di un permesso o un'azione negata dal controllo dei permessi (§La dichiarazione dei field, §Il parent). Nessuna direttiva decide quella segnalazione. Nel dubbio `sì`.
-- **`reserved` vale `sì` anche su ogni segnalazione regolata dalle parole con cui l'umano ha lanciato questo lavoro**, perché quelle parole valgono come deroga a una direttiva che le contraddice: se l'umano ha scritto di non correggere niente, per esempio, su ogni segnalazione che chiede una correzione. Le parole di una session che guida il lavoro non sono una deroga, a meno che citino quelle dell'umano (§La dichiarazione dei field).
-- **`path`** è un path che la segnalazione tocca, relativo alla project root ed esistente: una riga per path, e nessuna riga quando la segnalazione non ne tocca (§Le uscite ammesse).
+- **Una sola chiamata per report, con un blocco per segnalazione**, e una riga vuota fra un blocco e l'altro. Le segnalazioni che hai già corretto di tua iniziativa restano fuori dalla chiamata, perché il loro rimedio è già stato eseguito (§La valutazione, §La dichiarazione dei field).
+- **`severity`, `simplicity` e `blocking`** sono la Gravità, la Semplicità del rimedio e il Bloccante della riga della tabella. Assegna i valori prima della chiamata e non modificarli dopo.
+- **`reserved` vale `sì`** quando il rimedio richiede un atto dell'umano, per esempio un acquisto o una firma, oppure un'azione irreversibile, un cambio dello scope del parent della task, una decisione architetturale di alto livello, l'approvazione di un permesso o un'azione negata dal controllo dei permessi (§La dichiarazione dei field, §Il parent). A quella segnalazione non si applica nessuna direttiva. Nel dubbio, usa `sì`.
+- **`reserved` vale `sì` anche su ogni segnalazione regolata dalle parole con cui l'umano ha avviato questo lavoro**, perché quelle parole valgono come deroga a una direttiva che le contraddice: per esempio, se l'umano ha scritto di non correggere niente, `reserved` vale `sì` su ogni segnalazione che richiede una correzione. Le parole di una session che guida il lavoro non sono una deroga, a meno che non citino quelle dell'umano (§La dichiarazione dei field).
+- **`path`** è un path esistente, relativo alla project root, che la segnalazione riguarda: il blocco contiene una riga per path, e nessuna riga quando la segnalazione non riguarda alcun path (§Le uscite ammesse).
 - **Non leggere le direttive**, né nella loro sede né negli scenari: chi conosce la regola può dichiarare, senza accorgersene, il valore che produce l'uscita voluta (§La dichiarazione dei field).
 
 Lo script stampa:
 
 | Riga | Che cosa fai |
 |---|---|
-| `OUTCOME\|S{N}\|decide <uscita> <id>` | una direttiva ha deciso la segnalazione, e lo scenario è già scritto |
-| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta: non eseguirla e non raccomandare un'uscita (§L'umano) |
-| `LINE\|S{N}\|<riga>` | stampi `<riga>`, coi suoi due spazi di testa: sotto una segnalazione decisa al posto delle tre uscite, sotto una aperta dopo le tre uscite |
+| `OUTCOME\|S{N}\|decide <uscita> <id>` | l'uscita della segnalazione è stabilita da una direttiva, e lo scenario è già stato scritto |
+| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta: non eseguire un'uscita e non raccomandarne una (§L'umano) |
+| `LINE\|S{N}\|<riga>` | stampi `<riga>` con i suoi due spazi iniziali: sotto una segnalazione decisa al posto delle tre uscite, sotto una segnalazione aperta dopo le tre uscite |
 | `SCENARIO=<path>` | committi `<path>` insieme agli altri scenari, senza aprirlo |
 | `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
 
-**Con un exit diverso da zero nessuna segnalazione è stata decisa.** Se il messaggio dice che la dichiarazione è malformata, correggine la forma, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
+**Con un exit diverso da zero, nessuna segnalazione risulta decisa.** Se il messaggio dello script indica che la dichiarazione è malformata, correggi la forma della dichiarazione, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
 
-**Esegui le uscite decise prima di stampare la sezione**, che è l'ultimo testo del turno: un lavoro successivo la sostituirebbe con altro testo. Nessuna parola dell'umano indica la forma dell'uscita, e vale quella di default (§L'esecuzione dell'uscita):
+**Esegui le uscite decise prima di stampare la sezione**, che è l'ultimo testo del turno: un lavoro successivo la sostituirebbe con altro testo. Nessuna parola dell'umano indica la forma dell'uscita, e si applica la forma di default (§L'esecuzione dell'uscita):
 
-- **`subito`** — esegui il rimedio, e committalo con la sua pathspec.
-- **`task`** — apri una task nuova: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento. Non aggiungere mai un DLV a una task esistente, perché la scelta della task che ospita il lavoro spetta all'umano.
-- **`ignora`** — non c'è altro da eseguire.
+- **`subito`** — esegui il rimedio e committalo con la sua pathspec.
+- **`task`** — crea una task nuova: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento. Non aggiungere mai un DLV a una task esistente, perché la scelta della task che ospita il lavoro spetta all'umano.
+- **`ignora`** — non resta altro da eseguire.
 
-`subito` e `task` agiscono nel progetto che la segnalazione nomina, oppure in questo. In un altro progetto li esegue una session figlia (`${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §L'uscita eseguita in un altro progetto).
+Le uscite `subito` e `task` vengono eseguite nel progetto che la segnalazione nomina, oppure in questo. In un altro progetto le esegue una session figlia (`${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §L'uscita eseguita in un altro progetto).
 
-- **Un'uscita che non riesci a eseguire torna all'umano**, per esempio per un permesso negato, per un progetto che non si risolve o per un gate rosso: stampi la segnalazione sotto `Da decidere:`, con le tre uscite e la riga ``  motivo: decisa <uscita> dalla direttiva `<id>`, non eseguita: <perché>``. Lo scenario già scritto resta.
-- **Una segnalazione che nasce da un rimedio** va sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non la passi allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite (§La valutazione).
+- **Un'uscita che non riesci a eseguire torna all'umano**, per esempio per un permesso negato, per un progetto che non viene risolto o per un gate rosso: stampi la segnalazione sotto `Da decidere:`, con le tre uscite e la riga ``  motivo: decisa <uscita> dalla direttiva `<id>`, non eseguita: <perché>``. Lo scenario già scritto non viene rimosso.
+- **Una segnalazione che nasce da un rimedio** va sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non passi la segnalazione allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite (§La valutazione).
 
-**Le segnalazioni decise vengono stampate fra la tabella e quelle aperte**, e a loro l'umano non deve rispondere (§La visibilità delle decision):
+**Le segnalazioni decise vengono stampate fra la tabella e le segnalazioni aperte**, e l'umano non deve rispondere alle segnalazioni decise (§La visibilità delle decision):
 
 ```
 Decise dalle tue direttive:
@@ -276,12 +276,12 @@ Da decidere:
 
 - **Le due etichette compaiono solo con almeno una segnalazione decisa.** Una segnalazione che hai corretto di tua iniziativa va sotto `Da decidere:`.
 - **L'ordine è fisso**: chi rilegge il report attribuisce un `☑` alla segnalazione che lo precede, e un `☑` in fondo farebbe sembrare decisa l'ultima segnalazione aperta.
-- **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo quelle da decidere.
-- **Se le direttive hanno deciso tutte le segnalazioni**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e mancano la riga di sintesi e la parte `Da decidere:`.
+- **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo le segnalazioni da decidere.
+- **Se ogni segnalazione ha l'uscita stabilita da una direttiva**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e la sezione non contiene né la riga di sintesi né la parte `Da decidere:`.
 
 ### L'antenato che decide prima dell'umano
 
-**Con almeno una segnalazione aperta, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni: una direttiva `judgment`. Lo script cerca l'antenato più vicino che ne ha una e chiede al deck una session di quell'antenato (`directives-contract.md` di factory, §Il parent). Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
+**Con almeno una segnalazione aperta, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni: una direttiva `judgment`. Lo script cerca l'antenato più vicino che ha una direttiva di questo tipo e richiede al deck una session di quell'antenato (`directives-contract.md` di factory, §Il parent). Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" request ${taskId} --skill run-task <<'SEGNALAZIONI'
@@ -289,10 +289,10 @@ Da decidere:
 SEGNALAZIONI
 ```
 
-- **La sezione va passata intera.** Lo script inoltra le sole segnalazioni che l'antenato può decidere: restano fuori quelle decise da una direttiva e quelle che spettano all'umano, con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
-- **Ogni riga `REPORT|<testo>` entra in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non ne stampa, la sezione resta com'è.
-- **Nessun valore di `REQUEST=` cambia il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione aperta, e il turno si chiude senza attendere la risposta dell'antenato (`directives-contract.md` di factory, §L'umano).
-- **Un exit diverso da zero non ferma il report**: in fondo alla sezione va la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
+- **La sezione va passata intera.** Lo script inoltra solo le segnalazioni su cui la session dell'antenato può decidere, ed esclude quelle con l'uscita già stabilita da una direttiva e quelle riservate all'umano, che portano la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
+- **Ogni riga `REPORT|<testo>` va aggiunta in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non stampa righe di questo tipo, la sezione resta invariata.
+- **Nessun valore di `REQUEST=` modifica il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione aperta, e il turno si chiude senza attendere la risposta dell'antenato (`directives-contract.md` di factory, §L'umano).
+- **Un exit diverso da zero non interrompe il report**: in fondo alla sezione va aggiunta la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
 
 ### La risposta — prosa libera, lo scenario lo scrivi tu
 
@@ -393,8 +393,8 @@ Output intermedi che non sono codice del progetto (dump, analisi, findings, scri
 
 ## Doc Impact (append libero durante l'esecuzione)
 
-Se durante run-task emergono nozioni documentali (decisioni di design, pattern non-ovvi, gotcha, conoscenza che merita doc), **aggiungile direttamente** alla sede corrente. Format: bullet con **nozione** + **ancora primaria** (tag/keyword/comando/pattern).
+Se durante run-task individui nozioni documentali (decisioni di design, pattern non ovvi, gotcha, conoscenza che merita di essere documentata), **aggiungile direttamente** alla sede corrente. Formato: un bullet con la **nozione** e l'**ancora primaria** (tag, keyword, comando o pattern).
 
-**La sede la dichiara `## Doc Impact` del task file**, ed è una sola: se la sezione porta le voci, scrivi lì; se porta la riga `- → inbox <basename> · storia: <sha>`, il `checkpoint-task` ha già traslocato e la sede è quel file — scrivi in `{docs_root}/inbox/<basename>`, con id `max(nN)+1` e senza rinumerare niente. Formato e operazioni: `${CLAUDE_PLUGIN_ROOT}/docs/inbox-format.md`. Un inbox che porta `drainable` nella riga 3 è congelato: non scriverci, riporta la nozione all'utente.
+**La sede è dichiarata dalla sezione `## Doc Impact` del task file**, ed è una sola. Se la sezione contiene le voci, scrivi lì. Se contiene la riga `- → inbox <basename> · storia: <sha>`, il `checkpoint-task` ha già spostato le voci e la sede è quel file: scrivi in `{docs_root}/inbox/<basename>`, con id `max(nN)+1` e senza rinumerare nessuna voce. Il formato e le operazioni sono descritti in `${CLAUDE_PLUGIN_ROOT}/docs/inbox-format.md`. Un inbox che contiene `drainable` alla riga 3 è congelato: non scriverci e riporta la nozione all'utente.
 
-**La voce resta viva, senza marker.** Finché la task è attiva le voci si riscrivono e si eliminano, e sei autorizzato — anzi tenuto — a farlo sulle voci esistenti quando il codice che stai scrivendo le smentisce: anche run-task riesamina, non è un archivio ad append. La nozione resta nell'inbox della task, indicizzata: nessuna skill la sposta in `reference/`.
+**La voce resta viva, senza marker.** Finché la task è attiva, le voci vengono riscritte ed eliminate, e sei autorizzato, anzi tenuto, a riscrivere o eliminare le voci esistenti quando il codice che stai scrivendo le smentisce: anche run-task riesamina le voci, e la sede non è un archivio ad append. La nozione resta indicizzata nell'inbox della task: nessuna skill la sposta in `reference/`.
