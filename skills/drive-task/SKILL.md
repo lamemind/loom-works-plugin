@@ -374,16 +374,16 @@ Le righe `perimetro:` e `fase:` le scrive solo un run. Le due righe di testa le 
 
 | `STATE` | Cosa trovi | Cosa fai |
 |---|---|---|
-| `assente` · `altro` · `chiuso` | nessun passo aperto | passo nuovo (§2), lo stato si sovrascrive |
-| `mio` | il passo che questa conversazione tiene | ripresa di tutto, delega compresa |
+| `assente` · `altro` · `chiuso` | nessun passo aperto | passo nuovo (§2), e lo stato viene sovrascritto |
+| `mio` | il passo di cui questa conversazione è titolare | ripresa completa, delega compresa |
 | `lasciato` | un passo che il titolare ha lasciato | ripresa senza la delega: diventi titolare |
 | `morto` | un passo aperto da una conversazione non più viva | ripresa senza la delega: diventi titolare |
 | `vivo` · `illeggibile` | — | stop (§1) |
 
-In una ripresa leggi lo stato con `Read`, riscrivi la testa `Stato: aperto · SID`, e su `lasciato` e `morto` la delega torna `no`: vale solo nella chat dove l'utente l'ha data, e la ridà qui se la vuole. Dillo in una riga, col titolare di prima. Poi rileggi il turno del passo (`STEP_SESSION`) una volta, senza `--wait`:
+In una ripresa leggi lo stato con `Read` e riscrivi l'intestazione `Stato: aperto · SID`; con `lasciato` e `morto` la delega viene riportata a `no`, perché vale solo nella chat in cui l'utente l'ha concessa, e l'utente la concede di nuovo qui se la vuole. Segnalalo in una riga, indicando il titolare precedente. Poi rileggi una volta il turno del passo (`STEP_SESSION`), senza `--wait`:
 
 ```bash
 loom-deck-headless status <STEP_SESSION> --root "<PROJECT_ROOT>"
 ```
 
-`in corso` → l'attesa (§4); `turno chiuso` → il testo finale, da §5: domande o segnalazioni da portare in chat, il ciclo del run (§6), o la chiusura (§7); `errore` e `permesso negato` come in §5. Il passo di una ripresa è quello dello stato (`STEP_KIND`), anche quando la skill è rilanciata col solo `<TaskID>`. Con `segnalazioni all'antenato` nella riga `turno:` riprendi l'attesa della richiesta (§6, L'antenato prima dell'utente). Su un run conta anche la fase: con `fase: checkpoint dal turno <n>` e un turno del deck minore di `<n>` — il campo `state.turn` di `status <STEP_SESSION> --json` — la richiesta di checkpoint non è partita, e la mandi (§6).
+Con `in corso` passi all'attesa (§4); con `turno chiuso` leggi il testo finale secondo §5, da cui seguono le domande o le segnalazioni da portare in chat, il ciclo del run (§6) o la chiusura (§7); `errore` e `permesso negato` si gestiscono come in §5. Una ripresa riprende il passo registrato nello stato (`STEP_KIND`), anche quando la skill viene rilanciata con il solo `<TaskID>`. Quando la riga `turno:` riporta `segnalazioni all'antenato`, riprendi l'attesa della richiesta (§6, L'antenato prima dell'utente). In un run conta anche la fase: quando trovi `fase: checkpoint dal turno <n>` e il turno del deck, cioè il campo `state.turn` di `status <STEP_SESSION> --json`, è minore di `<n>`, la richiesta di checkpoint non è stata inviata, e la invii tu (§6).
