@@ -6,7 +6,7 @@
 # `git commit -m` senza pathspec lo rastrella sotto un messaggio che parla d'altro.
 # Questo gate sporca l'indice di un repo temporaneo con path estranei, poi esegue
 # ogni attore che committa (create-task, lo snippet di preflight, promote-wip,
-# triage, checkpoint, clean-tasks, cleanup-done-tasks)
+# checkpoint, clean-tasks, cleanup-done-tasks)
 # e misura:
 #   - i file dentro ogni commit prodotto (solo quelli attesi)
 #   - cio' che resta in stage dopo (i path estranei, intatti)
@@ -173,20 +173,6 @@ expect "commit = tasks.md + task file" "$(committed HEAD)" docs/tasks.md docs/ta
 grep -qE '^\| T01 \| ⚡ \| 🟡 \|' docs/tasks.md && pass "cella Prog a 🟡" || fail "cella Prog non promossa"
 [ -z "$(git status --porcelain -- docs/tasks.md)" ] && pass "tasks.md pulito dopo la promozione" || fail "tasks.md ancora dirty"
 expect_foreign_staged "promote-wip"
-
-# triage.sh committa per conto del modello in chat, non di una skill, ed e' il
-# caso in cui l'indice sporco e' piu' probabile — una sessione detached che
-# registra la risposta a un report mentre altre lavorano nello stesso worktree.
-echo "3c. triage.sh scenario ignora (commit del solo scenario)"
-TRI_NOW=1756512000
-TRI_ID="$(date -d "@$TRI_NOW" '+%Y-%m-%d-%H%M')-gate-triage"
-LOOM_TRIAGE_NOW="$TRI_NOW" "$TASK_SCRIPTS/triage.sh" scenario --slug gate-triage \
-  --uscita ignora --chi umano --momento flusso --skill run-task --sessione gate \
-  --ancora src/code.txt \
-  --segnalazione "Segnalazione ignorata dentro il gate di perimetro" \
-  </dev/null >/dev/null 2>&1 || fail "triage.sh scenario exit $?"
-expect "commit = solo lo scenario" "$(committed HEAD)" "docs/triage/$TRI_ID.md"
-expect_foreign_staged "triage scenario"
 
 echo "4. checkpoint-task-commit.sh detached (\$LOOM_TASK, pathspec dopo --)"
 echo more >> src/code.txt

@@ -2,9 +2,9 @@
 La catena degli antenati di una task: il campo `**Parent Task**`, seguito di
 task file in task file anche negli altri repo.
 
-Contratto: `triage/directives-contract.md` di factory, §La catena degli
-antenati. Un riferimento si legge nel progetto del file che lo contiene, e il
-progetto di `<id>·T<n>` si risolve col registro dei progetti (`task_refs`). La
+Contratto: `docs/perimeter-format.md` §La parentela fra repo. Un riferimento si
+legge nel progetto del file che lo contiene, e il progetto di `<id>·T<n>` si
+risolve col registro dei progetti (`task_refs`). La
 catena finisce alla task senza parent, oppure si ferma alla task il cui parent
 non si può leggere: in quel caso vale la parte letta, e chi la usa nomina
 l'arresto nel report.

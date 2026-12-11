@@ -28,9 +28,9 @@ Un **perimetro orchestrabile** è il task file di un'epica, i cui membri sono le
 
 Confini:
 
-- **I task file dei membri non vengono mai modificati**, nemmeno per correggere un difetto che il giro trova: il difetto viene registrato nelle Segnalazioni e viene corretto da chi lavora su quel membro.
-- **Nessuna fase doc.** Un perimetro orchestrabile non produce rilasci, e la doc segue il rilascio dei membri: niente riesame, niente trasloco, niente `drainable`. Le voci del suo `## Doc Impact` restano dove sono e vengono riportate nelle Segnalazioni.
-- **Nessuna domanda.** La skill si comporta nello stesso modo chiunque la lanci — l'utente a mano, l'orchestrator a fine giro, il deck —, perché l'unico input oltre all'id è la parola «chiudi», che l'orchestrator non passa mai. Su un caso incerto la skill non pone domande e registra il caso nelle Segnalazioni.
+- **I task file dei membri non vengono mai modificati**, nemmeno per correggere un difetto che il giro trova: il difetto viene riportato nel report e viene corretto da chi lavora su quel membro.
+- **Nessuna fase doc.** Un perimetro orchestrabile non produce rilasci, e la doc segue il rilascio dei membri: niente riesame, niente trasloco, niente `drainable`. Le voci del suo `## Doc Impact` restano dove sono e vengono elencate nel report.
+- **Nessuna domanda.** La skill si comporta nello stesso modo chiunque la lanci — l'utente a mano, l'orchestrator a fine giro, il deck —, perché l'unico input oltre all'id è la parola «chiudi», che l'orchestrator non passa mai. Su un caso incerto la skill non pone domande e riporta il caso nel report.
 - **Il commit contiene solo il file del perimetro orchestrabile e `tasks.md`**, più il file del parent quando viene chiusa un'epica che ha un parent in questo repo (§7).
 - **Nessuna copia di stato o di cifre** nel file del perimetro orchestrabile (`perimeter-format.md` §Nessuna copia): il giro rimuove le copie e non le aggiorna.
 
@@ -117,7 +117,7 @@ Il path viene ricavato dall'id del perimetro orchestrabile, non dalla voce 🎬 
 | `presente` | lo stato di questo perimetro orchestrabile: una riga `FATTO\|<fatto>` per fatto, poi `FATTI=<n>` | usi i fatti nel riallineamento (§3) |
 | `assente` | nessun orchestrator ha lavorato su questo perimetro orchestrabile, su questa macchina | niente: il giro legge solo i membri |
 | `altro` | lo stato di un perimetro orchestrabile passato con lo stesso id: il `Created on` è diverso | niente, e una riga nel report |
-| `illeggibile` | il file esiste, la testa non è leggibile | niente, e una segnalazione |
+| `illeggibile` | il file esiste, la testa non è leggibile | niente, e una riga nel report |
 
 Un fatto ha la forma `T<n> · <il fatto> · <dove l'ha detto> [· superato: <cosa lo chiude>]`: il membro da cui proviene, il fatto, la fonte — report di un run, messaggio, preflight — e, per un fatto chiuso, la parola che lo chiude. I fatti dello stato non hanno una finestra: a ogni giro vengono letti tutti, aperti e superati, e un fatto già riportato nella prosa viene riconosciuto dal contenuto della prosa (§3).
 
@@ -135,7 +135,7 @@ Il perimetro orchestrabile si riallinea in queste sezioni, e solo in queste:
 
 **Mai** `## Decisions` (la cronaca datata dei preflight del perimetro orchestrabile), `## Membri` (la lista è di `prepare-perimeter`), `## Materiale`, `## Doc Impact`, `## Deliverables Checklist`, `## Prod Validation`. In `## Acceptance Criteria` solo le checkbox del §6. **Mai il piano**, `orchestration-schedule.md` nella task folder, o `schedule.md` in un perimetro orchestrabile preparato prima del rename: lo scrivono `prepare-perimeter` prima del giro e l'orchestrator durante, e una regola d'ordine cambiata va lì, non nella prosa del perimetro orchestrabile. **Mai** le sezioni `## Analisi del perimetro` e `## Preferenze d'ordine` di un perimetro orchestrabile preparato prima del piano: il loro posto è il piano, e le sposta `prepare-perimeter` (§4).
 
-Una **regola cambiata** — chi gira in parallelo, in che ordine — non entra nella prosa: la porta il piano, e una seconda copia resterebbe indietro alla prima riscrittura del piano. Se il piano non la porta ancora, va nelle Segnalazioni, col membro da cui viene e il rimando a `/loom-works:prepare-perimeter <id>`.
+Una **regola cambiata** — chi gira in parallelo, in che ordine — non entra nella prosa: la porta il piano, e una seconda copia resterebbe indietro alla prima riscrittura del piano. Se il piano non la riporta ancora, la regola va nel report, con il membro da cui proviene e il rimando a `/loom-works:prepare-perimeter <id>`.
 
 **Un fatto nuovo entra nel paragrafo che tratta il suo tema**; se nessun paragrafo lo tratta, in uno nuovo della Description. Le decisioni aperte stanno in un paragrafo che comincia con `**Decisioni aperte.**`, creato al primo fatto di quel tipo e tolto quando l'ultima esce. Il fatto si scrive al presente, come stato delle cose, col puntatore al membro che lo porta — `T<n> (<maniglia>)` e la sezione dove l'ha scritto — e senza data: chi legge il perimetro orchestrabile ritrova la fonte, e la frase resta vera finché il membro non cambia.
 
@@ -145,7 +145,7 @@ Una **regola cambiata** — chi gira in parallelo, in che ordine — non entra n
 
 - **Un fatto aperto entra se la prosa non lo porta già.** Lo stesso blocco, la stessa decisione aperta, scritti con parole diverse, sono lo stesso fatto e non si riscrivono: è ciò che tiene senza effetti un secondo giro sullo stesso stato. Il puntatore va al membro da cui viene il fatto, e la fonte è quella che la riga dello stato nomina.
 - **Un fatto superato chiude e basta.** Se la prosa porta la frase del fatto aperto, la riscrive o la toglie: il blocco caduto esce dal paragrafo che lo porta, la decisione presa esce da `**Decisioni aperte.**`. Se la prosa non la porta, un blocco nato e caduto fra due checkpoint non scrive niente; una decisione presa entra come stato presente, senza dire che prima era aperta.
-- **Un fatto aperto che i file smentiscono vale come superato**: un blocco su una task che `tree` dà ✔️, una decisione che il `## Decisions` del membro ha già congelato. Nel dubbio non entra, e va nelle Segnalazioni.
+- **Un fatto aperto che i file smentiscono vale come superato**: un blocco su una task che `tree` dà ✔️, una decisione che il `## Decisions` del membro ha già congelato. Nel dubbio il fatto non viene scritto nella prosa e va nel report.
 
 **Riallineare non vuol dire riassumere.** Il resto della prosa — visione, perimetro, ragioni — resta com'è, parola per parola: il giro tocca le frasi che un fatto smentisce o completa, e nient'altro.
 
@@ -179,7 +179,7 @@ Una copia **si toglie, non si aggiorna**: aggiornata resterebbe indietro alla pr
 
 Non sono copie: le checkbox per figlia nell'Acceptance di un'epica (hanno un custode, §6), il Progress Log del perimetro orchestrabile (è la sua storia), `## Decisions` (cronaca datata, non si tocca).
 
-Una copia in una sezione che il giro non scrive — un glifo in `## Membri`, una checkbox per membro in una lista custom — resta com'è e va nelle Segnalazioni.
+Una copia in una sezione che il giro non scrive — un glifo in `## Membri`, una checkbox per membro in una lista custom — resta com'è e va nel report.
 
 ## 6. Le checkbox dell'epica
 
@@ -187,9 +187,9 @@ Una copia in una sezione che il giro non scrive — un glifo in `## Membri`, una
 
 **La figlia di un altro repo** (`- [ ] antfarm·T15 (maniglia) chiusa`) si spunta solo qui: il `checkpoint-task` della figlia lavora nel suo repo e non scrive in questo (`perimeter-format.md` §La parentela fra repo). La sua Prog è quella che `tree` legge nel `tasks.md` del suo repo, e la riga si riconosce dal riferimento qualificato, mai dal solo `T<numero>`, che in questo repo nomina un'altra task. Il riferimento qualificato vale anche con gli spazi attorno al `·`, fra backtick o in grassetto (``- [ ] antfarm · `T15` (maniglia) chiusa``): è la tolleranza di lettura di `scripts/task/parent-checkbox.sh`, descritta in `perimeter-format.md` §La parentela fra repo. Lo script dà l'esito `epica` quando conta su questo giro per la spunta, e una lettura più stretta lascerebbe la casella senza spunta.
 
-Una riga `[x]` su una figlia che non è ✔️ — una figlia riaperta — resta com'è, e va nelle Segnalazioni.
+Una riga `[x]` su una figlia che non è ✔️ — una task child riaperta — resta com'è, e va nel report.
 
-**In una lista custom nessuna checkbox si tocca**: il formato non ne vuole, perché il checkpoint di un membro spunta solo la checkbox del proprio `Parent Task` e nessuno terrebbe le altre allineate. Se la lista custom ne porta, sono copie fuori dal §3: Segnalazioni.
+**In una lista custom nessuna checkbox si tocca**: il formato non ne vuole, perché il checkpoint di un membro spunta solo la checkbox del proprio `Parent Task` e nessuno terrebbe le altre allineate. Se la lista custom ne contiene, sono copie fuori dalle sezioni del §3, e vanno nel report.
 
 ## 7. La Prog e la chiusura
 
@@ -227,7 +227,7 @@ lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
 
 **Alla chiusura**, in quest'ordine:
 
-0. Materiale 💎: `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "<TASK_FILE>" "$(lw_task_folder "<TASK_FILE>")"` stampa gli oggetti che `## Materiale` marca con 💎 e che si trovano ancora nella task folder del perimetro orchestrabile. Se il comando stampa almeno una riga, il perimetro orchestrabile non viene chiuso: valgono le regole «Senza chiusura» riportate sotto, e ogni oggetto va elencato nelle Segnalazioni. Questa skill non sposta file: 💎 significa «portalo fuori prima di chiudere», e l'oggetto viene spostato da chi sa a che cosa serve.
+0. Materiale 💎: `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "<TASK_FILE>" "$(lw_task_folder "<TASK_FILE>")"` stampa gli oggetti che `## Materiale` marca con 💎 e che si trovano ancora nella task folder del perimetro orchestrabile. Se il comando stampa almeno una riga, il perimetro orchestrabile non viene chiuso: valgono le regole «Senza chiusura» riportate sotto, e ogni oggetto va elencato nel report. Questa skill non sposta file: 💎 significa «portalo fuori prima di chiudere», e l'oggetto viene spostato da chi sa a che cosa serve.
 1. Header del file: `- **Progress**: ✔️ Done`. La data viene aggiunta dallo script del commit (§9), che riscrive la riga in `✔️ Done at <data>`.
 2. Prog ✔️ in `tasks.md` e nel grafo dell'Execution Plan: lo snippet sopra con `G="✔️"`.
 3. Se il symlink `{docs_root}/current-task.md` punta a questo file, eliminalo (`rm`). Se punta a un altro file o non esiste, non modificarlo: è il binding di un'altra task.
@@ -239,14 +239,7 @@ lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
    "${CLAUDE_PLUGIN_ROOT}/scripts/task/parent-checkbox.sh" <id>
    ```
 
-   La frase è il testo della riga `REPORT|` senza il prefisso, e va copiata senza modifiche. La riga `OUTCOME=` stabilisce dove va inserita:
-
-   | `OUTCOME` | Che cosa significa | Dove va la frase |
-   |---|---|---|
-   | `epica` | il parent è un'epica che contiene la casella, e la casella viene spuntata dal `checkpoint-perimeter` dell'epica | in una riga del report |
-   | `a-mano` | nessun componente spunta la casella: la spunta spetta a chi lavora in quel repo | in una riga del report |
-   | `non-trovata` | nessun antenato del perimetro orchestrabile contiene la casella | in una segnalazione, come testo della riga `S{N}` |
-   | `non-registrato` | il registro dei progetti non risolve il progetto del parent | in una segnalazione, come testo della riga `S{N}` |
+   La frase è il testo della riga `REPORT|` senza il prefisso, e va copiata senza modifiche in una riga del report.
 
    Se lo script esce con un exit diverso da zero, il report riporta la riga `⚠ Casella del parent non cercata: <messaggio dello script>`, e la chiusura prosegue.
 
@@ -289,7 +282,7 @@ Il commit viene eseguito se il giro ha modificato il file del perimetro orchestr
 
 Lo script esegue il commit e il push, e stampa `-> commit 1 (codice+tracking, …): <sha>`. Exit non-zero → commit o push falliti: nessun hook, ping `failed`, e il report segnala l'errore.
 
-Exit 3 indica la chiusura rifiutata: un oggetto 💎 si trova ancora nella task folder, ed è lo stesso controllo del punto 0 del §7. Lo script non esegue nessun commit e ripristina il campo Progress dell'header al valore di HEAD; tu ripristini la cella e il grafo di `tasks.md` al glifo letto al §7 con lo stesso snippet, togli la spunta dal file del parent e riporti l'oggetto nelle Segnalazioni.
+Exit 3 indica la chiusura rifiutata: un oggetto 💎 si trova ancora nella task folder, ed è lo stesso controllo del punto 0 del §7. Lo script non esegue nessun commit e ripristina il campo Progress dell'header al valore di HEAD; tu ripristini la cella e il grafo di `tasks.md` al glifo letto al §7 con lo stesso snippet, togli la spunta dal file del parent e riporti l'oggetto nel report.
 
 **Hook `taskDone`** — solo se il perimetro orchestrabile è stato chiuso al §7 in questo giro, dopo il push riuscito:
 
@@ -303,7 +296,7 @@ Se un progetto associa una skill alla chiusura di una task, la skill viene invoc
 - **Righe `HOOK|<i>|<skill>` e una riga `ARGS=<argomenti>`** → per ogni `HOOK`, nell'ordine di `<i>`, invoca il tool `Skill` con `skill` = `<skill>` e `args` = il valore di `ARGS` copiato senza modifiche, una skill alla volta.
 - **Exit non-zero** → nessuna skill viene invocata: il messaggio indica il guasto (blocco `hooks` invalido, jq assente, task o sha non risolvibili).
 
-Un hook non riapre niente: il commit e il push sono già avvenuti. Quando una skill non esiste, restituisce un errore o dichiara un fallimento, vengono prodotti un avviso in linea — `⚠ hook <skill> fallito su taskDone: <motivo>` — e una segnalazione (`hook <skill> fallito su taskDone: <motivo>`, o `hook taskDone non invocati: <messaggio dello script>`); le skill successive vengono eseguite comunque, e nessuna viene ritentata: un hook fallito a metà può aver già scritto fuori dal repo. Ciò che la skill hook esegue resta di sua competenza, e nessun suo file viene incluso nel commit del giro.
+Un hook non riapre niente: il commit e il push sono già avvenuti. Quando una skill non esiste, restituisce un errore o dichiara un fallimento, vengono prodotti un avviso in linea — `⚠ hook <skill> fallito su taskDone: <motivo>` — e una riga nel report (`hook <skill> fallito su taskDone: <motivo>`, o `hook taskDone non invocati: <messaggio dello script>`); le skill successive vengono eseguite comunque, e nessuna viene ritentata: un hook fallito a metà può aver già scritto fuori dal repo. Ciò che la skill hook esegue resta di sua competenza, e nessun suo file viene incluso nel commit del giro.
 
 ## Il report
 
@@ -316,9 +309,9 @@ In quest'ordine:
 - il **piano**: il verdetto del §4, con le righe che lo motivano e il rimedio; le eventuali sezioni fuori formato;
 - le **checkbox** spuntate, in un'epica;
 - la **Prog**, da → a, e se il perimetro orchestrabile è stato chiuso; gli hook `taskDone` invocati, con il loro esito;
-- la **casella nel repo del parent**, alla chiusura con un parent di un altro repo: la frase che il §7 assegna al report;
+- la **casella nel repo del parent**, alla chiusura con un parent di un altro repo: la frase del §7;
 - il **commit**, o `nessun commit: niente di nuovo dall'avanzamento <N>`;
-- la sezione `🚦 Segnalazioni`, sempre.
+- i **casi che il giro lascia aperti**, uno per riga: un fatto che non sai dove scrivere, o una frase che non sai se il diff smentisce; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro; una copia o una checkbox in una sezione che il giro non scrive (§5, §6); ogni voce di `## Doc Impact` del perimetro orchestrabile, con il membro che la rilascia.
 
 Poi esegui il ping:
 
@@ -327,169 +320,3 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "checkpoint $(sa
 ```
 
 In caso di errore nel commit o nel push: `say_auto "checkpoint $(say_id <id>) failed"`.
-
-## 🚦 Segnalazioni
-
-La sezione chiude il report sempre, anche vuota: a zero segnalazioni è la riga `**🚦 Segnalazioni** — nessuna`, senza tabella. Altrimenti:
-
-```
-**🚦 Segnalazioni**
-
-<la riga di sintesi>
-
-| Segnalazione | Gravità | Semplicità del rimedio | Bloccante |
-| --- | --- | --- | --- |
-| S{N} <la segnalazione in poche parole> | <gravità> | <semplicità> | <bloccante> |
-
-**S{N}** — <la segnalazione, su una riga>
-  subito · task · ignora
-```
-
-**La tabella e la riga di sintesi stanno fra il titolo e le righe `**S{N}** — `, con almeno una segnalazione.** L'umano decide leggendo la tabella, spesso con una regola sola per tutte le righe («le semplici subito», «i bloccanti come ritieni opportuno»), e una regola così si applica riga per riga solo a valori chiusi.
-
-- **Una riga per segnalazione**, nell'ordine delle `S{N}`. La prima cella porta `S{N}` senza grassetto e la segnalazione in poche parole: il testo intero sta nella riga `**S{N}** — ` sotto, ed è quello che lo scenario cita.
-- **Ogni cella porta un valore solo, dal vocabolario chiuso della sua colonna:**
-  - **Gravità** — che cosa succede se la segnalazione resta com'è. `alta`: la segnalazione, lasciata com'è, produce un guasto silenzioso, la perdita di un dato o di un segnale, un'esposizione di sicurezza, oppure la rottura di un contratto che altri componenti leggono. `media`: la segnalazione produce un malfunzionamento o un risultato sbagliato che chi lo incontra vede e può aggirare. `bassa`: la segnalazione non ha effetto sul comportamento: forma, leggibilità, un residuo.
-  - **Semplicità del rimedio** — quanto costa chiuderla. `alta`: il rimedio è noto, riguarda pochi punti di un file, non richiede nessuna decision e si chiude nella conversazione del report. `media`: il rimedio è noto, ma si estende a più file o a più componenti, oppure richiede test da scrivere. `bassa`: il rimedio non è noto, oppure richiede una decision di design, una misura o un lavoro in un altro progetto.
-  - **Bloccante** — `sì, per <cosa blocca>`: un lavoro non può procedere o chiudersi finché la segnalazione resta aperta, e `<cosa blocca>` nomina quel lavoro: un DLV, un criterio di accettazione, la chiusura della task, il rilascio, un'altra task. `no`: nessun lavoro aspetta la segnalazione.
-- **La riga di sintesi** nomina le segnalazioni bloccanti con ciò che bloccano, dichiara che le altre non bloccano e indica la più grave, o le più gravi a parità di gravità: «Blocca S{N}, per <cosa blocca>; non bloccano S{N} e S{N}; la più grave è S{N}.» Senza bloccanti: «Nessuna blocca; la più grave è S{N}.»
-- **I valori sono il tuo self-report, non una misura.** Li assegni tu, che hai prodotto la segnalazione, e nessun altro attore li verifica: guidano l'umano, che poi decide l'uscita. Definizioni e regola: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §La tabella delle segnalazioni.
-- **Ogni scenario riporta i tre valori della riga della sua `S{N}`**, copiati tali e quali dalla tabella. I valori restano i tuoi anche quando l'umano li contesta, e la correzione dell'umano viene riportata nell'approfondimento. Il valore di Bloccante va scritto fra virgolette doppie e senza backtick, perché la shell eseguirebbe come comando il testo fra backtick.
-
-Il contratto completo — forma, sede degli scenari, risposta, uscite, uscita in un altro progetto — si trova in `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md`. Seguono le regole per stampare la sezione:
-
-- La numerazione `S{N}` parte da 1 all'interno di questo report, e lo scenario cita byte per byte il testo che segue `— `.
-- **Tu non ignori**: ogni segnalazione che non è stata decisa in base a una direttiva viene stampata con le tre uscite.
-- **Ogni voce di `## Doc Impact` del perimetro orchestrabile è una segnalazione**, una per voce: `**S{N}** — voce di Doc Impact del perimetro orchestrabile, «<la nozione in breve>»: la rilascia T<n> (<maniglia>)`. Il membro che rilascia la voce è quello il cui lavoro rende vero il fatto: lo individui confrontando l'ancora della voce con i DLV e con il `## Materiale` dei membri. Se nessun membro rilascia la voce, la riga riporta `nessun membro la rilascia`. La voce resta nel file: lo spostamento della voce è una decisione dell'umano.
-- Sono segnalazioni anche: un caso incerto che non è stato deciso durante il giro (un fatto che non sai dove scrivere, una frase che non sai se il diff smentisce, un fatto dello stato dell'orchestrator che i file forse smentiscono); uno stato dell'orchestrator `illeggibile`; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro (una dipendenza non dichiarata, una copia di stato); una copia o una checkbox in una sezione che il giro non scrive; una task child `[x]` non chiusa; un hook `taskDone` fallito (§9).
-- Il giro non corregge niente di sua iniziativa fuori dalle sezioni che gli appartengono, quindi non stampa righe `☑ subito (agente)`.
-
-### Le direttive dell'umano, prima della sezione
-
-**Con almeno una segnalazione, prima di comporre la sezione, un comando confronta le segnalazioni con le direttive dell'umano.** Una direttiva è una regola permanente che nomina una classe di segnalazioni e la loro uscita. Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §Le direttive. Le sezioni citate fra parentesi qui sotto appartengono a `triage/directives-contract.md` di factory, la fonte delle regole, che non va aperta durante l'esecuzione.
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/evaluate-signals.sh" <id> --skill checkpoint-perimeter <<'SEGNALAZIONI'
-S{N}: <la segnalazione, identica al testo della riga S{N}>
-slug: <slug>
-severity: <gravità>
-simplicity: <semplicità>
-blocking: <bloccante>
-reserved: sì|no
-path: <path>
-SEGNALAZIONI
-```
-
-- **Una sola chiamata per report, con un blocco per segnalazione**, e una riga vuota fra un blocco e l'altro. Le segnalazioni che hai già corretto di tua iniziativa restano fuori dalla chiamata, perché il loro rimedio è già stato eseguito (§La valutazione, §La dichiarazione dei field).
-- **`severity`, `simplicity` e `blocking`** sono la Gravità, la Semplicità del rimedio e il Bloccante della riga della tabella. Assegna i valori prima della chiamata e non modificarli dopo.
-- **`reserved` vale `sì`** quando il rimedio richiede un atto dell'umano, per esempio un acquisto o una firma, oppure un'azione irreversibile, un cambio dello scope del parent della task, una decisione architetturale di alto livello, l'approvazione di un permesso o un'azione negata dal controllo dei permessi (§La dichiarazione dei field, §Il parent). A quella segnalazione non si applica nessuna direttiva. Nel dubbio, usa `sì`.
-- **`reserved` vale `sì` anche su ogni segnalazione regolata dalle parole con cui l'umano ha lanciato questo lavoro**, perché quelle parole valgono come deroga a una direttiva che le contraddice: se l'umano ha scritto di non correggere niente, per esempio, su ogni segnalazione che chiede una correzione. Le parole di una session che guida il lavoro non sono una deroga, a meno che citino quelle dell'umano (§La dichiarazione dei field).
-- **`path`** è un path esistente, relativo alla project root, che la segnalazione riguarda: il blocco contiene una riga per path, e nessuna riga quando la segnalazione non riguarda alcun path (§Le uscite ammesse).
-- **Non leggere le direttive**, né nella loro sede né negli scenari: chi conosce la regola può dichiarare, senza accorgersene, il valore che produce l'uscita voluta (§La dichiarazione dei field).
-
-Lo script stampa:
-
-| Riga | Che cosa fai |
-|---|---|
-| `OUTCOME\|S{N}\|decide <uscita> <id>` | l'uscita della segnalazione è stabilita da una direttiva, e lo scenario è già stato scritto |
-| `OUTCOME\|S{N}\|` con `uncovered`, `conflict`, `interpella` o `reserved` | la segnalazione resta aperta: non eseguire un'uscita e non raccomandarne una (§L'umano) |
-| `LINE\|S{N}\|<riga>` | stampi `<riga>` con i suoi due spazi iniziali: sotto una segnalazione decisa al posto delle tre uscite, sotto una segnalazione aperta dopo le tre uscite |
-| `SCENARIO=<path>` | committi `<path>` insieme agli altri scenari, senza aprirlo |
-| `REPORT\|<testo>` | stampi `<testo>` in fondo alla sezione |
-
-**Con un exit diverso da zero, nessuna segnalazione risulta decisa.** Se il messaggio dello script indica che la dichiarazione è malformata, correggi la forma della dichiarazione, non i valori, e ripeti la chiamata. Altrimenti stampi la sezione senza direttive, con in fondo la riga `⚠ Direttive del triage non valutate: <messaggio dello script>`.
-
-**Esegui le uscite decise prima di stampare la sezione**, che è l'ultimo testo del turno: un lavoro successivo la sostituirebbe con altro testo. Nessuna parola dell'umano indica la forma dell'uscita, e si applica la forma di default (§L'esecuzione dell'uscita):
-
-- **`subito`** — esegui il rimedio e committalo con la sua pathspec.
-- **`task`** — crea una task nuova: invoca `/loom-works:create-task` in modalità YOLO, con `yolo <la segnalazione>` come argomento. Non aggiungere mai un DLV a una task esistente, perché la scelta della task che ospita il lavoro spetta all'umano.
-- **`ignora`** — non resta altro da eseguire.
-
-Le uscite `subito` e `task` vengono eseguite nel progetto che la segnalazione nomina, oppure in questo. In un altro progetto le esegue una session figlia (`${CLAUDE_PLUGIN_ROOT}/docs/triage-format.md` §L'uscita eseguita in un altro progetto).
-
-- **Un'uscita che non riesci a eseguire torna all'umano**, per esempio per un permesso negato, per un progetto che non viene risolto o per un gate rosso: stampi la segnalazione sotto `Da decidere:`, con le tre uscite e la riga ``  motivo: decisa <uscita> dalla direttiva `<id>`, non eseguita: <perché>``. Lo scenario già scritto non viene rimosso.
-- **Una segnalazione che nasce da un rimedio** va sotto `Da decidere:`, con la riga `  motivo: nata da un rimedio`. Non la passi allo script: un rimedio che genera segnalazioni coperte avvierebbe un ciclo senza limite (§La valutazione).
-
-**Le segnalazioni decise vengono stampate fra la tabella e le segnalazioni aperte**, e l'umano non deve rispondere alle segnalazioni decise (§La visibilità delle decision):
-
-```
-Decise dalle tue direttive:
-
-**S{N}** — <la segnalazione, su una riga>
-  ☑ <uscita> · direttiva `<id>`
-
-Da decidere:
-
-**S{N}** — <la segnalazione, su una riga>
-  subito · task · ignora
-  motivo: <motivo>
-```
-
-- **Le due etichette compaiono solo con almeno una segnalazione decisa.** Una segnalazione che hai corretto di tua iniziativa va sotto `Da decidere:`.
-- **L'ordine è fisso**: chi rilegge il report attribuisce un `☑` alla segnalazione che lo precede, e un `☑` in fondo farebbe sembrare decisa l'ultima segnalazione aperta.
-- **La tabella comprende tutte le segnalazioni**, e la riga di sintesi riguarda solo le segnalazioni da decidere.
-- **Se ogni segnalazione ha l'uscita stabilita da una direttiva**, il titolo della sezione è `**🚦 Segnalazioni** — tutte decise`, e la sezione non contiene né la riga di sintesi né la parte `Da decidere:`.
-
-### L'antenato che decide prima dell'umano
-
-**Con almeno una segnalazione aperta, subito prima di stampare la sezione, invia la richiesta all'antenato.** Un antenato della task, cioè una task lungo la catena dei `**Parent Task**`, può avere una delega permanente dell'umano sulle segnalazioni: una direttiva `judgment`. Lo script cerca l'antenato più vicino che ha una direttiva di questo tipo e richiede al deck una session di quell'antenato (`directives-contract.md` di factory, §Il parent). Contratto: `${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`.
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" request <id> --skill checkpoint-perimeter <<'SEGNALAZIONI'
-<la sezione, identica a quella che stamperai>
-SEGNALAZIONI
-```
-
-- **La sezione va passata intera.** Lo script inoltra solo le segnalazioni su cui la session dell'antenato può decidere, ed esclude quelle con l'uscita già stabilita da una direttiva e quelle riservate all'umano, che portano la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`.
-- **Ogni riga `REPORT|<testo>` va aggiunta in fondo alla sezione**, dopo l'ultima `S{N}`, senza il prefisso `REPORT|`. Se lo script non stampa righe di questo tipo, la sezione resta invariata.
-- **Nessun valore di `REQUEST=` modifica il resto del report.** La sezione viene stampata intera, con le tre uscite di ogni segnalazione aperta, e il turno si chiude senza attendere la risposta dell'antenato (`directives-contract.md` di factory, §L'umano).
-- **Un exit diverso da zero non interrompe il report**: in fondo alla sezione va aggiunta la riga `⚠ Segnalazioni non inoltrate: <messaggio dello script>`.
-
-### La risposta dell'umano
-
-La risposta è in prosa libera e la leggi nel turno successivo. Prima di scrivere il primo scenario leggi per intero `triage-format.md`, che contiene le regole della risposta, identiche a quelle di `run-task` e `checkpoint-task`: nessun default, l'approfondimento alla lettera, «subito» e «task» operativi, ogni rifiuto letto come uscita «ignora», l'uscita «ignora» accompagnata dall'anchor e l'uscita in un altro progetto. Ogni scenario viene scritto con questo comando:
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|ignora --chi umano \
-  --momento flusso --skill checkpoint-perimeter --gravita <gravità> --semplicita <semplicità> --bloccante "<bloccante>" \
-  [--ancora <path>]... --no-commit <<'SCENARIO'
-<la segnalazione, identica al testo della riga S{N}>
-<le parole dell'umano su quella segnalazione>
-SCENARIO
-```
-
-**Una risposta firmata «decise dall'orchestrator di T<id del perimetro orchestrabile> su delega dell'utente»** riporta sotto la firma, alla lettera, le parole con cui l'umano ha delegato l'orchestrator. Ogni scenario viene scritto con `--chi delega` e con quelle parole intere in `--delega`, e per il resto segue le regole dell'umano (`triage-format.md` §La decisione su delega). Se la firma non è seguita dalle parole, non scrivi nessuno scenario e lo dichiari nel testo finale, senza ripiegare su `umano` né su `agente`.
-
-```bash
-DELEGA="$(cat <<'DELEGA'
-<le parole della delega, dalla riga sotto la firma, intere>
-DELEGA
-)"
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/triage.sh" scenario --slug <slug> --uscita subito|task|ignora --chi delega \
-  --delega "$DELEGA" --momento flusso --skill checkpoint-perimeter --gravita <gravità> --semplicita <semplicità> \
-  --bloccante "<bloccante>" [--ancora <path>]... --no-commit <<'SCENARIO'
-<la segnalazione, identica al testo della riga S{N}>
-<le parole dell'orchestrator su quella segnalazione>
-SCENARIO
-```
-
-**Una risposta firmata «decise dalla session di <id del progetto>·T<antenato> su delega permanente dell'utente, direttiva <id della direttiva>»** proviene dalla session di un antenato e da sola non autorizza nulla: l'autorità risiede nel record della direttiva (`directives-contract.md` di factory, §Il parent), che verifichi prima di scrivere.
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" parent <id>
-```
-
-- **La verifica riesce** quando `PARENT=` nomina l'antenato della firma e una riga `DIRECTIVE=` riporta l'id della firma. Ogni scenario viene scritto come sopra, con il valore della riga `WORDS=` in `--delega` al posto delle parole del messaggio, e in più con `--directive <id della direttiva>`.
-- **La verifica fallisce** quando l'antenato o la direttiva non compaiono, oppure quando l'uscita di una segnalazione non è fra quelle elencate in `EXITS=`: in questo caso non scrivi lo scenario, non esegui nulla e lo dichiari nel testo finale.
-- **Una segnalazione che l'umano ha già deciso resta sua**: non registri e non esegui la decisione dell'antenato (`directives-contract.md` di factory, §La visibilità delle decision).
-- **Le segnalazioni che l'antenato lascia all'umano** vengono ristampate nella sezione `**🚦 Segnalazioni**` del testo finale, ciascuna con il pacchetto dell'antenato, e non vengono inviate una seconda volta (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md` §La risposta nella session della task).
-
-Poi esegui un solo commit per tutti gli scenari, con i path stampati dallo script:
-
-```bash
-source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
-  && lw_git_add_n_commit "triage(<id>): <N> scenari" <path>... \
-  && lw_git_push "$(lw_current_branch)"
-```
-
-Un'uscita decisa dall'umano, o da una sua direttiva, viene eseguita anche fuori dai confini del giro, nella forma indicata dalle parole dell'umano: con «subito, spostala in T<n>» la voce viene spostata nella sede delle nozioni della task child, con un commit separato. Il confine «i task file dei membri non si toccano» vale per il flusso del checkpoint, non per un'azione ordinata dall'umano o da una sua direttiva.

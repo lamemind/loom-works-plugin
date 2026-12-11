@@ -1,6 +1,6 @@
 ---
 name: show-waiting
-description: Stampa in chat la coda delle conversazioni che aspettano una risposta dell'utente, in ogni progetto: per ognuna il progetto, la task, il motivo (domanda o permesso, report con segnalazioni, preflight, domanda in prosa), da quanto aspetta e dove si risponde, con l'attesa più lunga in testa. È di sola lettura: non risponde a nessuna conversazione e non attiva nessuna tab. Da invocare quando l'utente chiede «cosa aspetta me?», «c'è qualcosa che aspetta me?», «quali conversazioni mi aspettano?», «chi aspetta una mia risposta?».
+description: Stampa in chat la coda delle conversazioni che aspettano una risposta dell'utente, in ogni progetto: per ognuna il progetto, la task, il motivo (domanda o permesso, preflight, domanda in prosa), da quanto aspetta e dove si risponde, con l'attesa più lunga in testa. È di sola lettura: non risponde a nessuna conversazione e non attiva nessuna tab. Da invocare quando l'utente chiede «cosa aspetta me?», «c'è qualcosa che aspetta me?», «quali conversazioni mi aspettano?», «chi aspetta una mia risposta?».
 argument-hint: "[filtro]"
 allowed-tools: Bash(*)
 ---

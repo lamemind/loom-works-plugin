@@ -65,7 +65,7 @@ Leggi anche `{docs_root}/tasks.md` per ricavare la Prog di ogni membro e l'Execu
 
 **Lo stato dei membri si legge da `tasks.md` e dai loro task file, mai dal file del perimetro orchestrabile.** Un'epica o una lista custom che contiene una colonna di stato o una cifra ricopiata da un membro viola il formato (`perimeter-format.md` §Nessuna copia): la copia non è più aggiornata dopo la prima modifica. Se ne trovi una, segnala la divergenza come incongruenza da correggere nel file, e scrivi il recap con il dato vero.
 
-**La Prog di `tasks.md` non basta** a stabilire a che punto è un membro. Il glifo `🟢 Ready` distingue ormai una task con il preflight fatto da una task intatta, ma viene scritto solo da `preflight-task`, e solo nelle esecuzioni successive al suo rilascio: una task child il cui preflight è stato eseguito prima resta `🔵` senza alcuna segnalazione. Il verdetto sullo stato si ricava quindi dal task file — blocco `### Preflight` in `## Decisions` — e la Prog vale come conferma, non come fonte.
+**La Prog di `tasks.md` non basta** a stabilire a che punto è un membro. Il glifo `🟢 Ready` distingue ormai una task con il preflight fatto da una task intatta, ma viene scritto solo da `preflight-task`, e solo nelle esecuzioni successive al suo rilascio: una task child il cui preflight è stato eseguito prima resta `🔵` senza alcun avviso. Il verdetto sullo stato si ricava quindi dal task file — blocco `### Preflight` in `## Decisions` — e la Prog vale come conferma, non come fonte.
 
 ## 3. Il recap — in quest'ordine
 

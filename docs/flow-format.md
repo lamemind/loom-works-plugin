@@ -47,9 +47,9 @@ CHECKPOINT=libero | T71 00000003
 CICLI=3 chiusi · 1 dall'ultimo checkpoint del perimetro orchestrabile
 MEMBRO|T71|run attesa|dlv=2|sessione=00000003|titolo=…
 MEMBRO|T74|nessun passo|fermo=premessa decaduta
-RISVEGLIO|183|segnalazioni|T71|00000003|<prima riga del testo finale>
+RISVEGLIO|183|domanda|T71|00000003|<prima riga del testo finale>
 --- T71
-181 T71 turno 1 run · turno chiuso · segnalazioni · .claude/loom/headless/<sessionId>.out.json
+181 T71 turno 1 run · turno chiuso · domanda · .claude/loom/headless/<sessionId>.out.json
 182 T71 passo run → attesa · 00000003
 --- -
 179 git root ● main: run(T71): DLV2 …
@@ -102,19 +102,12 @@ Ogni passo è una conversazione headless (`loom-deck-headless open … --orchest
 | Passo | Chiuso quando | Prova su disco |
 |---|---|---|
 | preflight | `✅ Preflight completato` o `🛫 Nessuna ambiguità rilevata` | un blocco datato in `## Decisions`, non a premessa decaduta |
-| run | `🚦 Segnalazioni — nessuna` o `🚦 Segnalazioni — tutte decise` → lo script chiede il checkpoint | tutti i DLV del perimetro eseguibile del run spuntati |
-| checkpoint | `🚦 Segnalazioni — nessuna` o `🚦 Segnalazioni — tutte decise` | un `### Avanzamento` in più dal checkpoint chiesto |
+| run | `🚦 Segnalazioni — nessuna` → lo script chiede il checkpoint | tutti i DLV del perimetro eseguibile del run spuntati |
+| checkpoint | `🚦 Segnalazioni — nessuna` | un `### Avanzamento` in più dal checkpoint chiesto |
 
-`tutte decise` è il titolo di un report le cui segnalazioni sono state decise tutte dalle direttive dell'utente (`triage-format.md` §Le direttive): nessuna aspetta una risposta. Con una sola segnalazione aperta il titolo non ha quella coda, e lo script sveglia l'orchestrator.
-
-Le due righe che la riga dell'organigramma chiede a ogni conversazione aperta dall'orchestrator:
-
-- `❓ Domanda per l'orchestrator` — il turno chiede qualcosa. Vince su ogni altra riga, anche sulla riga fissa di un report.
-- `✅ Risposte registrate` — il turno ha scritto gli scenari delle risposte alle segnalazioni, dell'orchestrator o della session di un antenato (`escalation-format.md`), e nessuna segnalazione resta all'utente. Su un run vale come il run pulito (checkpoint, coi DLV spuntati); su un checkpoint lo chiude.
+Alle conversazioni avviate dall'orchestrator viene richiesta, con la riga dell'organigramma, una riga fissa per i turni che terminano con una domanda: `❓ Domanda per l'orchestrator`. Questa riga prevale su ogni altra, anche sulla riga fissa di un report.
 
 **Il genere di un turno** lo dice il suo prompt: il primo turno ha l'azione con cui `open` l'ha aperto; un turno dopo è un checkpoint, un preflight o un run se il prompt porta `/loom-works:checkpoint-task`, `/loom-works:preflight-task` o `/loom-works:run-task`, altrimenti è una **risposta**. Una risposta si legge come il passo che segue: dopo un preflight è un preflight, dopo un checkpoint un checkpoint, dopo un run un run. Ne discende che **un messaggio dell'orchestrator che nomina una skill è un turno di quella skill**: le risposte alle domande non nominano `checkpoint-task`, e la richiesta di checkpoint lo nomina.
-
-Una risposta può arrivare anche senza l'orchestrator: la session di un antenato la invia alla conversazione del membro (`escalation-format.md` §La consegna), e lo script legge quel turno con le stesse regole.
 
 Un turno ripreso dall'utente in una tab dal deck non lo legge nessuno: lo script aspetta che la tab si chiuda.
 
@@ -125,7 +118,6 @@ Una riga `risveglio` porta il motivo, il membro, la sessione e la prima riga del
 | Motivo | Cosa è successo | Il membro |
 |---|---|---|
 | `domande` · `proposte` | un preflight chiude con delle `D{N}`, o con sole `P{N}` | passo in attesa |
-| `segnalazioni` | un report chiude con delle `S{N}`, oppure un turno di risposte lascia all'utente quelle che un antenato non ha deciso | passo in attesa; un checkpoint con segnalazioni tiene il posto del checkpoint |
 | `domanda` | la riga `❓ Domanda per l'orchestrator` | passo in attesa |
 | `dlv aperti` | un run chiude con la riga fissa e un DLV del suo perimetro eseguibile aperto | passo in attesa |
 | `non classificato` | nessuna riga fissa, o la riga senza la prova su disco | passo in attesa |

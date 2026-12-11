@@ -76,7 +76,7 @@ Serve dove il piano decide diversamente dai file: `run` su una task S o M ancora
 Le task che il membro aspetta prima di **ogni** suo passo, preflight compreso. Tre forme:
 
 - `"T21"` — dopo la chiusura di T21: la sua Prog è ✔️. Una task di un altro repo si scrive `"antfarm·T21"`, e la sua Prog si legge nel `tasks.md` del suo repo.
-- `"T21:2,4"` — dopo i DLV 2 e 4 di T21, spuntati e **chiusi a ciclo finito**: se T21 è un membro, il ciclo che li ha chiusi deve aver finito il checkpoint e le risposte alle sue segnalazioni. Una task con segnalazioni in sospeso non fa da base a nessuna.
+- `"T21:2,4"` — dopo i DLV 2 e 4 di T21, spuntati e **chiusi a ciclo finito**: se T21 è un membro, il ciclo che li ha chiusi deve aver finito il checkpoint. Una task con un ciclo ancora aperto non fa da base a nessuna.
 - `"*"` — dopo la chiusura di tutti gli altri membri, compresi quelli seguiti dall'umano.
 
 Un id di task porta l'`id` del suo progetto quando sta in un altro repo, in ogni forma: `"antfarm·T21"`, `"antfarm·T21:2,4"`. L'`id` del proprio progetto davanti a un id vale come il solo id, e `verify` li confronta dopo averli ridotti alla stessa forma: `"loom-works·T12"` e `"T12"` in loom-works sono lo stesso membro, e due voci così sono un membro ripetuto.

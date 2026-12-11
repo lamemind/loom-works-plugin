@@ -21,10 +21,9 @@ A ogni giro di `--poll-seconds`, in quest'ordine:
   7. il keep-alive della cache dell'orchestrator.
 
 Ogni decisione che chiede un giudizio diventa una riga `risveglio`: domande,
-segnalazioni, esiti non classificati, errori, permessi negati, un piano che non
-vale, un giro che non ha più niente da lanciare, la soglia di contesto, gli
-eventi di una tab dell'orchestrator. Il resto lo porta lo script, senza
-svegliare nessuno.
+esiti non classificati, errori, permessi negati, un piano che non vale, un giro
+che non ha più niente da lanciare, la soglia di contesto, gli eventi di una tab
+dell'orchestrator. Il resto lo porta lo script, senza svegliare nessuno.
 
 Senza un orchestrator vivo lo script non apre passi e non manda messaggi: i
 turni in corso finiscono, il loro esito si scrive, e i risvegli aspettano chi si
@@ -67,8 +66,7 @@ CHECKPOINT_MESSAGE = """Checkpoint del ciclo: lancia /loom-works:checkpoint-task
 
 {why} Il ciclo passa quindi al checkpoint in questa conversazione, che ha il contesto del run."""
 CHECKPOINT_WHY = {
-    "run": "Il tuo run si è chiuso senza segnalazioni a cui rispondere e con tutti i DLV del suo perimetro eseguibile spuntati.",
-    "risposta": "Le risposte alle segnalazioni del tuo run sono registrate, e i DLV del suo perimetro eseguibile sono spuntati.",
+    "run": "Il tuo run si è chiuso con tutti i DLV del suo perimetro eseguibile spuntati.",
     "ordine": "L'orchestrator ha letto il tuo ultimo turno e lascia proseguire il ciclo.",
 }
 
@@ -484,7 +482,7 @@ class Engine:
             self.write_step(step, fase="chiuso", turno=turn, genere=genre, corrente=None)
         elif verdict.outcome == "checkpoint":
             self.write_step(step, fase="coda", turno=turn, genere=genre, corrente=None,
-                            motivo_checkpoint="risposta" if genre == "risposta" else "run")
+                            motivo_checkpoint="run")
         else:
             self.write_step(step, fase="attesa", turno=turn, genere=genre, corrente=None)
             detail = first_line(text) or (outcome.get("reason") or "")
@@ -494,8 +492,8 @@ class Engine:
         """Il membro che tiene il checkpoint, o `None`: un checkpoint alla volta
         in tutto il perimetro orchestrabile, perché due insieme fanno gara su `tasks.md` e su
         git. Lo tiene un passo di checkpoint aperto, una richiesta di
-        checkpoint in corso, un turno di checkpoint in corso, un checkpoint con
-        segnalazioni che aspetta le risposte."""
+        checkpoint in corso, un turno di checkpoint in corso, un checkpoint che
+        aspetta una risposta."""
         for member, step in self.round.open_steps().items():
             if step["passo"] == "checkpoint" or step["fase"] == "checkpoint" or step.get("corrente") == "checkpoint" \
                     or (step.get("genere") == "checkpoint" and step["fase"] in ("attesa", "turno")):
@@ -509,7 +507,9 @@ class Engine:
         holder = self.checkpoint_holder()
         if holder is not None and holder != member:
             return
-        why = CHECKPOINT_WHY[step.get("motivo_checkpoint") or "run"]
+        # Un flusso avviato da una versione precedente può riportare un motivo che
+        # qui non c'è più.
+        why = CHECKPOINT_WHY.get(step.get("motivo_checkpoint"), CHECKPOINT_WHY["run"])
         # Il comando lo esegue la conversazione nel repo del membro: l'id è
         # quello del suo repo, l'orchestrator quello che lei conosce.
         message = CHECKPOINT_MESSAGE.format(member=task_refs.task_number(member), head=self.identity(member), why=why)

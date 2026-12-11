@@ -3,9 +3,9 @@ flow_turns — l'esito di un turno headless, letto dallo script del flusso.
 
 Classificazione a lista bianca. Un passo è chiuso solo su due prove insieme:
 la riga fissa che la skill scrive a fine turno e lo stato atteso su disco.
-Tutto il resto sveglia l'orchestrator: domande, segnalazioni, un preflight con
-sole proposte, una premessa decaduta, un errore, un permesso negato, ogni testo
-che lo script non riconosce. Un testo riconosciuto per esclusione — «non vedo
+Tutto il resto sveglia l'orchestrator: domande, un preflight con sole proposte,
+una premessa decaduta, un errore, un permesso negato, ogni testo che lo script
+non riconosce. Un testo riconosciuto per esclusione — «non vedo
 domande, quindi è chiuso» — sbaglia in silenzio alla prima skill che cambia
 forma; uno riconosciuto per inclusione, nel caso peggiore, sveglia
 l'orchestrator una volta di troppo.
@@ -14,17 +14,12 @@ Le righe fisse:
 
   ✅ Preflight completato             preflight-task, decisioni congelate
   🛫 Nessuna ambiguità rilevata       preflight-task, nessuna decisione
-  🚦 Segnalazioni — nessuna           run-task e checkpoint-task, nessuna
-                                      segnalazione nel report
-  🚦 Segnalazioni — tutte decise      le direttive dell'utente le hanno decise
-                                      tutte, e nessuna aspetta una risposta
-  ✅ Risposte registrate              un turno che ha registrato le risposte alle
-                                      segnalazioni, e non ne lascia all'utente
+  🚦 Segnalazioni — nessuna           run-task e checkpoint-task
   ❓ Domanda per l'orchestrator       un turno che chiude su una domanda: vince
                                       su ogni altra riga
 
-Le ultime due le chiede la riga dell'organigramma (`inject-orchestrator.sh`) a
-ogni conversazione aperta dall'orchestrator.
+L'ultima la chiede la riga dell'organigramma (`inject-orchestrator.sh`) a ogni
+conversazione aperta dall'orchestrator.
 
 Il genere di un turno lo dice il suo prompt: il primo turno ha l'azione con cui
 `loom-deck-headless open` l'ha aperto, un turno successivo lo slash command che
@@ -36,12 +31,10 @@ un checkpoint, dopo un run un run.
 import re
 
 QUESTION_LINE = "❓ Domanda per l'orchestrator"
-ANSWERS_LINE = "✅ Risposte registrate"
 PREFLIGHT_DONE = ("✅ Preflight completato", "🛫 Nessuna ambiguità rilevata")
-SIGNALS_CLOSED = re.compile(r"^🚦\s*Segnalazioni\s*[—–-]+\s*(?:nessuna|tutte decise)\.?$")
+SIGNALS_CLOSED = re.compile(r"^🚦\s*Segnalazioni\s*[—–-]+\s*nessuna\.?$")
 QUESTION_ITEM = re.compile(r"^(?:[-*]\s*)?D\d+\b")
 PROPOSAL_ITEM = re.compile(r"^(?:[-*]\s*)?P\d+\b")
-SIGNAL_ITEM = re.compile(r"^(?:[-*]\s*)?S\d+\b")
 SKILL_PROMPTS = (("/loom-works:checkpoint-task", "checkpoint"), ("/loom-works:preflight-task", "preflight"),
                  ("/loom-works:run-task", "run"))
 STEP_KINDS = ("preflight", "run", "checkpoint")
@@ -133,17 +126,13 @@ def classify(step_kind, genre, last_genre, outcome_class, text, facts):
         if count_items(text, PROPOSAL_ITEM):
             return wake("proposte")
         return wake("non classificato")
-    clean_line = signals_closed(text) or (genre == "risposta" and has_line(text, ANSWERS_LINE))
+    clean_line = signals_closed(text)
     if effective == "run":
         if clean_line and facts.get("scope_done"):
             return Verdict("checkpoint")
         if clean_line:
             return wake("dlv aperti")
-        if count_items(text, SIGNAL_ITEM):
-            return wake("segnalazioni")
         return wake("non classificato")
     if clean_line and facts.get("progress_grew"):
         return Verdict("chiuso")
-    if count_items(text, SIGNAL_ITEM):
-        return wake("segnalazioni")
     return wake("non classificato")

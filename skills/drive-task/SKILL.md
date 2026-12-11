@@ -1,6 +1,6 @@
 ---
 name: drive-task
-description: Fa avanzare una task di un passo sotto la guida della conversazione che lo chiede: lancia headless, senza tab, un preflight o un run col contesto che la conversazione ha costruito con l'utente, attende la fine di ogni turno, riporta in chat le domande del preflight o le segnalazioni del run e invia le risposte, col via dell'utente o da sé sotto una delega data dall'utente («con delega»). Un run porta con sé il proprio checkpoint, nella stessa conversazione headless, come il ciclo di lavoro dell'orchestrator. Agisce su un passo di una task, non su un perimetro orchestrabile. Registra in `.claude/loom/drive/` del progetto, ignorata da git, chi guida il passo, e al rilancio riprende da questa registrazione il passo già aperto. Non scrive mai nei task file né in un file tracciato. Da invocare quando l'utente dice «lancia il preflight di T66 e rispondi tu», «drive-task T66 preflight», «fai il preflight di T220 con delega», «drive-task T71 run 1-3», «lancia il run di T71 in headless con delega».
+description: Esegue un passo di una task sotto la guida della conversazione che lo richiede: lancia headless, senza tab, un preflight o un run con il contesto che la conversazione ha costruito con l'utente, attende la fine di ogni turno, riporta in chat le domande del preflight o del run e invia le risposte, con il via dell'utente o in autonomia sotto una delega dell'utente («con delega»). Un run comprende il proprio checkpoint, nella stessa conversazione headless, come il ciclo di lavoro dell'orchestrator. Agisce su un passo di una task, non su un perimetro orchestrabile. Registra in `.claude/loom/drive/` del progetto, ignorata da git, chi guida il passo, e al rilancio riprende da questa registrazione il passo già avviato. Non scrive mai nei task file né in un file tracciato. Da invocare su richieste come «lancia il preflight di T66 e rispondi tu», «drive-task T66 preflight», «fai il preflight di T220 con delega», «drive-task T71 run 1-3», «lancia il run di T71 in headless con delega».
 argument-hint: "<TaskID> preflight|run [perimetro eseguibile] [con delega]"
 allowed-tools: Bash(*), Read, Write, PushNotification
 ---
@@ -12,10 +12,10 @@ $ARGUMENTS
 
 ## Il ruolo
 
-Una conversazione che ha ragionato con l'utente su un tema ha in mano un contesto che una task può usare: le decisioni già prese, le parole dell'utente, i rimandi ai file giusti. `drive-task` usa quel contesto per far avanzare la task di **un passo**: lo lancia **headless** — un processo `claude -p` senza tab, con `loom-deck-headless` —, aspetta che il turno finisca e porta qui le domande e le segnalazioni del passo, invece che in una tab che nessuno guarda. Le risposte partono da qui.
+Una conversazione che ha ragionato con l'utente su un tema conosce un contesto utile a una task: le decisioni già prese, le parole dell'utente, i rimandi ai file giusti. `drive-task` usa quel contesto per eseguire **un passo** della task: lancia il passo **headless**, cioè con un processo `claude -p` senza tab avviato da `loom-deck-headless`, attende la fine del turno e riporta qui le domande del passo, invece di lasciarle in una tab che nessuno guarda. Le risposte vengono inviate da questa conversazione.
 
-- **Un passo, una task.** I passi sono due: `preflight`, e `run` su un perimetro eseguibile di DLV. Un run è un **ciclo di lavoro** intero: il run, le risposte alle segnalazioni del suo report, il checkpoint nella stessa conversazione headless e le risposte alle segnalazioni del checkpoint (§6). Un perimetro orchestrabile di più task, un'epica o una lista custom, si porta avanti con `orchestrate-perimeter`.
-- **Non risponde da sé**, salvo delega: prepara la risposta e la manda col via dell'utente (§5). Con la delega manda da sé le risposte che le parole dell'utente coprono, e scala le altre; sulle segnalazioni sceglie lei l'uscita di ognuna (§6).
+- **Un passo, una task.** I passi sono due: `preflight` e `run`, quest'ultimo su un perimetro eseguibile di DLV. Un run è un **ciclo di lavoro** intero: comprende il run, il checkpoint nella stessa conversazione headless e le risposte alle domande di entrambi (§6). Un perimetro orchestrabile di più task, cioè un'epica o una lista custom, viene eseguito con `orchestrate-perimeter`.
+- **Non risponde da sé**, salvo delega: prepara la risposta e la invia con il via dell'utente (§5). Con la delega invia in autonomia le risposte coperte dalle parole dell'utente, e inoltra le altre domande all'utente.
 - **Non scrive mai nei task file né in un file tracciato.** Il preflight, il run e il checkpoint scrivono nel task file e committano; questa conversazione scrive solo il proprio stato, in `.claude/loom/drive/T<id>.md`, ignorata da git (§Lo stato su disco).
 
 Le regole su firma, delega e azioni che restano all'utente sono quelle dell'orchestrator (`${CLAUDE_PLUGIN_ROOT}/skills/orchestrate-perimeter/SKILL.md` §3), applicate a un passo solo: niente monitor, niente perimetro orchestrabile, niente checkpoint del perimetro. Il ciclo di un run lo porta questa conversazione al posto dello script del flusso (§6).
@@ -117,7 +117,7 @@ Il testo porta tre cose, e nient'altro:
 
 1. **le decisioni già prese con l'utente**, con le sue parole, citate alla lettera;
 2. **i rimandi a ciò che sta su disco**: task file, sezione, path, decisioni congelate altrove («le decisioni da cui nasce T66 stanno in T57 §Decisions D18–D43»);
-3. **chi risponde e come**: su un preflight «Le domande le legge la conversazione `<SID corto>`, che ha lanciato il passo: scrivile in chat a fine turno, nel blocco finale del preflight», su un run «Le segnalazioni del report le legge la conversazione `<SID corto>`, che ha lanciato il passo»; poi «Risponde col via dell'utente», oppure «Risponde da sé su delega dell'utente».
+3. **chi risponde e come**: su un preflight «Le domande vengono lette dalla conversazione `<SID corto>`, che ha lanciato il passo: scrivile in chat a fine turno, nel blocco finale del preflight», su un run «Il report viene letto dalla conversazione `<SID corto>`, che ha lanciato il passo»; poi «Risponde con il via dell'utente», oppure «Risponde in autonomia su delega dell'utente».
 
 **Una conclusione di questa conversazione che l'utente non ha detto entra marcata**: «conclusione di questa conversazione, non dell'utente». Senza la marca il passo la prenderebbe per una decisione dell'utente: un preflight non porrebbe la domanda e congelerebbe una scelta che nessuno ha preso, un run la eseguirebbe. Nessun riassunto della conversazione: il resto il passo lo trova nei file.
 
@@ -161,7 +161,7 @@ L'uscita del comando d'attesa è quella di `status`, e il suo stdout porta l'esi
 | `1` | `errore` | il motivo (`motivo:`): riportalo, nessun ritento |
 | `2` | — | sessione ignota o riga sbagliata: riportala, nessun ritento |
 
-**`turno chiuso` non dice che il passo è finito.** In `claude -p` lo strumento `AskUserQuestion` non esiste: il passo scrive domande, proposte e segnalazioni nel testo finale e chiude il turno, con l'esito di ogni altro turno. Il testo finale si legge sempre. Su un run il testo si legge con le regole del ciclo (§6).
+**`turno chiuso` non significa che il passo è finito.** In `claude -p` lo strumento `AskUserQuestion` non esiste: il passo scrive domande e proposte nel testo finale e conclude il turno, con lo stesso esito di ogni altro turno. Il testo finale viene letto sempre, e su un run viene letto con le regole del ciclo (§6).
 
 **`permesso negato` ferma il passo, anche se il testo finale dice che il lavoro è fatto**: un lavoro chiuso dopo un rifiuto è passato per una via che nessuno ha approvato. Di' all'utente strumento e input di ogni chiamata negata, come li stampa `status`, e la via: riprendere la conversazione in una tab dal deck con ⏎, dove l'utente approva. Nessun `reply` che riformuli la richiesta, nemmeno sotto delega.
 
@@ -173,11 +173,11 @@ A turno chiuso con domande, scrivi in chat:
 - **le domande coperte**, con la risposta che proponi — o che hai inviato, sotto delega — e il perché;
 - **le proposte `P{N}` del preflight**, tutte, una riga l'una con la scelta.
 
-Il resto del recap non si ricopia: sta nella conversazione del passo, che l'utente apre dal deck con ⏎. Il silenzio accetta una proposta solo se chi può smentirla l'ha vista, e l'output di `status` lo legge questa conversazione, non l'utente: per questo le proposte arrivano in chat tutte. Le segnalazioni di un run e del suo checkpoint arrivano in chat allo stesso modo, con le regole di §6.
+Il resto del recap non viene ricopiato: si trova nella conversazione del passo, che l'utente raggiunge dal deck con ⏎. Il silenzio vale come accettazione di una proposta solo quando l'utente ha letto la proposta, e l'output di `status` viene letto da questa conversazione, non dall'utente: per questo motivo ogni proposta viene riportata in chat.
 
 Scrivi le domande in sospeso nello stato (`## Domande in sospeso`), e aggiorna la riga `turno:` del passo.
 
-Quando la risposta aspetta l'utente — il via, o una domanda che scala — avvisalo anche con `PushNotification`: una riga sotto i 200 caratteri, in testa ciò su cui agire («T66 (riordino factory): 2 domande del preflight aspettano te», «T71 (export CSV): 3 segnalazioni del run aspettano te»). Il turno del passo dura minuti, e nel frattempo l'utente può essere altrove: la sola riga in chat non lo raggiunge.
+Quando la risposta dipende dall'utente, perché serve il via o perché una domanda scala, avvisa l'utente anche con `PushNotification`: una riga sotto i 200 caratteri, che comincia con ciò su cui agire («T66 (riordino factory): 2 domande del preflight aspettano te», «T71 (export CSV): una domanda del run aspetta te»). Il turno del passo dura minuti, e nel frattempo l'utente può essere altrove: la sola riga in chat non basta.
 
 ### Coperta o da scalare
 
@@ -208,7 +208,7 @@ La delega accende l'invio senza via. Si accende in due modi, e vale **per il pas
 - **`con delega`** negli argomenti (§0): le parole della delega sono la riga di invocazione intera;
 - **a passo aperto, in questa chat**: «rispondi tu», «ti delego le risposte» — le parole della delega sono quella frase dell'utente, alla lettera. «Revoco la delega», «da qui le approvo io» la spengono.
 
-Scrivila nello stato (`## Delega`), con l'ora e le parole alla lettera, su una riga, e toglila alla revoca: dopo una compaction del contesto la ritrovi solo lì. Sotto la forma breve la copertura resta la stessa: la delega non allarga ciò che le parole dell'utente coprono. Sulle segnalazioni la delega va oltre la copertura (§6).
+Scrivi la delega nello stato (`## Delega`), con l'ora e le parole alla lettera, su una riga, e rimuovila alla revoca: dopo una compaction del contesto la delega si trova solo lì. Con la forma breve la copertura non cambia: la delega non allarga ciò che le parole dell'utente coprono.
 
 **Sotto delega** prepari la risposta come sopra, la scrivi in chat col perché di ogni scelta — l'utente legge cosa è stato deciso a suo nome —, e:
 
@@ -253,16 +253,16 @@ Uscita `0` → togli le domande inviate da `## Domande in sospeso`, scrivi la ri
 
 ## 6. Il ciclo del run
 
-Un run è il **ciclo di lavoro** dello script del flusso: run e checkpoint nella stessa conversazione, ognuno con le risposte alle segnalazioni del proprio report. Le regole del ciclo — quando un turno chiude un passo, quando parte la richiesta di checkpoint, quando il ciclo è chiuso — stanno in `${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md`, §Quando un passo parte (il paragrafo «Il ciclo di lavoro») e §La lettura di un turno. Leggi le due sezioni prima del primo `open` di un run, e applicale da lì: due descrizioni dello stesso ciclo divergono alla prima modifica, e questa sezione dice solo ciò che cambia quando il ciclo lo porta una conversazione al posto dello script.
+Un run è il **ciclo di lavoro** dello script del flusso: run e checkpoint nella stessa conversazione. Le regole del ciclo, cioè quando un turno completa un passo, quando parte la richiesta di checkpoint e quando il ciclo è completo, sono descritte in `${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md`, §Quando un passo parte (il paragrafo «Il ciclo di lavoro») e §La lettura di un turno. Prima del primo `open` di un run vanno lette le due sezioni, che contengono le regole da applicare: due descrizioni dello stesso ciclo divergono alla prima modifica, e questa sezione descrive solo ciò che cambia quando il ciclo viene eseguito da una conversazione al posto dello script.
 
-**Il lettore sei tu.** Il testo finale di ogni turno lo leggi da `status`, con l'allowlist di §La lettura di un turno: un passo è chiuso sulla riga fissa e sulla prova su disco insieme. La prova la misuri: i DLV del perimetro eseguibile con `task-deliverables.sh <TaskID> --scope "<SCOPE_RESOLVED>"`, l'avanzamento del checkpoint come un `### Avanzamento` in più nel task file rispetto al conteggio scritto nello stato alla richiesta. Le due righe che la riga dell'organigramma chiede, `✅ Risposte registrate` e `❓ Domanda per l'orchestrator`, qui non arrivano, perché il passo non è aperto da un orchestrator: un turno di risposte alle segnalazioni lo riconosci dal testo, che nomina gli scenari scritti e il loro commit, e una domanda dal testo che la pone.
+**Il lettore sei tu.** Leggi il testo finale di ogni turno da `status`, con l'allowlist di §La lettura di un turno: un passo è completo solo con la riga fissa e la prova su disco insieme. Misura la prova: i DLV del perimetro eseguibile con `task-deliverables.sh <TaskID> --scope "<SCOPE_RESOLVED>"`, l'avanzamento del checkpoint come un `### Avanzamento` in più nel task file rispetto al conteggio scritto nello stato alla richiesta. La riga `❓ Domanda per l'orchestrator` qui non compare, perché viene richiesta solo alle conversazioni avviate da un orchestrator: una domanda si riconosce dal testo che la contiene.
 
-**La richiesta di checkpoint la mandi tu**, subito e senza via: nei due casi in cui la manda lo script — un run chiuso con «🚦 Segnalazioni — nessuna» o «🚦 Segnalazioni — tutte decise» e coi DLV del perimetro eseguibile spuntati, oppure le risposte alle segnalazioni del run registrate e i DLV spuntati — e su un DLV che il run lascia all'utente (sotto). È l'unico messaggio che parte senza il via dell'utente e senza delega: l'utente l'ha chiesto lanciando il run. Prima del `reply` scrivi nello stato `- fase: checkpoint dal turno <n> · avanzamenti <m>`, con `<n>` il numero del turno che la richiesta apre (quello della riga `turno:` più uno) e `<m>` le righe `### Avanzamento` del task file in quel momento; un rifiuto del `reply` riporta la riga a `- fase: run`.
+**La richiesta di checkpoint viene inviata da questa conversazione**, subito e senza via, in due casi: quando la invierebbe lo script, cioè dopo un run completato con la riga fissa e con i DLV del perimetro eseguibile spuntati, e quando il run lascia un DLV all'utente (sotto). È l'unico messaggio inviato senza il via dell'utente e senza delega, perché l'utente ha già richiesto il checkpoint lanciando il run. Prima del `reply` scrivi nello stato `- fase: checkpoint dal turno <n> · avanzamenti <m>`, con `<n>` il numero del turno che la richiesta avvia (quello della riga `turno:` più uno) e `<m>` le righe `### Avanzamento` del task file in quel momento; dopo un rifiuto del `reply` riscrivi la riga come `- fase: run`.
 
 ```
 Checkpoint del ciclo: lancia /loom-works:checkpoint-task T<id> — richiesta automatica della conversazione <SID corto> che guida il passo.
 
-<il perché: «Il tuo run si è chiuso senza segnalazioni a cui rispondere e con tutti i DLV del suo perimetro eseguibile spuntati.», o «Le risposte alle segnalazioni del tuo run sono registrate, e i DLV del suo perimetro eseguibile sono spuntati.», o «La conversazione che guida il passo ha letto il tuo ultimo turno e lascia proseguire il ciclo.»> Il ciclo passa quindi al checkpoint in questa conversazione, che ha il contesto del run.
+<il perché: «Il tuo run si è chiuso con tutti i DLV del suo perimetro eseguibile spuntati.», o «La conversazione che guida il passo ha letto il tuo ultimo turno e lascia proseguire il ciclo.»> Il ciclo passa quindi al checkpoint in questa conversazione, che ha il contesto del run.
 ```
 
 **Gli altri esiti li giudichi come l'orchestrator**, con la tabella dei motivi di `orchestrate-perimeter` §2; gli ordini che l'orchestrator dà allo script diventano azioni tue:
@@ -273,58 +273,6 @@ Checkpoint del ciclo: lancia /loom-works:checkpoint-task T<id> — richiesta aut
 
 **Un passo fermo resta com'è**: lo dici all'utente col motivo, scrivi nello stato `turno: <n> · fermo · <motivo>`, e non mandi niente. Nessun ritento: un secondo tentativo su una causa non capita ripete il guasto, e può ripetere anche ciò che il primo ha già scritto. Il passo riparte quando l'utente lo dice: con un messaggio che porta le sue parole, o riprendendo la conversazione in una tab dal deck.
 
-### Le segnalazioni
-
-Un report di run o di checkpoint che chiude con delle `S{N}` aperte ferma il ciclo finché non arrivano le risposte. Le `S{N}` sotto `Decise dalle tue direttive:` hanno già un'uscita, che la session del passo ha eseguito: le porti in chat come il report le stampa, senza proporre niente, e non le metti nel messaggio di risposta. Per le aperte porti in chat la riga di sintesi e la tabella delle segnalazioni del report, copiate come il report le stampa, perché l'utente decide leggendo i tre valori di ogni riga: gravità, semplicità del rimedio e bloccante. Un report senza tabella non ne ha da copiare. Poi porti ogni `S{N}`, con la sua riga del report, e la risposta che proponi: l'uscita — `subito` · `task` · `ignora` — col perché; sull'`ignora` l'ancora, cioè il path che la segnalazione tocca, che scrivi tu nella riga se la segnalazione non lo nomina. Le scrivi nello stato (`## Domande in sospeso`) come le domande, e avvisi l'utente con `PushNotification` quando la risposta aspetta lui (§5).
-
-- **Senza delega** → prima l'antenato della task, poi l'utente (sotto, L'antenato prima dell'utente; `directives-contract.md` di factory, §Il parent). Quando la decisione spetta all'utente, proposta e via, come per le domande (§5): l'utente risponde in prosa, e le sue parole su ogni segnalazione entrano nella sua riga, alla lettera.
-- **Sotto delega** → scegli tu l'uscita di ogni segnalazione, col metro dell'orchestrator (`orchestrate-perimeter` §3, La delega dell'utente), scrivi in chat il perché di ognuna e mandi subito. La copertura di §5 vale per le domande, non per le segnalazioni: sotto delega una segnalazione non scala perché l'utente non ne ha parlato. Scalano solo i tre casi che restano sempre all'utente (§5) e le segnalazioni riservate all'utente.
-- **Le segnalazioni riservate all'utente** sono quelle con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa`: scalano anche sotto delega, perché una direttiva dell'utente prevale sul giudizio di chi guida (`directives-contract.md` di factory, §La valutazione), e non passano dall'antenato. Seguono proposta e via.
-
-**L'antenato prima dell'utente.** Un antenato della task può avere una direttiva `judgment`, cioè una delega permanente dell'utente sulle segnalazioni delle sue task (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`). Senza delega in questa chat, invia la richiesta all'antenato per conto del passo:
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" --project-root "<PROJECT_ROOT>" request <TaskID> --guide \
-  --session <sessionId del passo> --skill run-task|checkpoint-task <<'SEGNALAZIONI'
-<la sezione 🚦 Segnalazioni del report, copiata>
-SEGNALAZIONI
-```
-
-Lo script inoltra le sole segnalazioni che l'antenato può decidere, anche quando la sezione ne contiene altre. Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
-
-- **`inviata`** → porti in chat le segnalazioni inoltrate senza proporre risposte, scrivi nello stato `turno: <n> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e aspetti con un comando Bash in background (`run_in_background: true`, timeout `7200000` ms):
-
-  ```bash
-  loom-deck-escalate status <REQUEST_ID> --wait 7000 --root "<PARENT_ROOT>"
-  ```
-
-  Uscita `0`: la session dell'antenato ha risposto alla session del passo, che sta registrando le decisioni in un turno nuovo. Aspetta la fine di quel turno (§4) e leggilo: le segnalazioni che l'antenato ha lasciato all'utente vi compaiono con un pacchetto, e per quelle valgono proposta e via. Un'altra uscita: riporta il motivo, poi proposta e via su tutte.
-- **`nessuna`**, **`rifiutata`** o un exit diverso da zero → proposta e via.
-
-L'utente può rispondere mentre l'antenato decide: mandi la sua risposta come sempre, e la session del passo non registra la decisione dell'antenato sulle stesse segnalazioni (`directives-contract.md` di factory, §La visibilità delle decision). Una segnalazione passa dall'antenato una volta sola: quelle che chiudono un turno di risposte vanno all'utente.
-
-Il messaggio parte con `reply`, come in §5:
-
-```
-Risposte alle segnalazioni di T<id> — approvate dall'utente, inviate dalla conversazione <SID corto> che guida il passo.
-
-S1 → subito: <le parole dell'utente>
-S2 → ignora
-```
-
-```
-Risposte alle segnalazioni di T<id> — decise dalla conversazione <SID corto> che guida il passo, su delega dell'utente.
-<le parole della delega, intere>
-Scrivi gli scenari di triage con --chi delega e la riga sopra, intera, in --delega.
-
-S1 → subito: <le tue parole: cosa fare, e perché>
-S2 → ignora: <le tue parole>
-```
-
-La sessione del passo riconosce le due firme (`run-task` §8, `checkpoint-task` §Segnalazioni, `triage-format.md` §La decisione su delega): con la prima scrive scenari `umano`, con la seconda scenari `delega`. Le parole dopo l'uscita diventano l'approfondimento dello scenario: scrivile per chi le leggerà senza questa conversazione. Valgono le regole di §5 sul messaggio: la seconda forma appena una riga è decisa su delega, le parole della delega copiate intere dallo stato, la firma «approvate dall'utente» solo dopo il via.
-
-A risposte mandate la sessione del passo scrive gli scenari, esegue i `subito`, apre le `task` e chiude il turno: il turno dopo lo leggi come il passo che segue, run o checkpoint.
-
 ### Una domanda in prosa
 
 Un turno di run o di checkpoint che chiude su una domanda — il checkpoint chiede per esempio se impostare `drainable` — la porta in chat come una domanda del preflight, con la stessa regola di copertura (§5). Il messaggio apre con `Risposta alla tua domanda — approvata dall'utente, inviata dalla conversazione <SID corto> che guida il passo.`, oppure con `Risposta alla tua domanda — decisa dalla conversazione <SID corto> che guida il passo, su delega dell'utente.` e le parole della delega sulla riga sotto.
@@ -333,7 +281,7 @@ Un turno di run o di checkpoint che chiude su una domanda — il checkpoint chie
 
 **Il preflight** è finito quando il testo finale dice che le decisioni sono congelate e committate, e non chiede altro. Rileggi il blocco nuovo di `## Decisions` nel task file e il suo commit (`git log -1 --format='%h %s' -- <task file>`), e di' all'utente in una riga: il commit, quante decisioni e quante proposte.
 
-**Il run** è finito quando il ciclo è chiuso (§6): il checkpoint risulta pulito, o le risposte alle sue segnalazioni sono registrate. Rileggi i DLV (`task-deliverables.sh <TaskID>`), la Prog nel task file e il commit del checkpoint (`git log -1 --format='%h %s' -- <task file>`), e di' all'utente in una riga: i DLV chiusi, il commit, la Prog, e i DLV del perimetro eseguibile rimasti aperti col loro motivo.
+**Il run** è finito quando il ciclo è completo (§6), cioè quando il checkpoint risulta pulito. Rileggi i DLV (`task-deliverables.sh <TaskID>`), la Prog nel task file e il commit del checkpoint (`git log -1 --format='%h %s' -- <task file>`), e riporta all'utente in una riga i DLV chiusi, il commit, la Prog e i DLV del perimetro eseguibile ancora aperti, con il loro motivo.
 
 Poi la testa dello stato diventa `Stato: chiuso · SID`. La conversazione del passo resta nel deck sotto la sua task: è headless, non c'è niente da chiudere.
 
@@ -353,7 +301,7 @@ Task: T<id> · Created on <CREATED_ON>
 - passo: preflight | run
 - sessionId: <sessionId del passo>
 - titolo: <titolo>
-- turno: <n> · in corso | domande in sospeso | segnalazioni in sospeso | segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT> | risposte mandate | fermo · <motivo> | chiuso
+- turno: <n> · in corso | domande in sospeso | risposte mandate | fermo · <motivo> | chiuso
 - aperto alle: <ora>
 - perimetro: <SCOPE_RESOLVED> · <la spec dell'utente | tutti gli aperti>
 - fase: run | checkpoint dal turno <n> · avanzamenti <m>
@@ -362,10 +310,10 @@ Task: T<id> · Created on <CREATED_ON>
 - no | sì dal <ora>: «<le parole della delega>»
 
 ## Domande in sospeso
-- nessuna | D<n> | S<n> · <di cosa> · all'utente dal <ora>
+- nessuna | D<n> | domanda in prosa · <di cosa> · all'utente dal <ora>
 
 ## Risposte mandate
-- nessuna | turno <n> · D<n>, S<n> · approvate dall'utente | su delega
+- nessuna | turno <n> · D<n> | domanda in prosa · approvate dall'utente | su delega
 ```
 
 Le righe `perimetro:` e `fase:` le scrive solo un run. Le due righe di testa le legge `drive_state.py check` a ogni lancio. `Stato:` dice chi tiene il passo — `aperto`, `lasciato`, `chiuso` più il `sessionId` di chi lo guida —, `Task:` l'identità: l'id di una task purgata può tornare a una task nuova, e uno stato con un altro `Created on` vale come assente. Il titolare serve perché una headless ferma su domande non ha un processo, e fra due turni `reply` non rifiuta nessuno: senza, una seconda conversazione risponderebbe allo stesso passo mentre la prima aspetta ancora.
@@ -386,4 +334,4 @@ In una ripresa leggi lo stato con `Read` e riscrivi l'intestazione `Stato: apert
 loom-deck-headless status <STEP_SESSION> --root "<PROJECT_ROOT>"
 ```
 
-Con `in corso` passi all'attesa (§4); con `turno chiuso` leggi il testo finale secondo §5, da cui seguono le domande o le segnalazioni da portare in chat, il ciclo del run (§6) o la chiusura (§7); `errore` e `permesso negato` si gestiscono come in §5. Una ripresa riprende il passo registrato nello stato (`STEP_KIND`), anche quando la skill viene rilanciata con il solo `<TaskID>`. Quando la riga `turno:` riporta `segnalazioni all'antenato`, riprendi l'attesa della richiesta (§6, L'antenato prima dell'utente). In un run conta anche la fase: quando trovi `fase: checkpoint dal turno <n>` e il turno del deck, cioè il campo `state.turn` di `status <STEP_SESSION> --json`, è minore di `<n>`, la richiesta di checkpoint non è stata inviata, e la invii tu (§6).
+Con `in corso` prosegui con l'attesa (§4); con `turno chiuso` leggi il testo finale secondo §5, da cui seguono le domande da riportare in chat, il ciclo del run (§6) o la fine del passo (§7); `errore` e `permesso negato` si gestiscono come in §5. Una ripresa riguarda il passo registrato nello stato (`STEP_KIND`), anche quando la skill viene rilanciata con il solo `<TaskID>`. In un run conta anche la fase: quando lo stato contiene `fase: checkpoint dal turno <n>` e il turno del deck, cioè il campo `state.turn` di `status <STEP_SESSION> --json`, è minore di `<n>`, la richiesta di checkpoint non è stata inviata: inviala ora (§6).

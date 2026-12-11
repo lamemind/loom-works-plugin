@@ -37,7 +37,7 @@ La skill esegue i **deliverable** di una task, uno alla volta, e può essere lan
 3. **Gate preflight** — nessun dubbio architetturale deve essere aperto: la sezione `## Decisions` è obbligatoria per `L`, e per `S`/`M` lo è quando il dubbio emerge. La skill non pone domande inline. Un blocco `### Preflight` con l'heading `— premessa decaduta` non vale come preflight eseguito, a nessun Size: il preflight si è interrotto davanti a una premessa smentita dalla misura senza porre domande, e i DLV si basano su un meccanismo che la misura ha già smentito
 4. **Rito** — `Size` determina quanta validazione e quanta pianificazione precedono il codice (`S` nessuna · `M` leggera · `L` profonda + piano top-down)
 5. **Promozione 🟡** — `promote-wip.sh` aggiorna tre posti insieme e crea un commit dedicato, solo da 🔵 o 🟢
-6. **Ciclo per-DLV** — la skill svolge il lavoro, spunta `[x]`, crea il commit `run(Txx): DLVn <maniglia>` con una pathspec esplicita, esegue il push e poi invoca in ordine le skill di `hooks.deliverableDone` del progetto (`project-config.sh hooks deliverableDone --task --dlv --sha` compone gli argomenti); un hook fallito produce un avviso e una segnalazione, e non causa mai una fermata
+6. **Ciclo per-DLV** — la skill svolge il lavoro, spunta `[x]`, crea il commit `run(Txx): DLVn <maniglia>` con una pathspec esplicita, esegue il push e poi invoca in ordine le skill di `hooks.deliverableDone` del progetto (`project-config.sh hooks deliverableDone --task --dlv --sha` compone gli argomenti); un hook fallito produce un avviso e una riga nel report, e non causa mai una fermata
 
 **Definition of Done** (per deliverable, non per task):
 
@@ -57,7 +57,7 @@ La skill salva il progresso ed esegue il commit delle modifiche.
 
 **Epica e lista custom**: su `Size: Epic` o `Size: Custom` la skill non esegue il proprio flusso e invoca `checkpoint-perimeter`, che riallinea il file del perimetro orchestrabile a ciò che i membri hanno scritto, aggiorna la Prog ed esegue il commit del solo file del perimetro orchestrabile con `tasks.md`. Non è prevista alcuna fase doc: un perimetro orchestrabile non rilascia niente.
 
-**Hook di progetto**: dopo il push della fase codice, la skill invoca le skill di `hooks.deliverableDone` per ogni DLV che il checkpoint stesso spunta; nel giro che chiude la task, dopo il push finale, invoca quelle di `hooks.taskDone`. Un hook fallito produce un avviso e una segnalazione, e non causa mai una fermata.
+**Hook di progetto**: dopo il push della fase codice, la skill invoca le skill di `hooks.deliverableDone` per ogni DLV che il checkpoint stesso spunta; nel giro che chiude la task, dopo il push finale, invoca quelle di `hooks.taskDone`. Un hook fallito produce un avviso e una riga nel report, e non causa mai una fermata.
 
 **Doc Impact**: le voci restano vive nella sede dichiarata nel task file, e ogni checkpoint le **riesamina** con i soli criteri indipendenti: le riscrive o le elimina, senza aggiungere marker. Con il primo trasloco le voci vengono spostate nell'inbox della task e sostituite con `→ inbox <file> · storia: <sha>`; da quel momento la sede è quel file, finché la chiusura non lo congela con `drainable`. Non è prevista alcuna scelta dell'utente e non viene eseguito alcuno spawn. I dettagli sono descritti in [Task Management §Doc Impact](./task-management.md).
 

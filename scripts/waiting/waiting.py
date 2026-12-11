@@ -33,23 +33,18 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "orchestrator"))
 
 import orchestrator_common  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
-import report_section  # noqa: E402
 
 WAITING_DIR = os.path.join(os.path.expanduser("~"), ".local", "state", "loom-works", "waiting")
 RECORD_MAX_AGE_S = 30 * 24 * 60 * 60
 SESSION_ID = re.compile(r"^[0-9A-Za-z-]{8,64}$")
 
 # Un messaggio automatico può aprire un turno prima che l'utente risponda: il
-# motivo che pesa di più resta, o un «ho finito, procedo?» coprirebbe un report.
-REASON_RANK = {"question": 0, "preflight": 1, "report": 2}
+# motivo che pesa di più resta, o un «ho finito, procedo?» coprirebbe un preflight.
+REASON_RANK = {"question": 0, "preflight": 1}
 
 FENCE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.M | re.S)
 STRETCH = re.compile(r"\{\{([^{}|]*)\|[^{}]*\}\}")
 INLINE_CODE = re.compile(r"`[^`\n]*`")
-
-REPORT_TITLE = re.compile(r"^.*🚦 Segnalazioni.*$", re.M)
-DECIDED_MARK = "☑"
-BLOCKING_ROW = re.compile(r"^\|\s*(S\d+)\b.*\|\s*sì\b[^|]*\|\s*$", re.M)
 
 ITEM_LINE = re.compile(r"^\s*[-*]\s+\*\*([DP])(\d+)\*\*\s+—", re.M)
 PREFLIGHT_MARK = re.compile(r"^#{2,4}\s.*\b(?:Domand[ae]|Propost[ae])\b|Strade viste|Smentibile con una parola", re.M)
@@ -64,21 +59,8 @@ PROSE_QUESTION = re.compile(
 
 def readable_text(message):
     """Il messaggio come lo legge l'utente: senza blocchi di codice, che citano
-    report e domande altrui, e con gli stretch di cc-stretch nella forma breve."""
+    domande altrui, e con gli stretch di cc-stretch nella forma breve."""
     return STRETCH.sub(r"\1", FENCE.sub("", message.replace("\r\n", "\n"))).strip()
-
-
-def report_wait(text):
-    titles = list(REPORT_TITLE.finditer(text))
-    if not titles:
-        return None
-    section = text[titles[-1].end():]
-    signals = report_section.signals(section)
-    if all(DECIDED_MARK in body for _, body in signals):
-        return None
-    to_answer = [signal for signal, body in signals if not report_section.decided_by_directive(body)]
-    blocking = [signal for signal in BLOCKING_ROW.findall(section) if signal in to_answer]
-    return {"reason": "report", "signals": len(to_answer), "blocking": len(blocking)}
 
 
 def preflight_wait(text):
@@ -91,8 +73,6 @@ def preflight_wait(text):
 
 
 def question_wait(text):
-    # Una segnalazione già decisa può contenere un punto di domanda.
-    text = report_section.SIGNAL_LINE.sub("", text)
     paragraphs = [paragraph for paragraph in re.split(r"\n\s*\n", text) if paragraph.strip()]
     if not paragraphs or not PROSE_QUESTION.search(INLINE_CODE.sub("", paragraphs[-1])):
         return None
@@ -101,7 +81,7 @@ def question_wait(text):
 
 def wait_of(message):
     text = readable_text(message)
-    return report_wait(text) or preflight_wait(text) or question_wait(text)
+    return preflight_wait(text) or question_wait(text)
 
 
 def record_path(session_id):
@@ -343,10 +323,6 @@ def reason_text(entry):
     reason = entry.get("reason")
     if reason == "ask":
         return "domanda o permesso"
-    if reason == "report":
-        text = f"report: {counted(entry.get('signals', 0), 'segnalazione', 'segnalazioni')}"
-        blocking = entry.get("blocking", 0)
-        return f"{text}, {blocking} {'blocca' if blocking == 1 else 'bloccano'}" if blocking else text
     if reason == "preflight":
         questions = entry.get("questions", 0)
         return f"preflight: {counted(questions, 'domanda', 'domande')}" if questions else "preflight: proposte"

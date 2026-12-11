@@ -51,7 +51,7 @@ case "$payload" in
     *'"prompt":"<task-notification>\n<task-id>'*) exit 0 ;;
     *'"prompt":"<agent-message from=\"'*)         exit 0 ;;
     *'"prompt":"<cross-session-message from=\"'*)
-        answer_re='>\\n(Risposte alle segnalazioni di|Risposte al preflight di|Risposta alla tua domanda) '
+        answer_re='>\\n(Risposte al preflight di|Risposta alla tua domanda) '
         [[ "$payload" =~ $answer_re ]] || exit 0
         ;;
 esac

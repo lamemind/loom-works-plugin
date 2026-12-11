@@ -117,35 +117,6 @@ lw_docs_root() {
     echo "${LOOM_DOCS_ROOT:-docs}"
 }
 
-# Stampa il path relativo a <root>; return 1 se non esiste, 2 se sta fuori da
-# <root>. Un path relativo si prova prima sotto <root>, poi sotto $PWD.
-#
-# UNA REGOLA SOLA per chi scrive ancore — lo scenario ignora (triage.sh
-# scenario). Lo stesso file deve produrre sempre la stessa stringa: chi accoppia
-# due record sullo stesso path (`sort | uniq -d` sulle ancore) si regge su quella
-# uguaglianza, e una seconda copia della regola divergerebbe in silenzio.
-#
-# Il path si verifica sul FILESYSTEM e non su `git ls-files`: e' cio' che un
-# rilevatore «path modificato dopo la data del record» legge, accoppiando
-# `test -e` a `git log --since`.
-
-lw_norm_ancora() {  # <root> <path>
-    local root="$1" p="$2" abs
-    if [[ "$p" == /* ]]; then
-        abs="$p"
-    elif [[ -e "${root}/${p}" ]]; then
-        abs="${root}/${p}"
-    else
-        abs="${PWD}/${p}"
-    fi
-    abs="$(realpath -m -- "$abs" 2>/dev/null)" || return 1
-    [[ -e "$abs" ]] || return 1
-    case "$abs" in
-        "$root"/?*) printf '%s\n' "${abs#"${root}/"}" ;;
-        *) return 2 ;;
-    esac
-}
-
 # Contratto di famiglia, gemello di inject-task.sh (hook SessionStart) e della
 # statusline. Due livelli:
 #

@@ -5,8 +5,8 @@
 # git pubblica un commit insieme ai suoi antenati, quindi il push di una skill
 # pubblica anche i commit locali che altre session hanno lasciato sul branch. Il
 # push non viene rifiutato: alcuni script committano senza push (la prune delle
-# task chiuse, triage.sh, bump-gitlink.sh), e un loro commit fermerebbe ogni push
-# successivo del progetto. Quando i commit pubblicati sono più di uno vengono
+# task chiuse, bump-gitlink.sh), e un loro commit fermerebbe ogni push successivo
+# del progetto. Quando i commit pubblicati sono più di uno vengono
 # elencati, perché chi ha chiesto il push si aspetta di pubblicare il proprio.
 #
 # L'elenco contiene i commit che i ref di origin raggiungono dopo il push e non

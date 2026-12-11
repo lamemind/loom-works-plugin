@@ -120,7 +120,7 @@ Un `<id>·T<n>` il cui `id` non si risolve non viene letto come un id del proget
 
 - **fra i membri** — il lettore lo stampa in una riga propria, `TASK_MEMBER_UNRESOLVED`, distinta da `TASK_MEMBER_MISSING` perché il rimedio è un altro. `orchestration_schedule.py verify` dà un `AVVISO`, il membro non parte, chi lo aspetta nel `dopo` resta fermo, e gli altri membri partono;
 - **in `## Dependencies`** — `perimeter.py tree` stampa `WARN|<membro>|<id>·T<n>|repo non risolto`, la dipendenza resta aperta, e il membro non parte;
-- **in `**Parent Task**`** — il checkpoint che chiude la task non può cercare la checkbox, e il report apre una segnalazione che nomina il riferimento (§La parentela fra repo).
+- **in `**Parent Task**`** — il checkpoint che chiude la task non può cercare la checkbox, e il report nomina il riferimento (§La parentela fra repo).
 
 Quando non resta altro da lanciare, lo script del flusso sveglia l'orchestrator con `fermo`, e il risveglio nomina il riferimento. Il rimedio è registrare il progetto, cioè lanciare `loom-works init` nella sua cartella, oppure correggere il prefisso.
 
@@ -153,8 +153,8 @@ Il checkpoint che chiude la task (`checkpoint-task`, oppure `checkpoint-perimete
 |---|---|---|---|
 | `epica` | il parent è un'epica, e la sua Acceptance contiene la checkbox | `checkpoint-perimeter` dell'epica | una riga |
 | `a-mano` | la checkbox sta in un parent che non è un'epica, o in un antenato del parent | chi lavora nel repo che la contiene | una riga, con il repo, il task file e il numero di riga |
-| `non-trovata` | nessuna Acceptance letta contiene la checkbox | nessuno: prima va corretto il dato | una segnalazione |
-| `non-registrato` | il registro dei progetti non risolve il progetto del parent | nessuno: prima va registrato il progetto | una segnalazione |
+| `non-trovata` | nessuna Acceptance letta contiene la checkbox | nessuno: prima va corretto il dato | una riga |
+| `non-registrato` | il registro dei progetti non risolve il progetto del parent | nessuno: prima va registrato il progetto | una riga |
 
 - **La ricerca parte dal parent, risale la catena dei `**Parent Task**`, anche in un terzo repo, e si ferma alla prima checkbox trovata.** La checkbox può infatti trovarsi in un'epica che la task non nomina: se loom-works·T80 ha per parent antfarm·T15, che non è un'epica ed è figlia di antfarm·T3, la checkbox di T80 può stare nell'Acceptance di antfarm·T3. Va spuntata a mano, perché loom-works·T80 non è una figlia di antfarm·T3.
 - **La checkbox si riconosce dal riferimento `<id>·T<n>` che ne apre il testo.** Una riga che cita la task più avanti è un criterio che ne parla. In lettura valgono anche gli spazi attorno al `·`, i backtick e il grassetto; chi scrive una checkbox usa la forma senza spazi.

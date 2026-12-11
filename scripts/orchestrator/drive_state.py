@@ -3,9 +3,8 @@ drive_state — i controlli d'ingresso di `drive-task` e il verdetto sul suo
 stato su disco.
 
 `drive-task` è l'orchestrazione di un passo solo: una conversazione lancia un
-preflight o un run headless su una task e risponde lei alle sue domande e alle
-sue segnalazioni. Prima di aprire
-o riprendere il passo, `check` dice in un colpo solo se si può:
+preflight o un run headless su una task e risponde lei alle sue domande. Prima
+di aprire o riprendere il passo, `check` dice in un colpo solo se si può:
 
   - la task: file, Prog, Size, preflight, e le dipendenze ancora aperte (un
     avviso, mai un rifiuto: il passo lo chiede l'utente, per nome);

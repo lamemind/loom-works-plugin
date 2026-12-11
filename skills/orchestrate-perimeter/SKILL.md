@@ -1,6 +1,6 @@
 ---
 name: orchestrate-perimeter
-description: Fa da orchestrator su un perimetro orchestrabile loom-works: un id singolo, un'epica (le sue task child) o una lista custom (`Size: Custom`, la sua lista di membri). Al lancio verifica il piano del perimetro orchestrabile, `orchestration-schedule.md`, e si ferma se il piano non è valido; poi avvia in un processo separato lo script del flusso (`flow.py`), che apre e chiude in autonomia i preflight, i run e i checkpoint dei membri come turni headless secondo il piano, richiede i checkpoint dei run puliti e lancia il checkpoint del perimetro orchestrabile a fine giro. L'orchestrator attende con un Bash in background e si riattiva solo quando serve un giudizio (domande, segnalazioni, domande in prosa, esiti che lo script non sa interpretare, un piano non valido, la soglia di contesto, il keep-alive della cache); legge il flusso dal punto in cui si era fermato, raccoglie dai report i fatti del perimetro orchestrabile, prepara le risposte e le invia con il via dell'utente o in autonomia sotto una delega dichiarata dall'utente. Riscrive il piano ed esegue il commit quando scopre una collisione; apre una tab solo quando l'utente la richiede per un passo. Salva la propria memoria in `.claude/loom/orchestrator/` del progetto, directory ignorata da git; oltre una soglia di contesto passa le consegne a un nuovo orchestrator, che riprende da quel punto. Non scrive mai nei task file. Da invocare quando l'utente dice «fai da orchestrator su T21», «orchestra l'epica T197», «orchestra la lista custom T214».
+description: Fa da orchestrator su un perimetro orchestrabile loom-works: un id singolo, un'epica (le sue task child) o una lista custom (`Size: Custom`, la sua lista di membri). Al lancio verifica il piano del perimetro orchestrabile, `orchestration-schedule.md`, e si ferma se il piano non è valido; poi avvia in un processo separato lo script del flusso (`flow.py`), che avvia e conclude in autonomia i preflight, i run e i checkpoint dei membri come turni headless secondo il piano, richiede i checkpoint dei run puliti e lancia il checkpoint del perimetro orchestrabile a fine giro. L'orchestrator attende con un Bash in background e si riattiva solo quando serve un giudizio (domande, domande in prosa, esiti che lo script non sa interpretare, un piano non valido, la soglia di contesto, il keep-alive della cache); legge il flusso dal punto in cui si era fermato, raccoglie dai report i fatti del perimetro orchestrabile, prepara le risposte e le invia con il via dell'utente o in autonomia sotto una delega dichiarata dall'utente. Riscrive il piano ed esegue il commit quando scopre una collisione; crea una tab solo quando l'utente la richiede per un passo. Salva la propria memoria in `.claude/loom/orchestrator/` del progetto, directory ignorata da git; oltre una soglia di contesto passa le consegne a un nuovo orchestrator, che riprende da quel punto. Non scrive mai nei task file. Da invocare su richieste come «fai da orchestrator su T21», «orchestra l'epica T197», «orchestra la lista custom T214».
 argument-hint: "<epica|lista custom> [--soglia <token>]"
 allowed-tools: Bash(*), Read, Write, Edit, Skill, TaskStop, SendMessage, ListAgents, PushNotification
 ---
@@ -17,7 +17,7 @@ Ogni membro di un perimetro orchestrabile avanza in una propria conversazione, e
 **Perché così.** A ogni turno l'orchestrator rilegge dalla cache tutto il proprio contesto, centinaia di migliaia di token: il costo di un turno dipende dalla dimensione del contesto, non dal lavoro svolto. Un orchestrator che si risveglia a ogni evento consuma quasi tutto in turni in cui non decide niente. Per la stessa ragione la conversazione dell'orchestrator **non cambia modello**: la cache è valida per un solo modello, e un turno eseguito su un altro modello riscrive l'intero contesto.
 
 - **Lo script lancia, l'orchestrator giudica.** Lo script avvia e conclude i passi secondo il piano: l'utente ha conferito il mandato invocando la skill, e non serve un ok a ogni passo. L'unico messaggio inviato senza l'orchestrator è la richiesta di checkpoint dopo un run concluso senza problemi, che invia lo script.
-- **Non risponde da sé**, salvo delega. Per le domande dei membri, cioè un preflight che chiede, le segnalazioni 🚦 di un report o una domanda in prosa, l'orchestrator prepara una proposta motivata e la invia solo dopo il via dell'utente. Quando l'utente dichiara una delega nella chat dell'orchestrator, l'orchestrator invia da sé anche le risposte, entro i limiti del §3.
+- **Non risponde da sé**, salvo delega. Per le domande dei membri, cioè quelle di un preflight o una domanda in prosa, l'orchestrator prepara una proposta motivata e la invia solo dopo il via dell'utente. Quando l'utente dichiara una delega nella chat dell'orchestrator, l'orchestrator invia da sé anche le risposte, entro i limiti del §3.
 - **Non scrive mai nei task file.** L'unico file tracciato in cui scrive è il piano, quando rileva una collisione o deve modificare un ordine (§4), e ne esegue il commit da solo con la propria pathspec. La sua memoria risiede nel file `.claude/loom/orchestrator/T<id del perimetro orchestrabile>.md` del progetto, che git ignora (§0h).
 - **Le conversazioni che l'orchestrator non ha aperto non lo svegliano mai.** Una sessione che l'utente avvia a mano su un membro tiene ferma la task del membro (lo script non avvia passi su una task con una conversazione viva) e risponde al proprio utente, non all'orchestrator.
 
@@ -291,7 +291,6 @@ Che cosa fai per ciascun motivo:
 |---|---|
 | `domande` | un preflight si chiude con delle `D{N}`: prepari la proposta di risposta (§3) e la invii dopo il via dell'utente o sotto delega |
 | `proposte` | un preflight si chiude solo con delle `P{N}`: leggi le proposte. Se nessuna contraddice una decisione già congelata in un altro membro, il silenzio vale come accettazione: `prosegui`. Se una proposta contraddice una decisione, la segnali all'utente mettendo a confronto le due decisioni, e aspetti il via |
-| `segnalazioni` | un report si chiude con delle `S{N}`: senza delega, invii prima la richiesta all'antenato del membro (§3, L'antenato prima dell'utente) e poi prepari la proposta di risposta (§3). Dopo l'invio della risposta, il membro scrive gli scenari e chiude il turno con `✅ Risposte registrate`: lo script legge quella riga e passa al checkpoint, oppure chiude il checkpoint |
 | `domanda` | un turno si chiude con `❓ Domanda per l'orchestrator`: prepari la proposta di risposta (§3) |
 | `dlv aperti` | un run si chiude senza errori ma lascia aperto un DLV del suo perimetro eseguibile: leggi il motivo. Un DLV lasciato all'utente → `prosegui` per il checkpoint, poi `tieni`, una riga in `## Rami fermi` e l'avviso (§6): senza il `tieni` lo script rilancerebbe un run sul DLV rimasto. Un DLV lasciato per un guasto → ramo fermo (sotto) |
 | `non classificato` | leggi il testo: un report chiuso con parole diverse dalla riga fissa → `prosegui`, per un run solo se i DLV del suo perimetro eseguibile risultano spuntati (`"${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh" <membro>`); una domanda → come `domanda`; altro → ramo fermo |
@@ -318,7 +317,6 @@ Un membro fermo su una domanda aspetta l'utente, non l'orchestrator. L'orchestra
 **Cosa proponi.**
 
 - **Preflight** — una risposta per ogni `D{N}`: la strada (`D2.B`, o una nuova in prosa) e il perché, ricavato dal piano, dai fatti del perimetro orchestrabile e dalle decisioni già congelate negli altri membri. Sulle `P{N}` taci, salvo una che contraddice una decisione congelata in un altro membro: la nomini, con le due decisioni a confronto.
-- **Segnalazioni** — in testa la riga di sintesi e la tabella delle segnalazioni del report, copiate come il report le stampa, perché l'utente decide leggendo i tre valori di ogni riga; un report senza tabella non ne ha da copiare. Poi per ogni `S{N}` aperta un'uscita, `subito` · `task` · `ignora`, col perché. Le `S{N}` sotto `Decise dalle tue direttive:` hanno già un'uscita, che il membro ha eseguito: le copi senza proporre niente.
 - **Domanda in prosa** — la domanda libera di un turno: una scelta, una conferma, un dato che manca. In `claude -p` `AskUserQuestion` non esiste, e la riga dell'organigramma chiede alle conversazioni dell'orchestrator di scrivere la domanda nel testo finale. Vale anche per il checkpoint, che chiede per esempio se accendere `drainable`.
 
 **Una proposta per membro fermo**, scritta in chat come blocco pronto da mandare: membro, cosa chiede, il testo del messaggio, il perché di ogni scelta. Con più membri fermi, **in testa quello che sblocca più membri**. Una risposta che rischia un danno — un dato cancellato, un trigger spento, una tabella altrui — la dici per esteso: cosa sparisce e cosa resta. Scrivi la proposta in `## Proposte in sospeso` della memoria.
@@ -352,37 +350,13 @@ D1 → D1.A: <testo>
 D3 → <strada nuova, in prosa>
 ```
 
-Per le segnalazioni la prima riga è `Risposte alle segnalazioni di T<id> — approvate dall'utente, inviate dall'orchestrator di T<id del perimetro orchestrabile>.`, poi una riga per `S{N}` con l'uscita e le parole dell'utente, che il membro scriverà come approfondimento dello scenario. Per una domanda in prosa, `Risposta alla tua domanda — approvata dall'utente, inviata dall'orchestrator di T<id del perimetro orchestrabile>.` La firma tiene la decisione all'utente anche quando la porta l'orchestrator. **Un messaggio di risposta non nomina mai lo slash command di una skill**: lo script ricava il genere di un turno dal suo prompt, e un messaggio che nomina `/loom-works:checkpoint-task` sarebbe letto come un checkpoint (`flow-format.md` §La lettura di un turno).
+Per una domanda in prosa la prima riga è `Risposta alla tua domanda — approvata dall'utente, inviata dall'orchestrator di T<id del perimetro orchestrabile>.` La firma attribuisce la decisione all'utente anche quando il messaggio viene inviato dall'orchestrator. **Un messaggio di risposta non nomina mai lo slash command di una skill**: lo script ricava il genere di un turno dal suo prompt, e un messaggio che nomina `/loom-works:checkpoint-task` verrebbe letto come un checkpoint (`flow-format.md` §La lettura di un turno).
 
 La firma è vera solo dopo il via dato in questa chat: il classificatore di auto mode blocca un messaggio che dichiara un'approvazione mai data, ed è giusto così. Mai la firma su un testo che l'utente non ha visto. Dopo l'invio togli la proposta dalla memoria.
 
-### L'antenato prima dell'utente
-
-Un antenato del membro può avere una direttiva `judgment`, cioè una delega permanente dell'utente sulle segnalazioni delle sue task (`${CLAUDE_PLUGIN_ROOT}/docs/escalation-format.md`). **Senza una delega in questa chat, le segnalazioni di un membro passano prima dall'antenato e poi dall'utente** (`directives-contract.md` di factory, §Il parent). Al risveglio `segnalazioni` invii la richiesta per conto del membro:
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/task/escalate.sh" --project-root "<root del membro>" request T<id del membro nel suo repo> --guide \
-  --session <sessionId del membro> --skill run-task|checkpoint-task|checkpoint-perimeter <<'SEGNALAZIONI'
-<la sezione 🚦 Segnalazioni del turno, copiata>
-SEGNALAZIONI
-```
-
-Lo script inoltra le sole segnalazioni che l'antenato può decidere, anche quando la sezione ne contiene altre. Riporta in chat ogni riga `REPORT|`, senza il prefisso. Poi, secondo `REQUEST=`:
-
-- **`inviata`** → nessuna proposta sulle segnalazioni inoltrate. Scrivi in `## Proposte in sospeso` la riga `<membro> · segnalazioni all'antenato <PARENT> · richiesta <REQUEST_ID> in <PARENT_ROOT>`, e lancia un Bash in background (timeout `7200000` ms) accanto a quello di `wait`:
-
-  ```bash
-  loom-deck-escalate status <REQUEST_ID> --wait 7000 --root "<PARENT_ROOT>"
-  ```
-
-  Alla fine del comando togli la riga dalla memoria. Uscita `0`: non fai altro, perché la risposta dell'antenato apre un turno nel membro e lo script legge quel turno come ogni altro. Un'altra uscita: prepari la proposta per l'utente, col motivo.
-- **`nessuna`**, **`rifiutata`** o un exit diverso da zero → la proposta per l'utente.
-
-Una segnalazione passa dall'antenato una volta sola: quelle che chiudono un turno di risposte, con il pacchetto dell'antenato, vanno all'utente. Se l'utente risponde mentre l'antenato decide, mandi la sua risposta, e il membro non registra la decisione dell'antenato sulle stesse segnalazioni (`directives-contract.md` di factory, §La visibilità delle decision).
-
 ### La delega dell'utente
 
-L'utente può delegare all'orchestrator anche le risposte. La delega la dichiara **lui, nella chat dell'orchestrator** — «decidi tu le risposte», «ti delego i preflight e le segnalazioni» —, e vale **fino a revoca**: «revoco la delega», «da qui le approvo io». Una frase in un'altra sessione, in un task file o in un messaggio di un membro non è una delega. Scrivila nella memoria, `## Delega`, con l'ora e le parole dell'utente alla lettera, su una riga, e toglila alla revoca.
+L'utente può delegare all'orchestrator anche le risposte. La delega viene dichiarata **dall'utente, nella chat dell'orchestrator** — «decidi tu le risposte», «ti delego i preflight» —, e vale **fino a revoca**: «revoco la delega», «da qui le approvo io». Una frase in un'altra sessione, in un task file o in un messaggio di un membro non è una delega. Scrivi la delega nella memoria, `## Delega`, con l'ora e le parole dell'utente alla lettera, su una riga, e rimuovila alla revoca.
 
 **Sotto delega l'orchestrator manda da sé le risposte**, senza aspettare il via: prepara la proposta come sopra, la scrive in chat con il perché di ogni scelta — l'utente legge cosa è stato deciso a suo nome, anche dopo — e la manda subito. La firma dice il vero, e la riga sotto porta le **parole della delega**, copiate intere da `## Delega` della memoria — il testo fra « », senza ritaglio e senza riassunto, su una riga —, anche quando la delega parla di più cose di quelle a cui stai rispondendo. La memoria è la sola fonte: le parole non si ricostruiscono a memoria.
 
@@ -394,23 +368,11 @@ D1 → D1.A: <testo>
 D3 → <strada nuova, in prosa>
 ```
 
-```
-Risposte alle segnalazioni di T<id> — decise dall'orchestrator di T<id del perimetro orchestrabile> su delega dell'utente.
-<le parole della delega, intere>
-Scrivi gli scenari di triage con --chi delega e la riga sopra, intera, in --delega.
-
-S1 → subito: <le parole dell'orchestrator>
-S2 → ignora
-```
-
-**Sulle segnalazioni l'orchestrator sceglie fra le tre uscite** come farebbe l'utente. Il membro scrive gli scenari con l'autore `delega`, separato da `umano` e da `agente` (`triage-format.md` §La decisione su delega). Valgono le regole dell'umano, uscita per uscita: l'ignora vuole un'ancora, il path che la segnalazione tocca — se la segnalazione non lo nomina, scrivilo tu nella sua riga. Una segnalazione ignorata che torna arriva di nuovo a chi decide: nessuna uscita la fa tacere. Gli scenari li scrive il membro, mai l'orchestrator.
-
 **Restano sempre all'utente, anche sotto delega:**
 
 - **l'approvazione di un permesso** — si dà nella tab, e nessun messaggio la sostituisce;
 - **un'azione negata dal classificatore di auto mode** — l'orchestrator non riformula per aggirarlo e non la chiede a un altro membro;
-- **un'azione distruttiva** — un dato cancellato, un file sovrascritto, un `push --force`, un branch o un worktree distrutti, un trigger spento, una tabella altrui: la proposta la dice per esteso, cosa sparisce e cosa resta, e aspetta il via;
-- **una segnalazione riservata all'utente**, con la riga `motivo: reserved`, `motivo: interpella` o `motivo: decisa` — una direttiva dell'utente prevale sul giudizio di chi guida (`directives-contract.md` di factory, §La valutazione).
+- **un'azione distruttiva** — un dato cancellato, un file sovrascritto, un `push --force`, un branch o un worktree distrutti, un trigger spento, una tabella altrui: la proposta descrive per esteso che cosa viene eliminato e che cosa rimane, e viene inviata solo dopo il via.
 
 Su questi casi si avvisa l'utente come sempre (§6).
 
@@ -462,8 +424,8 @@ Una **tab** nasce solo quando l'utente la chiede per **quel** passo, nella chat 
    La tab nasce con `LOOM_ORCHESTRATOR`: un hook vi nega `AskUserQuestion`, e le domande arrivano in chat a fine turno. Una riga `⚠ LOOM_ORCHESTRATOR non impostata` vuol dire che il deck acceso è più vecchio: la tab non riceve la riga dell'organigramma; di' all'utente di riavviare il deck. Uscita `0` → la riga `sessionId` e la riga `titolo:`, il **nome** con cui le scriverai: scrivi la tab in `## Tab dell'orchestrator` con `Stato: in ciclo`. **Uscita `4`** → la tab è in coda: la finestra in focus non era del progetto, o lo schermo è bloccato (la prima riga lo dice), e la tab nasce col `sessionId` della riga `sessionId:` quando torna una finestra del progetto. Scrivila con `Nome` vuoto e `Stato: in coda (scade <ora della riga scade:>)`, una riga all'utente, nessun ritento. Ogni altra uscita → rifiuto: `prosegui` sul membro e sul perimetro orchestrabile per liberarli, e una riga all'utente.
 3. **Gli eventi della tab** ti svegliano col motivo `tab`: fine turno, domanda, permesso, chiusura, stallo. Leggi la tab con `sessions.py tail <prefisso> --chars 6000`. Una tab `in coda` che nasce compare come sessione nuova nella lettura: la riga diventa `in ciclo`, e il nome lo leggi da `ListAgents`. Una tab `in coda` oltre l'ora di `scade:` non nascerà più: `abbandonata (scaduta in coda)`, `prosegui` sul membro e sul perimetro orchestrabile, e una riga all'utente.
 4. **Scrivere alla tab**: `SendMessage` col nome della riga `titolo:` come `to`. Se `ListAgents` mostra più righe vive con quel nome, aggiungi il `[ref]` della riga `interactive` della tab: il ref si legge dall'elenco. Prima riga di ogni messaggio: di cosa si tratta e chi lo manda. Il messaggio arriva incartato come messaggio di un'altra sessione.
-5. **Il ciclo della tab** lo porti tu: le domande e le segnalazioni con le proposte del §3; dopo un run chiuso con `🚦 Segnalazioni — nessuna` o `🚦 Segnalazioni — tutte decise`, la richiesta di checkpoint — `Checkpoint del ciclo: lancia /loom-works:checkpoint-task <TaskID> — richiesta dell'orchestrator di T<id del perimetro orchestrabile>.` —, che è l'unico messaggio senza via, con `Stato: checkpoint chiesto`. Lo script non conosce le tab: un checkpoint in una tab e un checkpoint di un passo headless possono girare insieme, quindi chiedi il checkpoint della tab solo quando la lettura del risveglio dice `CHECKPOINT=libero`, e altrimenti aspetti il risveglio dopo. Una risposta a un `AskUserQuestion` aperto o a un permesso si dà nella tab: un messaggio di un'altra sessione non risponde a uno strumento aperto, e lo dici all'utente.
-6. **A passo finito** — il preflight senza domande aperte, il checkpoint chiuso e le sue segnalazioni con una risposta — chiudi la tab con `skill: loom-works:close-session`, `args: <sessionId>`. Uscita `0` → `chiusa`; un'altra uscita → `abbandonata (<motivo>)` e nessun ritento: la chiude l'utente. Poi `flow.py prosegui <id del perimetro orchestrabile> <membro>` e `flow.py prosegui <id del perimetro orchestrabile> <id del perimetro orchestrabile>`: lo script riprende il membro dal passo che i file dicono.
+5. **Il ciclo della tab** spetta a te: rispondi alle domande con le proposte del §3 e, dopo un run completato con tutti i DLV del suo perimetro eseguibile spuntati e senza domande, invia la richiesta di checkpoint — `Checkpoint del ciclo: lancia /loom-works:checkpoint-task <TaskID> — richiesta dell'orchestrator di T<id del perimetro orchestrabile>.` —, l'unico messaggio inviato senza via, con `Stato: checkpoint chiesto`. Lo script non conosce le tab: il checkpoint di una tab e il checkpoint di un passo headless possono essere eseguiti insieme, quindi richiedi il checkpoint della tab solo quando la lettura del risveglio contiene `CHECKPOINT=libero`, e altrimenti aspetta il risveglio successivo. La risposta a un `AskUserQuestion` aperto o a un permesso viene scritta dall'utente nella tab, perché un messaggio di un'altra sessione non risponde a uno strumento aperto: avvisa l'utente.
+6. **A passo finito**, cioè con il preflight senza domande aperte o con il checkpoint concluso, termina la tab con `skill: loom-works:close-session`, `args: <sessionId>`. Con uscita `0` scrivi `chiusa`; con un'altra uscita scrivi `abbandonata (<motivo>)` e non ritentare, perché la tab verrà chiusa dall'utente. Poi esegui `flow.py prosegui <id del perimetro orchestrabile> <membro>` e `flow.py prosegui <id del perimetro orchestrabile> <id del perimetro orchestrabile>`: lo script riprende il membro dal passo indicato nei file.
 
 Una tab che si chiude a metà ciclo è un ramo fermo (§2). Un ciclo chiuso in una tab lo script non lo conta fra quelli che chiedono il checkpoint del perimetro orchestrabile: se il giro finisce senza altri cicli, a `fine giro` e allo stop di' all'utente che il file del perimetro orchestrabile non è allineato (`/loom-works:checkpoint-task <id del perimetro orchestrabile>`).
 

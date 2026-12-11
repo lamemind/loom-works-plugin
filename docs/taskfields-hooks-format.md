@@ -85,11 +85,11 @@ Il body della skill hook viene inserito nel contesto della sessione a ogni invoc
 
 ### Il fallimento
 
-**Un hook non interrompe mai il ciclo.** Il commit e il push del DLV sono già avvenuti, e l'hook non riapre il DLV. Una skill che non esiste, che termina con un errore o che dichiara un fallimento provoca un avviso in linea — `⚠ hook <skill> fallito su DLV<n>: <motivo>`, o `su taskDone` — e una riga nella sezione `🚦 Segnalazioni` del report. Le skill successive della lista e i DLV successivi vengono eseguiti comunque.
+**Un hook non interrompe mai il ciclo.** Il commit e il push del DLV sono già avvenuti, e l'hook non riapre il DLV. Una skill che non esiste, che termina con un errore o che dichiara un fallimento provoca un avviso in linea — `⚠ hook <skill> fallito su DLV<n>: <motivo>`, o `su taskDone` — e una riga nel report. Le skill successive della lista e i DLV successivi vengono eseguiti comunque.
 
 **Nessun secondo tentativo.** Un hook fallito a metà può aver già scritto fuori dal repo, per esempio un commento sull'issue, e un secondo tentativo lo scriverebbe due volte.
 
-Un'uscita del lettore con codice diverso da zero — per un blocco `hooks` invalido, per `jq` assente, o per task, DLV o sha non risolvibili — equivale a un hook fallito: per quell'evento nessuna skill viene invocata, e compaiono l'avviso e la riga `🚦`.
+Un'uscita del lettore con codice diverso da zero — per un blocco `hooks` invalido, per `jq` assente, o per task, DLV o sha non risolvibili — equivale a un hook fallito: per quell'evento nessuna skill viene invocata, e compaiono l'avviso e la riga nel report.
 
 ## La validazione e `jq`
 
