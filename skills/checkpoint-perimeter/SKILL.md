@@ -1,6 +1,6 @@
 ---
 name: checkpoint-perimeter
-description: Checkpoint di un perimetro orchestrabile: un'epica (`Size: Epic`) o una lista custom (`Size: Custom`). Riallinea il task file del perimetro orchestrabile al lavoro e alle scoperte dei membri dall'ultimo avanzamento: legge i membri e lo stato, il diff dei loro task file e i fatti del perimetro orchestrabile che l'orchestrator ha raccolto nel proprio stato su disco; riporta nella prosa di quel file i bloccanti, le task collegate, le decisioni aperte e le regole cambiate; rimuove le copie dello stato e delle cifre; dichiara se il piano (`orchestration-schedule.md`) è ancora valido, senza riscriverlo. Poi aggiorna la Prog ed esegue il commit del solo file del perimetro orchestrabile insieme a `tasks.md`. Non esegue la fase doc, non pone domande e non modifica i task file dei membri. Viene invocata da `checkpoint-task` quando la task è un'epica o una lista custom, oppure a mano.
+description: Checkpoint di un perimetro orchestrabile: un'epica (`Size: Epic`) o una lista custom (`Size: Custom`). Riallinea il task file del perimetro orchestrabile al lavoro e alle scoperte dei membri dall'ultimo avanzamento: legge i membri e lo stato, il diff dei loro task file e i fatti del perimetro orchestrabile che l'orchestrator ha raccolto nel proprio stato su disco; riporta nella prosa di quel file i bloccanti, le task collegate, le decisioni aperte e le regole cambiate; rimuove le copie dello stato e delle cifre; dichiara se il piano (`orchestration-schedule.md`) è ancora valido, senza riscriverlo. Poi aggiorna la Prog ed esegue il commit del solo file del perimetro orchestrabile insieme a `tasks.md`. Non pone domande e non modifica i task file dei membri. Viene invocata da `checkpoint-task` quando la task è un'epica o una lista custom, oppure a mano.
 argument-hint: "<epica|lista custom> [chiudi]"
 allowed-tools: Bash(*), Read, Edit, Grep, Glob, Skill
 ---
@@ -29,7 +29,6 @@ Un **perimetro orchestrabile** è il task file di un'epica, i cui membri sono le
 Confini:
 
 - **I task file dei membri non vengono mai modificati**, nemmeno per correggere un difetto che il giro trova: il difetto viene riportato nel report e viene corretto da chi lavora su quel membro.
-- **Nessuna fase doc.** Un perimetro orchestrabile non produce rilasci, e la doc segue il rilascio dei membri: niente riesame, niente trasloco, niente `drainable`. Le voci del suo `## Doc Impact` restano dove sono e vengono elencate nel report.
 - **Nessuna domanda.** La skill si comporta nello stesso modo chiunque la lanci — l'utente a mano, l'orchestrator a fine giro, il deck —, perché l'unico input oltre all'id è la parola «chiudi», che l'orchestrator non passa mai. Su un caso incerto la skill non pone domande e riporta il caso nel report.
 - **Il commit contiene solo il file del perimetro orchestrabile e `tasks.md`**, più il file del parent quando viene chiusa un'epica che ha un parent in questo repo (§7).
 - **Nessuna copia di stato o di cifre** nel file del perimetro orchestrabile (`perimeter-format.md` §Nessuna copia): il giro rimuove le copie e non le aggiorna.
@@ -133,7 +132,7 @@ Il perimetro orchestrabile si riallinea in queste sezioni, e solo in queste:
 | `## Dependencies` | le collegate da cui dipende il perimetro orchestrabile intero, o che bloccano un suo rilascio |
 | `## Implementation Notes` | una nota tecnica che vale per tutti i membri |
 
-**Mai** `## Decisions` (la cronaca datata dei preflight del perimetro orchestrabile), `## Membri` (la lista è di `prepare-perimeter`), `## Materiale`, `## Doc Impact`, `## Deliverables Checklist`, `## Prod Validation`. In `## Acceptance Criteria` solo le checkbox del §6. **Mai il piano**, `orchestration-schedule.md` nella task folder, o `schedule.md` in un perimetro orchestrabile preparato prima del rename: lo scrivono `prepare-perimeter` prima del giro e l'orchestrator durante, e una regola d'ordine cambiata va lì, non nella prosa del perimetro orchestrabile. **Mai** le sezioni `## Analisi del perimetro` e `## Preferenze d'ordine` di un perimetro orchestrabile preparato prima del piano: il loro posto è il piano, e le sposta `prepare-perimeter` (§4).
+**Mai** `## Decisions` (la cronaca datata dei preflight del perimetro orchestrabile), `## Membri` (la lista è di `prepare-perimeter`), `## Materiale`, `## Deliverables Checklist`, `## Prod Validation`. In `## Acceptance Criteria` solo le checkbox del §6. **Mai il piano**, `orchestration-schedule.md` nella task folder, o `schedule.md` in un perimetro orchestrabile preparato prima del rename: lo scrivono `prepare-perimeter` prima del giro e l'orchestrator durante, e una regola d'ordine cambiata va lì, non nella prosa del perimetro orchestrabile. **Mai** le sezioni `## Analisi del perimetro` e `## Preferenze d'ordine` di un perimetro orchestrabile preparato prima del piano: il loro posto è il piano, e le sposta `prepare-perimeter` (§4).
 
 Una **regola cambiata** — chi gira in parallelo, in che ordine — non entra nella prosa: la porta il piano, e una seconda copia resterebbe indietro alla prima riscrittura del piano. Se il piano non la riporta ancora, la regola va nel report, con il membro da cui proviene e il rimando a `/loom-works:prepare-perimeter <id>`.
 
@@ -278,9 +277,8 @@ Il commit viene eseguito se il giro ha modificato il file del perimetro orchestr
 - **`tasks.md` viene aggiunto alla pathspec solo se il giro ne ha riscritto la cella** (§7). È un file condiviso: se venisse nominato senza che il giro l'abbia modificato, porterebbe nel commit le modifiche non committate di un'altra sessione.
 - **Il file del parent** viene aggiunto alla pathspec solo alla chiusura di un perimetro orchestrabile con un `Parent Task` di questo repo (§7).
 - **`--task`** è obbligatorio anche in linked: alla chiusura il symlink può non esistere più.
-- Nessun `--doc-message`: il giro non scrive file doc, e lo script esegue un solo commit.
 
-Lo script esegue il commit e il push, e stampa `-> commit 1 (codice+tracking, …): <sha>`. Exit non-zero → commit o push falliti: nessun hook, ping `failed`, e il report segnala l'errore.
+Lo script esegue il commit e il push, e stampa `-> commit (…): <sha>`. Exit non-zero → commit o push falliti: nessun hook, ping `failed`, e il report segnala l'errore.
 
 Exit 3 indica la chiusura rifiutata: un oggetto 💎 si trova ancora nella task folder, ed è lo stesso controllo del punto 0 del §7. Lo script non esegue nessun commit e ripristina il campo Progress dell'header al valore di HEAD; tu ripristini la cella e il grafo di `tasks.md` al glifo letto al §7 con lo stesso snippet, togli la spunta dal file del parent e riporti l'oggetto nel report.
 
@@ -319,6 +317,6 @@ Poi scrivi il report, in quest'ordine:
 - la **Prog**, da → a, e se il perimetro orchestrabile è stato chiuso; gli hook `taskDone` invocati, con il loro esito;
 - la **casella nel repo del parent**, alla chiusura con un parent di un altro repo: la frase del §7;
 - il **commit**, o `nessun commit: niente di nuovo dall'avanzamento <N>`;
-- i **casi che il giro lascia aperti**, uno per riga: un fatto che non sai dove scrivere, o una frase che non sai se il diff smentisce; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro; una copia o una checkbox in una sezione che il giro non scrive (§5, §6); ogni voce di `## Doc Impact` del perimetro orchestrabile, con il membro che la rilascia.
+- i **casi che il giro lascia aperti**, uno per riga: un fatto che non sai dove scrivere, o una frase che non sai se il diff smentisce; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro; una copia o una checkbox in una sezione che il giro non scrive (§5, §6).
 
 **La riga di chiusura.** Quando il commit e il push del §9 sono riusciti, o quando il giro non ha niente da committare, scrivi in fondo al report la riga `✅ Checkpoint completato`, da sola, e dopo la riga non invocare altri strumenti. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator legge solo il testo scritto dopo l'ultimo strumento invocato, e conta il checkpoint del perimetro orchestrabile come completo solo con la riga e con un `### Avanzamento` in più nel task file del perimetro orchestrabile (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).

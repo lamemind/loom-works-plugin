@@ -24,10 +24,7 @@ $ARGUMENTS
 
 Solo se **assenti** (idempotente):
 - `{docs_root}/tasks.md` — dal template `tasks-skeleton.md` (Tasks Overview + Execution Plan)
-- `{docs_root}/reference/INDEX.md` — dal template `reference-index-skeleton.md`
 - `{docs_root}/tasks/` — directory per i file task
-- `{docs_root}/reference/` — directory per la documentazione offline
-- `{docs_root}/inbox/` — directory per le nozioni che il checkpoint vi sposta e che vi restano, indicizzate. La directory viene creata vuota e non viene versionata: non contiene alcun `.gitkeep`, e ogni lettore ne tollera l'assenza
 - `.claude/loom-works.json` — config del progetto (identità + surface), creata nello **step 1b** (bootstrap interattivo). È anche il marker di project-root per `lib.sh`. È l'unico file che init modifica anche quando esiste già: su un progetto registrato lo step 1b ripropone i campi non identitari con i valori attuali, per completare un file scritto prima che un campo esistesse
 - `.claude/settings.json` — solo la regola `Read(~/.claude/plugins/cache/…/**)`, aggiunta in coda a quelle esistenti senza modificare il resto del file. La regola serve a chi apre i contratti del plugin dalla cache (`${CLAUDE_PLUGIN_ROOT}/docs/…`): in assenza della regola, la `Read` è soggetta ad approvazione, e una sessione non presidiata **prosegue senza contratto** invece di fermarsi. Il path indica il segmento stabile, mai la versione: una regola concessa a mano con un «non chiedere più» è version-pinned fin dalla creazione e smette di valere al primo bump
 
@@ -54,7 +51,7 @@ Prima di eseguire lo script, mostra all'utente il valore che sarà usato:
 ${CLAUDE_PLUGIN_ROOT}/scripts/init/init.sh
 ```
 
-Se l'input contiene `--force`, passa il flag allo script (rigenera `tasks.md` e `INDEX.md` anche se presenti; l'operazione è distruttiva, quindi chiedi prima conferma).
+Se l'input contiene `--force`, passa il flag allo script (rigenera `tasks.md` anche se presente; l'operazione è distruttiva, quindi chiedi prima conferma).
 
 ### 1b. Config progetto (`.claude/loom-works.json`) + registrazione del progetto
 
@@ -122,34 +119,33 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/config/register.sh
 
 ### 2. Integrazione CLAUDE.md
 
-`CLAUDE.md` è il punto di ingresso, e init vi **propone** (non impone) gli `@-import` della documentazione. Il file può esistere già, perché il plugin si installa anche su un progetto maturo, e il contenuto esistente non viene riscritto.
+`CLAUDE.md` è il punto di ingresso, e init vi **propone** (non impone) l'`@-import` della lista task. Il file può esistere già, perché il plugin si installa anche su un progetto maturo, e il contenuto esistente non viene riscritto.
 
-Senza queste righe le skill task-level partono senza informazioni, perché non sanno dove si trovino `{docs_root}/tasks.md` e `{docs_root}/reference/INDEX.md`. Ogni riga contiene sia l'`@-import` sia l'ancora MD cliccabile:
+Senza questa riga le skill task-level partono senza informazioni, perché non sanno dove si trovi `{docs_root}/tasks.md`. La riga contiene sia l'`@-import` sia l'ancora MD cliccabile:
 
 ```markdown
 - @{docs_root}/tasks.md [Tasks]({docs_root}/tasks.md)
-- @{docs_root}/reference/INDEX.md [Reference Index]({docs_root}/reference/INDEX.md)
 ```
 
 **Nessun task file va @-importato**, mai — nemmeno "per comodità". La task attiva viene inserita nel contesto **solo** dall'hook `SessionStart` (`inject-task.sh`), che la legge da `$LOOM_TASK`. Con un `@-import` la task verrebbe inserita in tutte le sessioni del progetto, comprese quelle legate a un'altra task: il modello riceverebbe **due** task attive divergenti, quella inserita dall'hook e quella importata.
 
-**Rilevazione**: cerca le due righe `@{docs_root}/…` dentro `CLAUDE.md`.
+**Rilevazione**: cerca la riga `@{docs_root}/tasks.md` dentro `CLAUDE.md`.
 
 Caso A — **`CLAUDE.md` assente**:
-- Usa `AskUserQuestion` → "Creo `CLAUDE.md` con skeleton minimo (@-import a {docs_root}/tasks.md e {docs_root}/reference/INDEX.md)?"
+- Usa `AskUserQuestion` → "Creo `CLAUDE.md` con skeleton minimo (@-import a {docs_root}/tasks.md)?"
 - Su **yes** → scrivi con `Write` uno skeleton: heading di progetto placeholder e blocco `@-import`.
 - Su **no** → stampa lo snippet, e l'utente lo aggiunge a mano.
 
-Caso B — **`CLAUDE.md` presente ma privo di almeno una delle due righe `@-import`**:
-- Usa `AskUserQuestion` elencando le righe mancanti → "Aggiungo le righe mancanti in fondo a `CLAUDE.md`?"
-- Su **yes** → aggiungi in fondo con `Edit` le sole righe mancanti, nel formato sopra. Le righe già presenti non vengono modificate.
-- Su **no** → stampa le righe mancanti, e l'utente le aggiunge a mano.
+Caso B — **`CLAUDE.md` presente ma privo della riga `@-import`**:
+- Usa `AskUserQuestion` → "Aggiungo la riga dell'`@-import` in fondo a `CLAUDE.md`?"
+- Su **yes** → aggiungi in fondo con `Edit` la riga, nel formato sopra. Il resto del file non viene modificato.
+- Su **no** → stampa la riga, e l'utente la aggiunge a mano.
 
 Caso C — **`CLAUDE.md` presente e già completo**: non porre alcuna domanda e scrivi nel log "CLAUDE.md already wired".
 
 ### 3. Report
 
-Riepiloga le operazioni eseguite dallo script (file/dir creati vs saltati), lo stato degli `@-import` in `CLAUDE.md` (creato / righe aggiunte / già completo / snippet stampato da copiare) e la **config del progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, con i campi cambiati rispetto al file precedente; esito di `register`: progetto registrato nel registro dei progetti, e in dconf oppure no se dconf è assente).
+Riepiloga le operazioni eseguite dallo script (file/dir creati vs saltati), lo stato dell'`@-import` in `CLAUDE.md` (creato / riga aggiunta / già completo / snippet stampato da copiare) e la **config del progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, con i campi cambiati rispetto al file precedente; esito di `register`: progetto registrato nel registro dei progetti, e in dconf oppure no se dconf è assente).
 
 ## Note
 

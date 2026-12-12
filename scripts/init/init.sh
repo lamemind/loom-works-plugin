@@ -4,22 +4,16 @@
 #
 # Crea (solo se assenti):
 #   {docs_root}/tasks.md              (da templates/tasks-skeleton.md)
-#   {docs_root}/reference/INDEX.md    (da templates/reference-index-skeleton.md)
 #   {docs_root}/tasks/                (dir)
-#   {docs_root}/reference/            (dir)
-#   {docs_root}/inbox/                (dir, vuota e senza .gitkeep)
 #   .claude/settings.json             (solo la regola di permesso sulla cache plugin)
 #   .gitignore                        (riga .claude/loom/headless/)
-#
-# L'inbox nasce vuota e non si versiona: ogni lettore ne tollera già l'assenza —
-# la ricrea il primo checkpoint che ci scrive.
 #
 # NB: l'identità di progetto .claude/loom-works.json (che è anche il marker di
 # project-root per lib.sh) è creata dallo step 1b della skill init (bootstrap
 # interattivo), non da questo script.
 #
 # Idempotente: file/dir esistenti NON sono sovrascritti.
-# Opzione --force: rigenera tasks.md e INDEX.md anche se presenti (distruttivo).
+# Opzione --force: rigenera tasks.md anche se presente (distruttivo).
 #
 # Env:
 #   PROJECT_ROOT (default: $PWD) — root del progetto target
@@ -70,7 +64,7 @@ copy_template() {
     # Il modo della copia lo fissa init, non il sorgente: un file creato da `cp`
     # eredita i bit del template, e un template finito eseguibile in git
     # (succede: un markdown 100755 non lo segnala nessuno) farebbe nascere
-    # eseguibili tasks.md e INDEX.md di ogni progetto inizializzato. Il chmod
+    # eseguibile il tasks.md di ogni progetto inizializzato. Il chmod
     # copre anche --force su un file già esistente, dove `cp` tiene il modo di dest.
     cp "$src" "$dest"
     chmod 644 "$dest"
@@ -130,11 +124,8 @@ log "plugin root:  $PLUGIN_ROOT"
 
 create_dir "${PROJECT_ROOT}/${DOCS_ROOT}"
 create_dir "${PROJECT_ROOT}/${DOCS_ROOT}/tasks"
-create_dir "${PROJECT_ROOT}/${DOCS_ROOT}/reference"
-create_dir "${PROJECT_ROOT}/${DOCS_ROOT}/inbox"
 
 copy_template "${TEMPLATES}/tasks-skeleton.md" "${PROJECT_ROOT}/${DOCS_ROOT}/tasks.md"
-copy_template "${TEMPLATES}/reference-index-skeleton.md" "${PROJECT_ROOT}/${DOCS_ROOT}/reference/INDEX.md"
 
 ensure_cache_permission
 

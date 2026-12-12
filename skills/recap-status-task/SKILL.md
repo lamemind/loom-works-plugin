@@ -55,7 +55,7 @@ Il materiale prodotto è **parte dello stato della task**, non un allegato: in u
 
 **Se manca o è vuota**, ricostruisci l'insieme da due sedi:
 
-- i **path citati** nel resto del task file: `Description`, `Deliverables Checklist`, `Doc Impact`
+- i **path citati** nel resto del task file: `Description` e `Deliverables Checklist`
 - la **task folder**, se il campo `Folder` è compilato: esaminala per trovare altri riferimenti di rilievo
 
 Elenca solo ciò che è di rilievo, cioè i documenti con un contenuto, e non l'inventario della cartella.

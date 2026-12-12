@@ -51,7 +51,6 @@ if [ -n "$f" ] && [ -f "$f" ]; then
     if (n ~ /^dependenc/)           return "Dependencies"
     if (n ~ /^implementation note/) return "Implementation Notes"
     if (n ~ /^testing note/)        return "Testing Notes"
-    if (n ~ /^doc impact/)          return "Doc Impact"
     if (n ~ /^prod validation/)     return "Prod Validation"
     if (n ~ /^progress log/)        return "Progress Log"
     return ""
@@ -63,7 +62,7 @@ if [ -n "$f" ] && [ -f "$f" ]; then
   }
   BEGIN {
     nsec = 0
-    nprio = split("Acceptance Criteria|Deliverables Checklist|Materiale|Decisions|Dependencies|Implementation Notes|Testing Notes|Doc Impact|Prod Validation|Progress Log", prio, "|")
+    nprio = split("Acceptance Criteria|Deliverables Checklist|Materiale|Decisions|Dependencies|Implementation Notes|Testing Notes|Prod Validation|Progress Log", prio, "|")
   }
   /^## / {
     nsec++

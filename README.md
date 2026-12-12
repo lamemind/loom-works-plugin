@@ -1,13 +1,12 @@
 # loom-works
 
-A Claude Code plugin that brings task management with a coupled documentation lifecycle to your projects.
+A Claude Code plugin that brings task management to your projects: deliverables, preflight, checkpoint and the orchestration of many tasks.
 
 ## What it does
 
 loom-works organizes work into **tasks**:
 
 - **Tasks** — atomic units of work tracked in `docs/tasks.md` with git-anchored progress, run in the project's own worktree (on main, or on a branch the task file declares)
-- **Doc lifecycle** — tasks emit documentation fragments that are captured, indexed, and embedded as CLAUDE.md context
 
 ## Install
 
@@ -53,7 +52,7 @@ Then bootstrap the project structure:
 | `/loom-works:recap-status-task` | Single-task recap: open DLV/AC, material produced, one named next step |
 | `/loom-works:recap-status-epic` | Umbrella-task recap: children with DLV/AC figures, deps, two-level entry point |
 | `/loom-works:show-waiting` | Print the queue of the conversations that wait for the user, across every project: project, task, reason, how long, where to answer — read-only |
-| `/loom-works:pull-repos` | Pull umbrella + submodules, unlock `branch:` inboxes found on main |
+| `/loom-works:pull-repos` | Pull umbrella + submodules |
 | `/loom-works:statusline-task` | Manage the 📌 active-task widget in the global statusline (default patch, token `unpatch`) |
 | `/loom-works:scratch-new` | Create a scratch folder for ad-hoc investigations |
 | `/loom-works:set-task-folder` | Attach a task folder to an existing task |

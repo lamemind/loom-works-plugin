@@ -4,7 +4,7 @@ Le task vengono tracciate in `docs/tasks.md` ed eseguite nel worktree del proget
 
 ## Struttura
 
-Una task viene eseguita nel worktree principale del progetto, su main oppure sul branch dichiarato nel campo `**Branch**:` del task file (§Doc Impact). loom-works non crea, non esegue il merge e non rimuove worktree: è ammesso creare a mano un worktree git, ma nessuna skill lo gestisce.
+Una task viene eseguita nel worktree principale del progetto, su main oppure sul branch dichiarato nel campo `**Branch**:` del task file. Il campo viene scritto a mano, come `Parent Task`, e un campo vuoto o assente indica `main`. loom-works non crea, non esegue il merge e non rimuove worktree: è ammesso creare a mano un worktree git, ma nessuna skill lo gestisce.
 
 ## Task List
 
@@ -73,16 +73,6 @@ Vincoli:
 - **Task auto-contenute**: ogni sessione lavora su una sola task.
 - **No file overlap**: se due task modificano gli stessi file, evita tu i conflitti (sequenza, non parallelismo reale).
 - **Checkpoint sequenziali**: due `checkpoint-task` simultanei possono scrivere in concorrenza su `tasks.md` e `git`. Coordinali tu.
-
-### Doc Impact — sede unica, riesame, trasloco
-
-Le nozioni di una task risiedono in **un posto solo per volta**, e il task file dichiara quale: la sede è `## Doc Impact` finché contiene le voci, il file inbox della task quando contiene al loro posto `→ inbox <basename> · storia: <sha>`. Ogni `checkpoint-task` **riesamina** la sede corrente, riscrivendo o eliminando, con i soli criteri indipendenti (`doc-management.md` §Imbuto). Nessun marker di esito.
-
-Il **trasloco** viene eseguito **una volta sola**, al primo checkpoint con voci da spostare, e crea l'inbox della task (`inbox.sh new`, cappello = parent aperto o task stessa). Ordine vincolante: commit del task file **con** le voci, poi il file inbox, poi la riga puntatore. Da allora l'inbox è WIP e appartiene alla task, che può estenderlo, riscriverlo e sfoltirlo (`inbox-format.md`), finché alla **chiusura** viene impostato `drainable` e l'inbox si congela.
-
-Una task su branch dichiara `**Branch**:` nel task file (si scrive a mano come `Parent Task`; se assente vale `main`). Il suo inbox contiene `branch:<nome>` e mai `drainable`: lo sblocco spetta a `pull-repos`, quando trova il file su main. `branch:` non congela l'inbox per la task proprietaria. L'inbox congelato resta dov'è, indicizzato.
-
-**La fase doc viene eseguita dopo il commit e il push del codice**, mai prima: il push rende il lavoro visibile alle altre sessioni, e un fallimento della fase doc non coinvolge il codice.
 
 ## Task Folder
 

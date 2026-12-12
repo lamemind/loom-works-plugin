@@ -72,8 +72,6 @@ task_file() {
 fixture
 
 ## Decisions
-
-## Doc Impact
 MD
 }
 
@@ -81,7 +79,7 @@ git -C "$REPO" init -q -b main
 git -C "$REPO" config user.email gate@loom
 git -C "$REPO" config user.name gate
 git -C "$REPO" config commit.gpgsign false
-mkdir -p "$REPO/.claude" "$REPO/docs/tasks" "$REPO/docs/reference" "$REPO/src" "$REPO/.26-01-01-altrui" "$REPO/.26-01-01-t03"
+mkdir -p "$REPO/.claude" "$REPO/docs/tasks" "$REPO/src" "$REPO/.26-01-01-altrui" "$REPO/.26-01-01-t03"
 echo '{"id":"gate","emoji":"🧪","name":"gate","docsRoot":"docs"}' > "$REPO/.claude/loom-works.json"
 # il file ignorato della folder di T03 serve al caso 5 (--ignored-files keep)
 printf '*.log\n' > "$REPO/.gitignore"
@@ -133,12 +131,12 @@ BEFORE="$(git rev-parse HEAD)"
 echo "1b. lw_git_add_n_commit con un path assente dal disco, dall'indice e da HEAD"
 echo assente >> src/code.txt
 BEFORE="$(git rev-parse HEAD)"
-lw_git_add_n_commit "msg" src/code.txt docs/reference/assente.md >/dev/null 2>"$REPO/.err"; rc=$?
+lw_git_add_n_commit "msg" src/code.txt src/assente.txt >/dev/null 2>"$REPO/.err"; rc=$?
 [ "$rc" -eq 4 ] && pass "rifiuta (exit 4)" || fail "atteso exit 4, trovato $rc"
 [ "$(git rev-parse HEAD)" = "$BEFORE" ] && pass "nessun commit prodotto" || fail "ha committato"
-grep -qF -- "  - docs/reference/assente.md" "$REPO/.err" && pass "l'errore nomina il path" || fail "il path non compare su stderr"
+grep -qF -- "  - src/assente.txt" "$REPO/.err" && pass "l'errore nomina il path" || fail "il path non compare su stderr"
 expect_foreign_staged "path assente"
-lw_git_add_n_commit "msg" docs/reference/assente.md >/dev/null 2>&1; rc=$?
+lw_git_add_n_commit "msg" src/assente.txt >/dev/null 2>&1; rc=$?
 [ "$rc" -eq 4 ] && pass "solo path assenti: rifiuta (exit 4, non il no-op 2)" || fail "atteso exit 4, trovato $rc"
 [ "$(git rev-parse HEAD)" = "$BEFORE" ] && pass "nessun commit prodotto" || fail "ha committato"
 expect_foreign_staged "solo path assenti"
@@ -176,14 +174,12 @@ expect_foreign_staged "promote-wip"
 
 echo "4. checkpoint-task-commit.sh detached (\$LOOM_TASK, pathspec dopo --)"
 echo more >> src/code.txt
-echo nozione > docs/reference/nuova.md
 sed -i 's/^- \*\*Progress\*\*: .*/- **Progress**: ✔️ Done/' docs/tasks/T01-foo.md
 LOOM_TASK=T01 "$TASK_SCRIPTS/checkpoint-task-commit.sh" "checkpoint(T01): x" >/dev/null 2>&1; rc=$?
 [ "$rc" -ne 0 ] && pass "senza pathspec in detached: rifiuta (exit $rc)" || fail "senza pathspec in detached ha committato"
-LOOM_TASK=T01 "$TASK_SCRIPTS/checkpoint-task-commit.sh" --doc-message "docs(T01): n" "checkpoint(T01): x" -- src/code.txt docs/reference/nuova.md >/dev/null 2>&1 || fail "checkpoint detached exit $?"
-expect "commit 1 = codice + task file" "$(committed HEAD~1)" src/code.txt docs/tasks/T01-foo.md
-expect "commit 2 = doc-nozione" "$(committed HEAD)" docs/reference/nuova.md
-git show HEAD~1:docs/tasks/T01-foo.md | grep -q "✔️ Done at 20" && pass "Done at dentro il commit" || fail "Done at assente dal commit"
+LOOM_TASK=T01 "$TASK_SCRIPTS/checkpoint-task-commit.sh" "checkpoint(T01): x" -- src/code.txt >/dev/null 2>&1 || fail "checkpoint detached exit $?"
+expect "commit = codice + task file" "$(committed HEAD)" src/code.txt docs/tasks/T01-foo.md
+git show HEAD:docs/tasks/T01-foo.md | grep -q "✔️ Done at 20" && pass "Done at dentro il commit" || fail "Done at assente dal commit"
 [ -z "$(git status --porcelain -- docs/tasks/T01-foo.md)" ] && pass "task file pulito dopo il commit" || fail "task file ancora dirty"
 expect_foreign_staged "checkpoint detached"
 

@@ -13,7 +13,7 @@
 #
 # Perche' esiste. La docs-root e' un fatto PER-PROGETTO (loom-works usa runtime/,
 # il default e' docs/) e le skill devono nominarla in path che non passano da uno
-# script: `{docs_root}/tasks.md`, `{docs_root}/reference/INDEX.md`, `{docs_root}/inbox/`.
+# script: `{docs_root}/tasks.md`, `{docs_root}/tasks/`.
 # Un'interpolazione `${user_config.…}` non la puo' portare: e' una preferenza utente
 # GLOBALE, e su un progetto non-default risolverebbe al valore di un altro progetto,
 # con la skill che opera su una dir inesistente, in silenzio. Un comando non ha quel

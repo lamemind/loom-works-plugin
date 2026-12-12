@@ -402,7 +402,7 @@ lw_task_members() {   # <task-id>
 }
 
 # Lettura e riscrittura della cella Prog di una riga `| T<n> | … |` in tasks.md,
-# per chi cambia lo stato di una task (promote-wip, promote-ready, lo step 7 di
+# per chi cambia lo stato di una task (promote-wip, promote-ready e
 # checkpoint-task): un awk solo, invece di una copia per chiamante che
 # divergerebbe alla prima correzione.
 #

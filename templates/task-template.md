@@ -34,11 +34,5 @@
 ## Testing Notes
 *Criteri di test e validazione*
 
-## Doc Impact
-*Chi registra una nozione (`create-task`, `preflight-task`, `run-task`, il modello in chat) scrive **nozione + ancora primaria**. La voce resta VIVA e viene RIESAMINATA a ogni checkpoint: finché la task è attiva, la voce viene riscritta o eliminata, senza marker di esito e senza restare in attesa.*
-*Il primo `checkpoint-task` che trova voci da spostare le sposta nell'inbox della task e scrive qui la riga `→ inbox <file> · storia: <sha>`. **Da quel momento le nozioni nuove vengono scritte nell'inbox, non qui**: le nozioni hanno una sola sede, e questa riga la indica.*
-
-{{doc_impact}}
-
 ## Prod Validation
 *Attività di test e verifica da eseguire in produzione dopo il deploy. Questa sezione NON blocca il completamento della task.*

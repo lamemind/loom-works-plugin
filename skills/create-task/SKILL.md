@@ -81,27 +81,6 @@ Output: l'ID completo, pronto all'uso (es: T319, T320). Il prefisso `T` è hardc
 
 **Una cifra in un AC è contata, non stimata**: la regola vale anche in YOLO. Se la soglia dipende da una misura, come i byte di un file, le occorrenze, le righe o il tempo, la misura viene eseguita prima di scrivere la riga, e la riga riporta il valore di partenza accanto all'obiettivo (`da 43.206 a ≤ 26.000`), oppure l'obiettivo è relativo a quel valore (`sotto il 60% di oggi`). Una cifra tonda senza la misura accanto è una promessa che il preflight smentirà al primo `wc -c`.
 
-### 2b. Cattura Doc Impact (sempre, sia interattivo che YOLO)
-
-Analizza il contesto della conversazione immediatamente precedente all'invocazione di `create-task`, cioè la discussione che ha generato l'esigenza della task. Questo è il momento più ricco per catturare le nozioni documentali: il problema esplicitato, le decisioni emerse, i vincoli scoperti, i trade-off risolti, i pattern individuati.
-
-**Scope della cattura: nozione + ancora. NON decidere il doc di destinazione.**
-
-L'assegnazione della nozione a uno specifico file di documentazione è una decisione che richiede la conoscenza dell'intero panorama documentale, e non viene presa da nessuna skill: la nozione resta nell'inbox della task, indicizzata. Durante create-task quel contesto manca, e qualsiasi destinazione ipotizzata qui è una supposizione inaffidabile.
-
-Estrai le nozioni e compila la sezione `## Doc Impact` del task file con un elenco puntato conciso. Per ogni nozione:
-
-- **Nozione**: che cosa è emerso e merita di essere documentato (1-2 frasi, concrete)
-- **Ancora primaria**: il trigger concreto che la documentazione dovrebbe esporre (tag, keyword, comando, pattern). Esempio: `"interpretare il flag --watch del comando build"` è un'ancora; `"interazione con l'umano"` non lo è.
-
-Se non emerge nulla di significativo, scrivi: `*Nessuna nozione documentale emersa al create-task.*`
-
-**Nessun marker.** La voce resta **viva**: finché la task è attiva, la voce può essere riscritta ed eliminata, e viene mantenuta allineata al codice dal preflight, dal run e dal riesame del checkpoint. Lo spostamento nell'inbox della task spetta a `checkpoint-task`, mai a questa skill: qui il task file è appena stato creato e `## Doc Impact` è necessariamente la sede.
-
-**Pattern dell'utente**: se l'input contiene "come appena discusso", "come discusso", "come emerso" o varianti, la discussione precedente è la fonte principale: non chiedere conferme, cattura le nozioni e procedi.
-
-**YOLO**: questa cattura è sempre attiva, anche in modalità YOLO. La domanda all'utente viene omessa, ma il contesto della conversazione viene letto comunque.
-
 ### 2c. Campi di progetto (sempre, sia interattivo che YOLO)
 
 Un progetto può dichiarare in `.claude/loom-works.json` campi propri dell'header del task file (blocco `taskFields`, es. la user story Jira di riferimento). Le chiavi vengono dichiarate dal progetto, non dal template, e i valori vengono raccolti da te in questo step.

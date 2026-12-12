@@ -42,7 +42,7 @@ La skill esegue i **deliverable** di una task, uno alla volta, e può essere lan
 **Definition of Done** (per deliverable, non per task):
 
 - Il DLV è chiuso davvero: i test passano e la build termina senza errori
-- Il DLV viene spuntato con `[x]` e registrato in un commit leggero, che contiene il codice e la spunta, senza `Prog` e senza inbox
+- Il DLV viene spuntato con `[x]` e registrato in un commit leggero, che contiene il codice e la spunta, senza `Prog`
 - Un DLV che non si chiude non viene spuntato: la skill dichiara la fermata, e i DLV successivi restano intatti
 
 ### checkpoint-task (Checkpoint)
@@ -55,11 +55,9 @@ La skill salva il progresso ed esegue il commit delle modifiche.
 - A fine giornata (checkpoint intermedio)
 - Prima di passare a un'altra task
 
-**Epica e lista custom**: su `Size: Epic` o `Size: Custom` la skill non esegue il proprio flusso e invoca `checkpoint-perimeter`, che riallinea il file del perimetro orchestrabile a ciò che i membri hanno scritto, aggiorna la Prog ed esegue il commit del solo file del perimetro orchestrabile con `tasks.md`. Non è prevista alcuna fase doc: un perimetro orchestrabile non rilascia niente.
+**Epica e lista custom**: su `Size: Epic` o `Size: Custom` la skill non esegue il proprio flusso e invoca `checkpoint-perimeter`, che riallinea il file del perimetro orchestrabile a ciò che i membri hanno scritto, aggiorna la Prog ed esegue il commit del solo file del perimetro orchestrabile con `tasks.md`.
 
-**Hook di progetto**: dopo il push della fase codice, la skill invoca le skill di `hooks.deliverableDone` per ogni DLV che il checkpoint stesso spunta; nel giro che chiude la task, dopo il push finale, invoca quelle di `hooks.taskDone`. Un hook fallito produce un avviso e una riga nel report, e non causa mai una fermata.
-
-**Doc Impact**: le voci restano vive nella sede dichiarata nel task file, e ogni checkpoint le **riesamina** con i soli criteri indipendenti: le riscrive o le elimina, senza aggiungere marker. Con il primo trasloco le voci vengono spostate nell'inbox della task e sostituite con `→ inbox <file> · storia: <sha>`; da quel momento la sede è quel file, finché la chiusura non lo congela con `drainable`. Non è prevista alcuna scelta dell'utente e non viene eseguito alcuno spawn. I dettagli sono descritti in [Task Management §Doc Impact](./task-management.md).
+**Hook di progetto**: dopo il push, la skill invoca le skill di `hooks.deliverableDone` per ogni DLV che il checkpoint stesso spunta e, nel giro che chiude la task, quelle di `hooks.taskDone`. Un hook fallito produce un avviso e una riga nel report, e non causa mai una fermata.
 
 ### Pattern di Iterazione
 

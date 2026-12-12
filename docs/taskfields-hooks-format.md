@@ -46,7 +46,7 @@ Ogni voce dichiara un campo, che nel task file diventa una riga dell'header, `- 
 |---|---|---|
 | `deliverableDone` | `run-task` | dopo il commit e il push di ogni DLV chiuso |
 | `deliverableDone` | `checkpoint-task` | dopo il push dello step 5, per ogni DLV che il checkpoint spunta direttamente, in ordine numerico |
-| `taskDone` | `checkpoint-task` | dopo il commit e il push finali (step 8), solo nell'esecuzione che porta la task a `✔️ Done` |
+| `taskDone` | `checkpoint-task` | dopo il commit e il push (step 6), solo nell'esecuzione che chiude la task con `✔️ Done` |
 
 Per un DLV già spuntato da `run-task`, `checkpoint-task` non solleva di nuovo l'evento. Un checkpoint che non chiude la task non solleva `taskDone`. Un evento viene sollevato solo dopo un push riuscito: senza il push, la skill riceverebbe un commit che le altre sessioni non vedono.
 

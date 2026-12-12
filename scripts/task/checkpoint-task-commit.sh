@@ -1,12 +1,7 @@
 #!/bin/bash
 
-# Usage: checkpoint-task-commit.sh [--docs-root <dir>] [--task <id>] [--doc-message "<msg>"] "commit message" -- <path>...
+# Usage: checkpoint-task-commit.sh [--docs-root <dir>] [--task <id>] "commit message" -- <path>...
 # Env:   PROJECT_ROOT (default: $PWD)
-#
-# Doppio commit: i file doc-nozione (sotto <docs-root>/ ma fuori da tasks.md e
-# tasks/) finiscono in un commit separato "docs(...)". Codice + task tracking
-# (task file, tasks.md) restano nel commit "checkpoint(...)". Se non ci sono
-# file doc-nozione il comportamento resta a commit singolo.
 #
 # Perimetro del commit: la pathspec dopo `--`, obbligatoria. Entrano solo quei
 # path piu' il task file. Il worktree non appartiene a una task: ospita N sessioni,
@@ -16,14 +11,13 @@
 # `git add -A`, nessun commit.
 #
 # Un path della pathspec che non sta ne' sul disco, ne' nell'indice, ne' in HEAD
-# fa uscire 1 allo stesso punto, col path nominato su stderr: nessuno dei due
-# commit parte. Il controllo copre codice e doc insieme perche' i commit sono due
-# in sequenza, e quello della primitiva fermerebbe solo il secondo, dopo il primo.
+# fa uscire 1 allo stesso punto, col path nominato su stderr, prima che lo
+# script scriva nel task file.
 #
-# Le righe `-> commit N (…, K path): <sha>` contano i file entrati nel commit,
-# non i path dichiarati. Lo sha sta in coda: checkpoint-task lo legge da li'.
+# La riga `-> commit (K path): <sha>` conta i file entrati nel commit, non i
+# path dichiarati. Lo sha sta in coda: checkpoint-task lo legge da li'.
 #
-# Ogni commit porta la propria pathspec (lw_git_add_n_commit): cio' che era in
+# Il commit porta la propria pathspec (lw_git_add_n_commit): cio' che era in
 # stage prima e fuori perimetro resta in stage, non entra.
 #
 # Chiusura (Progress ✔️ nel task file, non in HEAD) con un oggetto 💎 di
@@ -31,17 +25,15 @@
 # riportato a quello di HEAD.
 
 TASK_ID_ARG=""
-DOC_MESSAGE=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --docs-root) LOOM_DOCS_ROOT="$2"; shift 2 ;;
         --task) TASK_ID_ARG="$2"; shift 2 ;;
-        --doc-message) DOC_MESSAGE="$2"; shift 2 ;;
         *) break ;;
     esac
 done
 
-COMMIT_MESSAGE="${1:?Usage: checkpoint-task-commit.sh [--task <id>] [--doc-message \"<msg>\"] \"commit message\" -- <path>...}"
+COMMIT_MESSAGE="${1:?Usage: checkpoint-task-commit.sh [--task <id>] \"commit message\" -- <path>...}"
 shift
 
 SCOPE_SPEC=()
@@ -94,7 +86,7 @@ fi
 # mentre la sessione ha ancora in contesto a cosa serve, non settimane dopo,
 # quando la potatura rifiuterebbe la task a ogni giro. Il controllo scatta sulla
 # chiusura, cioe' quando il task file porta Progress ✔️ e HEAD no: un checkpoint
-# su una task gia' chiusa, come un riesame doc, non chiude niente. Il campo
+# su una task gia' chiusa non chiude niente. Il campo
 # Progress torna quello di HEAD, cosi' la ✔️ scritta dal chiamante non entra nel
 # commit di un'altra skill. Vale anche per il task file di un perimetro
 # orchestrabile, che checkpoint-perimeter chiude con questo script.
@@ -155,66 +147,24 @@ add_scope() {  # <path>
 }
 
 for p in "${SCOPE_SPEC[@]}"; do add_scope "$p"; done
-# Il task file entra sempre: porta la timbratura Done at e i marker Doc Impact,
-# e il chiamante non deve ricordarsi di elencarlo.
+# Il task file entra sempre: porta la timbratura Done at, e il chiamante non
+# deve ricordarsi di elencarlo.
 if [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]]; then
     add_scope "$TASK_FILE"
 fi
 echo "-> perimetro dichiarato: ${#SCOPE[@]} path (l'indice altrui resta in stage)"
 
-DOCS_ROOT="$(lw_docs_root)"
-DOC_FILES=()
-CODE_FILES=()
-for f in "${SCOPE[@]}"; do
-    if [[ "$f" == "${DOCS_ROOT}/"* \
-          && "$f" != "${DOCS_ROOT}/tasks.md" \
-          && "$f" != "${DOCS_ROOT}/tasks/"* ]]; then
-        DOC_FILES+=("$f")
-    else
-        CODE_FILES+=("$f")
-    fi
-done
-
-COMMIT1_DONE=0
-if [[ ${#CODE_FILES[@]} -gt 0 ]]; then
-    lw_git_add_n_commit "$COMMIT_MESSAGE" "${CODE_FILES[@]}"
-    case $? in
-        0) COMMIT1_SHA=$(lw_current_sha); COMMIT1_DONE=1 ;;
-        2) echo "-> nessuna modifica sui file codice/tracking" ;;
-        *) echo "ERROR: Commit (codice+tracking) fallito" >&2; exit 1 ;;
-    esac
-else
-    echo "-> nessun file codice/tracking nel perimetro"
-fi
-
-COMMIT2_DONE=0
-if [[ ${#DOC_FILES[@]} -gt 0 ]]; then
-    DOC_MESSAGE="${DOC_MESSAGE:-docs(${TASK_ID:-task}): capture nozioni documentali}"
-    lw_git_add_n_commit "$DOC_MESSAGE" "${DOC_FILES[@]}"
-    case $? in
-        0) COMMIT2_SHA=$(lw_current_sha); COMMIT2_DONE=1 ;;
-        2) echo "-> nessuna modifica sui file doc-nozione (skip commit doc)" ;;
-        *) echo "ERROR: Commit (doc-nozione) fallito" >&2; exit 1 ;;
-    esac
-fi
-
-if [[ $COMMIT1_DONE -eq 0 && $COMMIT2_DONE -eq 0 ]]; then
-    echo "-> nothing committed"
-    exit 0
-fi
+lw_git_add_n_commit "$COMMIT_MESSAGE" "${SCOPE[@]}"
+case $? in
+    0) COMMIT_SHA=$(lw_current_sha) ;;
+    2) echo "-> nothing committed"; exit 0 ;;
+    *) echo "ERROR: Commit fallito" >&2; exit 1 ;;
+esac
 
 if ! lw_git_push "$CURRENT_BRANCH"; then
     echo "ERROR: Push fallito" >&2
     exit 1
 fi
 
-files_in() {  # <sha>
-    git -C "$PROJECT_ROOT" diff-tree --root --no-commit-id --name-only -r --no-renames "$1" | wc -l | tr -d ' '
-}
-
-if [[ $COMMIT1_DONE -eq 1 ]]; then
-    echo "-> commit 1 (codice+tracking, $(files_in "$COMMIT1_SHA") path): ${COMMIT1_SHA}"
-fi
-if [[ $COMMIT2_DONE -eq 1 ]]; then
-    echo "-> commit 2 (doc-nozione, $(files_in "$COMMIT2_SHA") path): ${COMMIT2_SHA}"
-fi
+FILES_IN_COMMIT="$(git -C "$PROJECT_ROOT" diff-tree --root --no-commit-id --name-only -r --no-renames "$COMMIT_SHA" | wc -l | tr -d ' ')"
+echo "-> commit (${FILES_IN_COMMIT} path): ${COMMIT_SHA}"

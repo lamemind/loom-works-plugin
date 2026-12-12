@@ -104,7 +104,7 @@ Lo step 1 produce **candidate**, non domande. Un elenco di classi di ambiguità 
 
 **Una decisione spetta all'utente quando la risposta dipende da un dato assente dal repo.** Non spetta all'utente perché «è importante», né perché «è architetturale», né perché «ha più strade»: chi formula la candidata ha già letto il codice, e tutto ciò che si ricava dal codice, dai contratti, dai precedenti già in uso e dai principi già scritti compete a chi l'ha appena letto. I dati assenti dal repo hanno un nome, e sono questi:
 
-- **tolleranza di spesa** — quante invocazioni a pagamento, quanto diff su quanti file, quanto tempo: per esempio, rigenerare 55 TLDR con ~110 chiamate haiku (T144 `D3`)
+- **tolleranza di spesa** — quante invocazioni a pagamento, quanto diff su quanti file, quanto tempo: per esempio, rigenerare 55 file con ~110 chiamate haiku (T144 `D3`)
 - **roadmap e sequenza fra task aperte** — quale delle due va eseguita prima, quale si fa carico di un disallineamento: T140 modifica le stesse tre skill che T139 riscriverà per un motivo proprio (T144 `D2`, T139 `D2`)
 - **perimetro della task** — se un difetto trovato durante il lavoro vi rientra, se la task viene divisa in task child, quanto può crescere oltre i DLV dichiarati (T138 `D13` `D14`, T141 `D3`)
 - **intento dietro un criterio ambiguo** — un AC che riporta «ogni script del sistema doc» senza definirlo: solo chi l'ha scritto sa che cosa intendeva (T139 `D1`)
@@ -137,7 +137,7 @@ Il test è una frase: «se l'utente la smentisse, cosa direbbe?». Se non c'è u
 
 ### Casi limite
 
-- **Il caso misto si spacca, ma non in due domande.** Una candidata con una metà di preferenza e una metà tecnica pone la sola metà dell'utente; la metà del modello **non diventa una `D{N}` a parte** — va sotto la domanda come conseguenza già derivata per ciascuna risposta possibile («se A, il TLDR si riproduce a ogni checkpoint; se B, solo al rilascio»), o come proposta. Su T138 la scelta fra trasloco a ogni checkpoint e trasloco al rilascio (`D1`, dell'utente) ha generato `D6` e `D7` come domande separate, ed erano le sue conseguenze tecniche: due domande in più per una decisione sola.
+- **Il caso misto si spacca, ma non in due domande.** Una candidata con una metà di preferenza e una metà tecnica pone la sola metà dell'utente; la metà del modello **non diventa una `D{N}` a parte** — va sotto la domanda come conseguenza già derivata per ciascuna risposta possibile («se A, l'operazione si ripete a ogni checkpoint; se B, solo al rilascio»), o come proposta. Su T138 la scelta fra un'operazione eseguita a ogni checkpoint e la stessa operazione eseguita al rilascio (`D1`, dell'utente) ha generato `D6` e `D7` come domande separate, ed erano le sue conseguenze tecniche: due domande in più per una decisione sola.
 - **L'incertezza del modello non è un dato assente dal repo.** Una candidata su cui sei incerto fra due strade resta del modello: l'incertezza è lettura non finita, non una preferenza dell'utente. Si legge ancora finché una strada vince, e si propone con la ragione; se dopo aver letto le due strade sono davvero pari, la proposta lo dice e sceglie — l'utente smentisce con una parola.
 - **Il coordinamento con un'altra task aperta è sempre dell'utente**, anche quando il modello vede benissimo qual è l'ordine migliore: la sequenza è roadmap, e la roadmap non sta nel repo. La proposta di ordine può accompagnare la domanda, non sostituirla.
 - **Una premessa non è una candidata.** Un'affermazione di meccanismo su cui la task poggia si verifica **prima** dello step 1 (§0b): arrivata qui, una premessa falsa si presenta come fatto stabilito e passa il test senza essere guardata. Su T143 sette domande su sette taravano il rimedio a un canale che nessuno aveva misurato.
@@ -345,23 +345,6 @@ La scrittura del blocco segue quattro regole:
 
 L'assenza di bullet `**D{N}**` sotto il blocco è il segnale che `run-task` interpreta come "preflight verificata, nessuna decisione" (distinto da "preflight mai eseguita" = blocco assente, e da «premessa decaduta» = heading con la dicitura, §0b). Un giro con zero domande e una o più proposte **non rientra** in questo caso: le proposte sono decisioni, vengono mostrate nel turno (§2) e vengono scritte nel blocco come indicato sopra.
 
-## 3b. Le decisioni che producono una nozione documentale
-
-Una `D{N}` che rende vero un fatto durevole — un comportamento nuovo, un vincolo scoperto, un trade-off risolto — produce una nozione. Aggiungila alla sede dichiarata in `## Doc Impact`: la sezione stessa, o il file inbox nominato dalla sua riga `- → inbox <basename> · storia: <sha>` (formato e operazioni: `${CLAUDE_PLUGIN_ROOT}/docs/inbox-format.md`; gli id seguono `max(nN)+1` e non vengono mai rinumerati; un inbox `drainable` è congelato e non va modificato):
-
-```markdown
-- **<la nozione: cosa diventa vero, non cosa si è deciso>**
-  Ancora: <trigger concreto — comando, keyword, pattern>
-```
-
-Le regole di scrittura sono tutte già note e nessuna è nuova:
-
-- **La sezione `## Doc Impact` si trova fra `## Testing Notes` e `## Prod Validation`.** Se manca, creala in quella posizione. Se contiene solo il placeholder `*Nessuna nozione documentale emersa al create-task.*`, sostituiscilo con le tue voci.
-- **La voce resta viva.** Non aggiungere marker: finché la task è attiva la voce può essere riscritta ed eliminata, e sei autorizzato a **riesaminare** quelle esistenti, nella sede corrente, quando una decisione di questo giro le smentisce. Il trasloco spetta a `checkpoint-task` e viene eseguito una volta sola.
-- **Non decidere il target doc.** La nozione resta nell'inbox della task, indicizzata: nessuna skill la sposta in `reference/`.
-
-Se nessuna decisione riguarda la doc, **non scrivere niente**: nessun placeholder, nessuna sezione vuota. Il registro delle decisioni non è `## Doc Impact`, ma `## Decisions`.
-
 ## 3c. Promozione a 🟢 Ready
 
 Dopo aver scritto le decisioni, promuovi la task allo stato **🟢 Ready** — «preflight fatto, zero codice», il gradino fra `🔵` e `🟡`. Lo stato serve perché il preflight è un investimento già pagato e, senza un glifo proprio, sarebbe riconoscibile solo aprendo il task file per verificare se `## Decisions` è popolata.
@@ -395,14 +378,12 @@ Dopo commit e push, mostra all'utente:
 ```
 ✅ Preflight completato: ${N} decisioni congelate in ${task_file} — ${D} domande, ${P} proposte non smentite
    📌 Committate e pushate: task(${taskId}): preflight - ${N} decisioni congelate
-   📝 ${M} nozioni in Doc Impact  ← solo se ${M} > 0
    Pronta per /loom-works:run-task
 ```
 
 ## Note
 
-- **Non esegue codice**: preflight fissa le decisioni e registra le nozioni che ne discendono (step 3b). L'implementazione resta affidata a `run-task`.
-- **Due sezioni, due mestieri.** `## Decisions` contiene *cosa si è deciso* ed è una cronaca datata, che nessuno legge a valle e che resta sempre nel task file. `## Doc Impact` contiene *cosa è diventato vero*, e dal primo trasferimento in poi contiene solo il puntatore all'inbox della task. L'errore tipico è scrivere la decisione in `## Doc Impact`: quella riga arriverebbe nell'inbox della task come intenzione, cioè come materiale che la doc non conserva.
+- **Non esegue codice**: preflight fissa le decisioni, e l'implementazione resta affidata a `run-task`.
 - **Idempotenza parziale**: una nuova esecuzione di preflight su una task aggiunge un nuovo blocco datato e lo storico delle decisioni resta intatto. Ogni esecuzione produce il proprio commit dedicato.
 - **Task piccole / nessuna ambiguità**: se l'analisi (step 1) non rileva ambiguità reali, salta l'intero step 2 — **recap compreso** — ma **scrivi comunque il marker** in `## Decisions` (step 3, caso nessuna ambiguità) e committalo (step 4, messaggio `nessuna ambiguità`). Il marker permette a `run-task` di distinguere "preflight già passata, niente da decidere" da "preflight mai eseguita". Mostra: `🛫 Nessuna ambiguità rilevata — marker registrato. Task pronta per run-task.`
   Il recap esiste per mettere l'utente in condizione di prendere una decisione: senza domande non ha uno scopo e aggiungerebbe solo testo superfluo nel caso più frequente. Chi vuole il quadro di una task senza decidere niente dispone già di `recap-status-task`.
