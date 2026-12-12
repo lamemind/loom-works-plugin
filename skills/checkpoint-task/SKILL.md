@@ -247,13 +247,15 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
    `<sha>` è l'ultimo commit stampato dallo step 8, cioè `-> commit 2 (doc-nozione, …)` se presente, altrimenti `-> commit 1 (…)`, e corrisponde allo stato finale della chiusura; se lo step 8 è stato saltato, è l'ultimo commit dello step 5. Le skill vengono invocate come descrive §Hook di progetto. Un checkpoint che non chiude la task non solleva `taskDone`.
 
 9. **Feedback finale**
-   Riporta l'avanzamento registrato, la sede su cui è stato eseguito il riesame e le voci che il riesame ha riscritto o eliminato, se il trasloco ha creato l'inbox e con quali marker e, se la task si è chiusa, quali inbox sono diventati drainable e quali sono stati saltati (perché assenti o congelati da `branch:`). Se la task si è chiusa con un parent di un altro repo, riporta su una riga propria la frase dello step 4.3. Se il progetto dichiara hook, riporta anche gli hook invocati in questo giro, evento per evento, con il loro esito. Poi emetti il ping TTS:
+   Emetti prima il ping TTS, perché il feedback va scritto dopo l'ultimo strumento invocato:
    ```bash
    source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "checkpoint $(say_id ${taskId}) done"
    ```
    In caso di errore nel commit o nel push, esegui `say_auto "checkpoint $(say_id ${taskId}) failed"`.
 
-   **La riga di chiusura.** Quando i commit e i push dello step 5 e dello step 8, se eseguito, sono riusciti, scrivi dopo il ping la riga `✅ Checkpoint completato`, da sola, come ultimo testo del turno. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il checkpoint come completo solo con la riga e con un `### Avanzamento` in più nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
+   Poi riporta l'avanzamento registrato, la sede su cui è stato eseguito il riesame e le voci che il riesame ha riscritto o eliminato, se il trasloco ha creato l'inbox e con quali marker e, se la task si è chiusa, quali inbox sono diventati drainable e quali sono stati saltati (perché assenti o congelati da `branch:`). Se la task si è chiusa con un parent di un altro repo, riporta su una riga propria la frase dello step 4.3. Se il progetto dichiara hook, riporta anche gli hook invocati in questo giro, evento per evento, con il loro esito.
+
+   **La riga di chiusura.** Quando i commit e i push dello step 5 e dello step 8, se eseguito, sono riusciti, scrivi in fondo al feedback la riga `✅ Checkpoint completato`, da sola, e dopo la riga non invocare altri strumenti. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il checkpoint come completo solo con la riga e con un `### Avanzamento` in più nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
 
 ## Hook di progetto — come si invocano
 

@@ -300,7 +300,15 @@ Un hook non riapre niente: il commit e il push sono già avvenuti. Quando una sk
 
 ## Il report
 
-In quest'ordine:
+Esegui prima il ping, perché il report va scritto dopo l'ultimo strumento invocato:
+
+```bash
+source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "checkpoint $(say_id <id>) done"
+```
+
+In caso di errore nel commit o nel push: `say_auto "checkpoint $(say_id <id>) failed"`.
+
+Poi scrivi il report, in quest'ordine:
 
 - `🧭 Perimetro orchestrabile: <id> — epica|lista custom, <n> membri`, gli eventuali membri senza task file, la finestra (`<partenza corta>..HEAD`) e i membri modificati al suo interno;
 - lo **stato dell'orchestrator**: `presente, <n> fatti` · `assente` · `altro (Created on <data>)` · `illeggibile`;
@@ -313,12 +321,4 @@ In quest'ordine:
 - il **commit**, o `nessun commit: niente di nuovo dall'avanzamento <N>`;
 - i **casi che il giro lascia aperti**, uno per riga: un fatto che non sai dove scrivere, o una frase che non sai se il diff smentisce; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro; una copia o una checkbox in una sezione che il giro non scrive (§5, §6); ogni voce di `## Doc Impact` del perimetro orchestrabile, con il membro che la rilascia.
 
-Poi esegui il ping:
-
-```bash
-source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "checkpoint $(say_id <id>) done"
-```
-
-In caso di errore nel commit o nel push: `say_auto "checkpoint $(say_id <id>) failed"`.
-
-**La riga di chiusura.** Quando il commit e il push del §9 sono riusciti, o quando il giro non ha niente da committare, scrivi dopo il ping la riga `✅ Checkpoint completato`, da sola, come ultimo testo del turno. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator legge solo il testo scritto dopo l'ultimo strumento invocato, e conta il checkpoint del perimetro orchestrabile come completo solo con la riga e con un `### Avanzamento` in più nel task file del perimetro orchestrabile (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
+**La riga di chiusura.** Quando il commit e il push del §9 sono riusciti, o quando il giro non ha niente da committare, scrivi in fondo al report la riga `✅ Checkpoint completato`, da sola, e dopo la riga non invocare altri strumenti. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator legge solo il testo scritto dopo l'ultimo strumento invocato, e conta il checkpoint del perimetro orchestrabile come completo solo con la riga e con un `### Avanzamento` in più nel task file del perimetro orchestrabile (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
