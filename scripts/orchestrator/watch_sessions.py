@@ -674,8 +674,7 @@ def submodule_paths(project_root):
     """I path dei submodule dichiarati in `.gitmodules`, relativi alla radice.
 
     Il registro dei submodule è il file, non una lista a mano: un submodule
-    aggiunto entra nel monitor senza toccare il comando dell'orchestrator. Stessa
-    fonte di `pull-repos`.
+    aggiunto entra nel monitor senza toccare il comando dell'orchestrator.
     """
     try:
         with open(os.path.join(project_root, ".gitmodules"), encoding="utf-8") as modules_handle:

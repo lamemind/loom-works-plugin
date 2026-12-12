@@ -72,7 +72,7 @@ Il modo lo decidono il primo id e quello che lo segue:
 | un solo id di una task normale, e nient'altro | errore |
 | niente | errore |
 
-È il dispatch per marcatore di `recap-status` e `run-task`: il `Size` del primo id decide.
+È il dispatch per marcatore di `run-task`: il `Size` del primo id decide.
 
 **Errore** → stampa l'uso e fermati, senza scrivere niente:
 
@@ -134,15 +134,7 @@ Il task file della lista custom si scrive **prima** del piano e **non si committ
    "${CLAUDE_PLUGIN_ROOT}/scripts/utils/get-next-task-id.sh"
    ```
 
-2. I campi di progetto:
-
-   ```bash
-   "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" fields
-   ```
-
-   Ogni riga `FIELD|<key>|…` diventa una riga vuota `- **<key>**:` dopo `Folder`, nell'ordine dichiarato, senza domande: una lista custom non ha lavoro proprio, e il campo si riempie a mano se serve. Nessuna riga → nessuna riga nell'header. Exit non-zero → header senza campi, e lo dici alla conferma.
-
-3. Il file, col tool `Write`, in `{docs_root}/tasks/<id>-lista-custom-<slug>.md`:
+2. Il file, col tool `Write`, in `{docs_root}/tasks/<id>-lista-custom-<slug>.md`:
 
    ```markdown
    # Task: Lista custom: <tema>
@@ -173,7 +165,7 @@ Il task file della lista custom si scrive **prima** del piano e **non si committ
    - 🎬 `.claude/loom/orchestrator/<id>.md` — seguire il giro dell'orchestrator: fatti del perimetro, proposte in sospeso, delega (fuori da git)
    ```
 
-4. La task folder (§7):
+3. La task folder (§7):
 
    ```bash
    "${CLAUDE_PLUGIN_ROOT}/scripts/task/set-task-folder.sh" <id>

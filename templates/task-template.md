@@ -6,9 +6,9 @@
 - **Estimated Time**: {{durata_standard}}
 - **Size**: {{size}}
 - **Parent Task**:
+- **Work Package**:
 - **Branch**:
 - **Folder**:
-{{campi_progetto}}
 - **Progress**: 🔵 Todo
 
 ## Description

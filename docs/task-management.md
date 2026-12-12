@@ -14,7 +14,7 @@ L'unica fonte di verità è `docs/tasks.md`, che contiene:
 
 Il prefisso delle task, `T`, è fisso nel codice; contatore unico, ID incrementali (T01, T02, …).
 
-I task file si trovano in `docs/tasks/T{N}-{slug}.md`; il materiale di supporto si salva in una **task folder**, o in una scratch folder se non appartiene a nessuna task (§Task Folder).
+I task file si trovano in `docs/tasks/T{N}-{slug}.md`; il materiale di supporto si salva in una **task folder** (§Task Folder).
 
 ## Quale task è attiva
 
@@ -78,8 +78,7 @@ Vincoli:
 
 La task folder contiene il materiale di una task (artefatti, dump, analisi, script). Il nome segue lo schema `.YY-MM-DD-{slug}`: il punto iniziale la ordina in cima. **Posizione = project root, sempre**: mai sotto `docs/tasks/`, che contiene solo i task file `.md`.
 
-- **Assegnata, non creata**: `create-task` e `set-task-folder` scrivono il campo `**Folder**:` senza eseguire `mkdir`: la directory viene creata con il primo file che vi scrivi (`Write` crea le directory intermedie; da bash, `mkdir -p` sul path del campo). Campo popolato e directory assente indicano materiale non ancora prodotto, mai un errore. Il campo è sempre presente, vuoto se la task non ha folder.
+- **Assegnata, non creata**: `create-task` e lo script `set-task-folder.sh` scrivono il campo `**Folder**:` senza eseguire `mkdir`: la directory viene creata con il primo file che vi scrivi (`Write` crea le directory intermedie; da bash, `mkdir -p` sul path del campo). Campo popolato e directory assente indicano materiale non ancora prodotto, mai un errore. Il campo è sempre presente, vuoto se la task non ha folder.
 - **Temporanea, come il task file**: la prune delle task chiuse elimina task file, folder e riga di `tasks.md`. Il deck la esegue ogni giorno se il progetto dichiara `purgeDays`, la skill `clean-tasks` su richiesta. Una folder dichiarata o citata per nome da un'altra task resta finché quella task esiste. Chi produce un oggetto utile anche dopo la task (script, query, foglio) lo sposta fuori dalla folder prima della chiusura; nessun file durevole (doc, config, codice) punta dentro una task folder o a un task file. 💎 su una voce di `## Materiale` marca un oggetto ancora da spostare: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder, e gli script di prune non la eliminano.
 - **Quando**: `create-task` assegna la folder a size **L**/**Epic**; a S/M solo su richiesta (`"con folder"` nelle Note utente).
-- **Comandi**: retroattiva `/loom-works:set-task-folder {taskId}` · orfana, senza task, `/loom-works:scratch-new <slug>`.
 - **CWD invariato**: le skill workflow non eseguono mai `cd`: il cwd resta la project root. Dentro la folder si lavora solo su scelta esplicita dell'utente.

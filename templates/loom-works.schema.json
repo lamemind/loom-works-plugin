@@ -151,59 +151,6 @@
           }
         }
       }
-    },
-    "taskFields": {
-      "type": "array",
-      "description": "Campi di PROGETTO nell'header del task file, in aggiunta ai campi fissi del template del plugin. Opzionali tutti: create-task li chiede e accetta il vuoto, si riempiono anche dopo. Nel task file diventano righe '- **<key>**: <valore>' fra Folder e Progress, nell'ordine di dichiarazione, anche vuote. Il progetto dichiara le chiavi, mai il template. Validato da cfg_validate e dal lettore scripts/config/project-config.sh. Contratto: docs/taskfields-hooks-format.md del plugin.",
-      "items": {
-        "type": "object",
-        "required": ["key"],
-        "additionalProperties": false,
-        "properties": {
-          "key": {
-            "type": "string",
-            "pattern": "^[^*:|\\s]([^*:|\\r\\n]*[^*:|\\s])?$",
-            "description": "Nome del campo, così come compare nell'header. Niente '*', ':', '|', a capo né spazi in testa o in coda. Non può coincidere (senza distinguere maiuscole) con un campo fisso del template — ID, Size, Folder, Parent Task, Progress… — né con un'altra voce: il parser dell'header tiene la prima occorrenza di una chiave, e un omonimo oscurerebbe l'altro. Le chiavi riservate si ricavano dal template, quindi non sono elencate qui."
-          },
-          "ask": {
-            "type": "string",
-            "description": "Domanda che create-task pone in interattivo. Assente → si chiede col nome del campo."
-          },
-          "pattern": {
-            "type": "string",
-            "description": "Regex che un valore non vuoto deve soddisfare, nel dialetto di jq (test(), motore Oniguruma: \\d funziona, in ERE POSIX no). Il vuoto passa sempre. In interattivo una risposta che non combacia si richiede una volta; in YOLO un valore che non combacia non si scrive."
-          },
-          "inherit": {
-            "type": "boolean",
-            "description": "true → alla nascita di una task con Parent Task, il valore dello stesso campo nel task file del parent è il default (qualunque Size abbia il parent; scritto anche in YOLO). Campo del parent vuoto → nessun default. Vale solo alla nascita."
-          }
-        }
-      }
-    },
-    "hooks": {
-      "type": "object",
-      "description": "Skill di PROGETTO invocate dalle skill loom a eventi del ciclo di vita, in ordine di dichiarazione, col tool Skill nel turno della skill che solleva l'evento. Skill e non script, perché l'azione tipica passa da un tool MCP che solo il modello chiama; nel file di progetto e non in userConfig, perché vale per un progetto solo. L'esistenza delle skill non si controlla qui: una skill assente o che fallisce vale un avviso, e il resto della lista gira. Contratto della skill hook (argomenti, esito, fallimento): docs/taskfields-hooks-format.md del plugin.",
-      "additionalProperties": false,
-      "properties": {
-        "deliverableDone": {
-          "allOf": [{ "$ref": "#/definitions/skillList" }],
-          "description": "Un DLV è chiuso, committato e pushato (run-task; checkpoint-task per i DLV che spunta da sé). Argomenti: <taskId> <n> <sha> <task_file> -- <testo del DLV>."
-        },
-        "taskDone": {
-          "allOf": [{ "$ref": "#/definitions/skillList" }],
-          "description": "La task è chiusa (checkpoint-task, giro che porta Progress a ✔️ Done, dopo il commit finale). Argomenti: <taskId> <sha> <task_file>."
-        }
-      }
-    }
-  },
-  "definitions": {
-    "skillList": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "pattern": "^\\S+$",
-        "description": "Nome della skill come la si invoca (es. jira-sync, o plugin:skill)."
-      }
     }
   }
 }

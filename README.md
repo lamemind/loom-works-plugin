@@ -48,14 +48,8 @@ Then bootstrap the project structure:
 | `/loom-works:orchestrate-perimeter` | Direct an orchestrable perimeter semi-automatically — one id, an epic or a custom list (`Size: Custom`): checks the perimeter's plan (`orchestration-schedule.md`) at launch, then starts the flow script (`flow.py`) detached, which opens and closes preflight, run and checkpoint of the members as headless turns following the plan, asks for the checkpoint after a clean run and launches the perimeter checkpoint at the end; the orchestrator waits with a background Bash and wakes only for a judgement — questions, findings, unclassified outcomes, a plan that no longer holds, the context threshold, the cache keep-alive —, proposes answers and sends them only on the user's go-ahead (or by itself under a delegation the user declares), rewrites and commits the plan on a collision; never writes to task files |
 | `/loom-works:drive-task` | Move one task forward by one step from the conversation that asks for it — launches a headless preflight or run (no tab) with the context the conversation built with the user, waits for each turn to end, brings the preflight's questions or the run's reports into the chat and sends the answers, on the user's go-ahead or by itself under a delegation (`con delega`); a run carries its own checkpoint in the same headless conversation, like the orchestrator's work cycle; keeps who drives the step in `.claude/loom/drive/`, ignored by git |
 | `/loom-works:prepare-perimeter` | Build an orchestrable perimeter before it starts: create a custom list (`Size: Custom`) from task ids or a description, add or remove its members, or prepare an epic — and write its plan, `orchestration-schedule.md` in the perimeter's task folder: dependencies and collisions between members (mechanical half from `perimeter.py tree` plus a model half) and the order the flow script follows; the user confirms before every commit, member task files are never touched |
-| `/loom-works:recap-status` | Recap dispatcher: resolves the active task and routes to one of the two below; with no task resolved it answers «nessuna task» |
 | `/loom-works:recap-status-task` | Single-task recap: open DLV/AC, material produced, one named next step |
 | `/loom-works:recap-status-epic` | Umbrella-task recap: children with DLV/AC figures, deps, two-level entry point |
-| `/loom-works:show-waiting` | Print the queue of the conversations that wait for the user, across every project: project, task, reason, how long, where to answer — read-only |
-| `/loom-works:pull-repos` | Pull umbrella + submodules |
-| `/loom-works:statusline-task` | Manage the 📌 active-task widget in the global statusline (default patch, token `unpatch`) |
-| `/loom-works:scratch-new` | Create a scratch folder for ad-hoc investigations |
-| `/loom-works:set-task-folder` | Attach a task folder to an existing task |
 
 ## Configuration
 
@@ -70,19 +64,6 @@ The folder holding `tasks.md`, `tasks/` and `reference/` is **per-project**, so 
 ```
 
 Read it with `scripts/utils/docs-root.sh` (`--abs` for an absolute path); scripts resolve it themselves via `lw_docs_root` in `scripts/utils/lib.sh`.
-
-### Task fields and lifecycle hooks — per project
-
-The same file can declare two optional blocks: `taskFields`, extra fields that `create-task` asks for and writes into the task file header, and `hooks`, project skills invoked by `run-task` and `checkpoint-task` when a deliverable closes (`deliverableDone`) and when the task closes (`taskDone`).
-
-```json
-{
-  "taskFields": [{ "key": "User Story", "pattern": "^[A-Z]+-\\d+$", "inherit": true }],
-  "hooks": { "deliverableDone": ["jira-sync"], "taskDone": ["jira-sync"] }
-}
-```
-
-Skills read the blocks with `scripts/config/project-config.sh`. Contract — reserved keys, hook arguments, how a hook skill must behave unattended: `docs/taskfields-hooks-format.md`.
 
 ## Runtime dependencies
 

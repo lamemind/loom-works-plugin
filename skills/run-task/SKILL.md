@@ -117,32 +117,14 @@ Per ogni DLV del perimetro eseguibile, **in ordine**:
    ```bash
    source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
      && lw_git_add_n_commit "run(${taskId}): DLV<n> <maniglia>" <path>... "${TASK_FILE}" \
-     && lw_git_push "$(lw_current_branch)" \
-     && git log -1 --format='DLV_SHA=%h' -- "${TASK_FILE}"
+     && lw_git_push "$(lw_current_branch)"
    ```
 
    La pathspec è **obbligatoria** e la componi tu, elencando i file che hai modificato per quel deliverable, perché l'indice è un'area comune del worktree e un commit senza path include anche ciò che altre sessioni hanno messo in stage. La pathspec tiene inoltre separato un DLV dal successivo.
 
-   `DLV_SHA` è il commit del DLV, ricavato come l'ultimo commit che modifica il task file e non come `HEAD`, perché un'altra sessione sullo stesso worktree può eseguire un commit fra il tuo commit e la riga successiva. Il valore compare solo se il commit e il push sono riusciti.
-4. **Hook di progetto** — solleva l'evento `deliverableDone` solo se il passo 3 ha stampato `DLV_SHA`:
-
-   ```bash
-   "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" hooks deliverableDone --task ${taskId} --dlv <n> --sha <DLV_SHA>
-   ```
-
-   Se manca `DLV_SHA`, il commit o il push non è riuscito: l'evento non viene sollevato, perché la skill hook riceverebbe un commit che le altre sessioni non vedono, e il guasto viene riportato nel report.
-
-   - **Nessuna riga, exit 0** → il progetto non dichiara hook su questo evento: passa al DLV successivo.
-   - **Righe `HOOK|<i>|<skill>` e una riga `ARGS=<argomenti>`** → per ogni `HOOK`, nell'ordine di `<i>`, invoca il tool `Skill` con `skill` = `<skill>` e `args` = il valore di `ARGS` copiato tale e quale. Invoca una skill alla volta: la successiva parte quando la precedente ha dichiarato il suo esito.
-   - **Exit non-zero** → non invocare nessuna skill per questo DLV. Il messaggio dello script indica il guasto: blocco `hooks` non valido, jq assente, oppure task, DLV o sha non risolvibili.
-
-   **Un hook non ferma mai il ciclo.** Il DLV ha già il commit e il push, e l'hook non lo riapre. Una skill che non esiste, che restituisce un errore o che dichiara un esito di fallimento produce un avviso in linea, `⚠ hook <skill> fallito su DLV<n>: <motivo>`, e una riga nel report; le skill successive della lista e i DLV successivi vengono eseguiti comunque. Non ripetere il tentativo: un hook fallito a metà può aver già scritto fuori dal repo (un commento sull'issue), e un secondo tentativo scriverebbe quel contenuto due volte. Un exit non-zero dello script segue la stessa regola: produce `⚠ hook deliverableDone non invocati su DLV<n>: <messaggio>` e una sola riga nel report, anche se si ripete a ogni DLV.
-
-   Il body di una skill hook viene inserito nel contesto a ogni invocazione e vale soltanto per quell'hook. Quando la skill ha dichiarato l'esito, tornano a valere le regole di questo ciclo: prossimo DLV del perimetro eseguibile e commit leggero. Il lavoro della skill hook resta suo: non viene spuntato e non entra nel commit di nessun DLV.
-
 Il commit è **leggero**: contiene il codice e la spunta, e non modifica `Prog` né il Progress Log. Il tracking resta compito di `checkpoint-task`, l'unico che chiude la task (✔️, `Done at`). Non svolgere qui il suo lavoro.
 
-Se non riesci a chiudere un DLV, **non spuntarlo e non committarlo come fatto**: fermati, dichiara quale DLV è e perché, e lascia intatti quelli successivi. Un DLV non chiuso non solleva `deliverableDone`.
+Se non riesci a chiudere un DLV, **non spuntarlo e non committarlo come fatto**: fermati, dichiara quale DLV è e perché, e lascia intatti quelli successivi.
 
 ## 7. Chiusura
 
@@ -152,7 +134,7 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "$(say_id ${task
 
 In caso di blocco reale: `say_auto "$(say_id ${taskId}) blocked"`.
 
-Poi riporta quali DLV sono chiusi e quali restano aperti nel task file e, per ogni DLV chiuso, gli hook invocati con il loro esito (quando il progetto ne dichiara), e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log).
+Poi riporta quali DLV sono chiusi e quali restano aperti nel task file, e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log).
 
 **La riga di chiusura.** Quando ogni DLV del perimetro eseguibile è stato spuntato e committato, scrivi in fondo al report la riga `✅ Run completato`, da sola, e dopo la riga non invocare altri strumenti. Quando il run si ferma prima, su un DLV non chiuso o su un commit non riuscito, non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il run come completo solo con la riga e con i DLV del perimetro eseguibile spuntati nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
 
@@ -161,7 +143,5 @@ Poi riporta quali DLV sono chiusi e quali restano aperti nel task file e, per og
 Output intermedi che non sono codice del progetto (dump, analisi, findings, script di supporto) → dentro la **task folder**, mai sparsi nel repo né sotto `{docs_root}/tasks/`.
 
 - La task folder vive in **project root**, dot-prefixed; il campo `📁 Folder` la mostra root-relative (`./.YY-MM-DD-slug`). Sotto `{docs_root}/tasks/` stanno **solo** i task file `.md` — **mai** una folder.
-- **Non creare folder a mano** (`mkdir`). Crearla/agganciarla solo via skill:
-  - task senza folder che ora serve → `/loom-works:set-task-folder ${taskId}`
-  - materiale fuori dal ciclo task → `/loom-works:scratch-new <slug>`
+- **Non creare la folder a mano** con `mkdir`. Quando la task non ha una folder e il materiale ne richiede una, lo script `${CLAUDE_PLUGIN_ROOT}/scripts/task/set-task-folder.sh ${taskId}` scrive il nome della folder nel campo `**Folder**:`.
 - CWD resta sempre project root: scrivi nei file passando il path della folder, non con `cd`.

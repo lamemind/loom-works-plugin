@@ -2,7 +2,7 @@
 
 Contratto per chi **scrive e legge** la coda delle conversazioni che aspettano una risposta dell'utente, in ogni progetto. Il contratto definisce il record su disco, i motivi dell'attesa, chi scrive e chi cancella un record, quali conversazioni compongono la coda e in quale conversazione viene data la risposta.
 
-La coda ha due lettori: `scripts/waiting/waiting.py list`, il cui output viene stampato in chat dalla skill `show-waiting`, e compass (`waiting.js`), che elenca le voci della coda in testa al proprio menu e ne mostra il numero nella top bar. I due lettori applicano le stesse regole in due linguaggi, e la suite `plugin-tests/waiting` del cappello loom-works li esegue sugli stessi file. Nessun lettore legge un transcript, perché compass viene eseguito dentro GNOME Shell, dove la lettura bloccherebbe il desktop.
+La coda ha due lettori: `scripts/waiting/waiting.py list` e compass (`waiting.js`), che elenca le voci della coda in testa al proprio menu e ne mostra il numero nella top bar. I due lettori applicano le stesse regole in due linguaggi, e la suite `plugin-tests/waiting` del cappello loom-works li esegue sugli stessi file. Nessun lettore legge un transcript, perché compass viene eseguito dentro GNOME Shell, dove la lettura bloccherebbe il desktop.
 
 ## I motivi
 

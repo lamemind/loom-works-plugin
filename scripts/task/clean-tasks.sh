@@ -194,8 +194,8 @@ done
 # dell'ultima task che la usa. Quella task la nomina nel testo (lw_folder_cited),
 # e la folder parte con lei solo se un commit di purge l'ha registrata in
 # `Folder kept:` (lw_folder_kept) e se nessuna task che resta la usa (sotto).
-# Senza il record la folder non e' mai stata di una task: una scratch folder di
-# scratch-new citata da una task che parte resta.
+# Senza il record la folder non e' mai stata di una task, e resta anche quando
+# la task che la cita parte.
 declare -A LEFT=()   # id -> folder registrate che la task nomina, separate da spazio
 if [[ ${#CANDIDATES[@]} -gt 0 ]]; then
     declare -A BYFILE=() OWN=()

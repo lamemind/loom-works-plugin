@@ -278,23 +278,9 @@ Il commit viene eseguito se il giro ha modificato il file del perimetro orchestr
 - **Il file del parent** viene aggiunto alla pathspec solo alla chiusura di un perimetro orchestrabile con un `Parent Task` di questo repo (§7).
 - **`--task`** è obbligatorio anche in linked: alla chiusura il symlink può non esistere più.
 
-Lo script esegue il commit e il push, e stampa `-> commit (…): <sha>`. Exit non-zero → commit o push falliti: nessun hook, ping `failed`, e il report segnala l'errore.
+Lo script esegue il commit e il push, e stampa `-> commit (…): <sha>`. Exit non-zero → commit o push falliti: ping `failed`, e il report segnala l'errore.
 
 Exit 3 indica la chiusura rifiutata: un oggetto 💎 si trova ancora nella task folder, ed è lo stesso controllo del punto 0 del §7. Lo script non esegue nessun commit e ripristina il campo Progress dell'header al valore di HEAD; tu ripristini la cella e il grafo di `tasks.md` al glifo letto al §7 con lo stesso snippet, togli la spunta dal file del parent e riporti l'oggetto nel report.
-
-**Hook `taskDone`** — solo se il perimetro orchestrabile è stato chiuso al §7 in questo giro, dopo il push riuscito:
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" hooks taskDone --task <id> --sha <sha>
-```
-
-Se un progetto associa una skill alla chiusura di una task, la skill viene invocata anche alla chiusura di un perimetro orchestrabile. `deliverableDone` non viene mai lanciato: un perimetro orchestrabile non ha DLV.
-
-- **Nessuna riga, exit 0** → il progetto non dichiara hook su `taskDone`.
-- **Righe `HOOK|<i>|<skill>` e una riga `ARGS=<argomenti>`** → per ogni `HOOK`, nell'ordine di `<i>`, invoca il tool `Skill` con `skill` = `<skill>` e `args` = il valore di `ARGS` copiato senza modifiche, una skill alla volta.
-- **Exit non-zero** → nessuna skill viene invocata: il messaggio indica il guasto (blocco `hooks` invalido, jq assente, task o sha non risolvibili).
-
-Un hook non riapre niente: il commit e il push sono già avvenuti. Quando una skill non esiste, restituisce un errore o dichiara un fallimento, vengono prodotti un avviso in linea — `⚠ hook <skill> fallito su taskDone: <motivo>` — e una riga nel report (`hook <skill> fallito su taskDone: <motivo>`, o `hook taskDone non invocati: <messaggio dello script>`); le skill successive vengono eseguite comunque, e nessuna viene ritentata: un hook fallito a metà può aver già scritto fuori dal repo. Ciò che la skill hook esegue resta di sua competenza, e nessun suo file viene incluso nel commit del giro.
 
 ## Il report
 
@@ -314,7 +300,7 @@ Poi scrivi il report, in quest'ordine:
 - le **frasi riscritte** e le **copie tolte**;
 - il **piano**: il verdetto del §4, con le righe che lo motivano e il rimedio; le eventuali sezioni fuori formato;
 - le **checkbox** spuntate, in un'epica;
-- la **Prog**, da → a, e se il perimetro orchestrabile è stato chiuso; gli hook `taskDone` invocati, con il loro esito;
+- la **Prog**, da → a, e se il perimetro orchestrabile è stato chiuso;
 - la **casella nel repo del parent**, alla chiusura con un parent di un altro repo: la frase del §7;
 - il **commit**, o `nessun commit: niente di nuovo dall'avanzamento <N>`;
 - i **casi che il giro lascia aperti**, uno per riga: un fatto che non sai dove scrivere, o una frase che non sai se il diff smentisce; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro; una copia o una checkbox in una sezione che il giro non scrive (§5, §6).

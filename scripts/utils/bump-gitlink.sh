@@ -38,8 +38,7 @@
 # COSA NON FA: non pusha il cappello. Il bump si ferma al commit locale, perche'
 # un gitlink committato per sbaglio si annulla con un `git reset` che non tocca
 # nessun remote, mentre uno gia' pushato e' nella copia di chiunque abbia
-# pullato. Non riallinea i membri INDIETRO: quello e' `git submodule update`,
-# che la skill pull-repos gia' copre.
+# pullato. Non riallinea i membri INDIETRO: quello e' `git submodule update`.
 #
 # STDOUT: sempre TSV, una riga per membro, tre campi:
 #

@@ -59,7 +59,7 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
    **IMPORTANTE**: ignora la sezione `## Prod Validation`: gli item non spuntati in quella sezione NON bloccano il completamento.
 
 3. **Aggiornamento task documentation**
-   1. Spunta ogni DLV completato con `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} --check <n>`, non a mano: la numerazione è posizionale, identica a quella di `run-task`, e l'evento `deliverableDone` (step 6) richiede il numero. Il comando `task-deliverables.sh ${taskId}` elenca ogni DLV con il suo numero. Annota i DLV che spunti in questo giro: un DLV già `[x]` è stato chiuso da `run-task`, che ha già sollevato l'evento.
+   1. Spunta ogni DLV completato con `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} --check <n>`, non a mano: la numerazione è posizionale, identica a quella di `run-task`, e il comando `task-deliverables.sh ${taskId}` elenca ogni DLV con il suo numero.
    2. Aggiorna Progress % se il valore è cambiato
    3. Aggiungi la sezione "## Progress Log" se non esiste
    4. Aggiungi una voce al Progress Log:
@@ -122,22 +122,6 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
 
    L'exit 1 con `path della pathspec assenti dal disco, dall'indice e da HEAD` segnala un path della lista che git non conosce in nessuna forma: lo script stampa su stderr ogni path assente, termina prima di qualsiasi commit e non modifica il task file. Non è stato committato niente. Correggi la pathspec e rilancia lo stesso comando: di norma il path è un refuso, oppure il path di partenza di un oggetto spostato fuori dalla task folder senza essere mai stato committato, e in quel caso va rimosso dalla lista. Per un file cancellato che HEAD conosce lo script non produce questo errore, e la cancellazione viene inclusa nel commit.
 
-   **Hook `deliverableDone`** — dopo un push riuscito, per ogni DLV spuntato allo step 3.1 in questo giro, in ordine di numero, esegui:
-
-   ```bash
-   "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" hooks deliverableDone --task ${taskId} --dlv <n> --sha <sha>
-   ```
-
-   `<sha>` è lo SHA che lo script di commit stampa nella riga `-> commit (…): <sha>`. Le skill vengono invocate come indicato in §Hook di progetto. Non invocare l'hook se in questo giro non hai spuntato DLV o se il push è fallito (nessuna riga `-> commit`): la skill hook riceverebbe un commit che le altre sessioni non vedono.
-
-   **Hook `taskDone`** — solo se lo step 4 di questo giro ha aggiornato Progress a `✔️ Done`, dopo il push riuscito e dopo gli hook `deliverableDone`:
-
-   ```bash
-   "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" hooks taskDone --task ${taskId} --sha <sha>
-   ```
-
-   `<sha>` è lo stesso commit. Le skill vengono invocate come descrive §Hook di progetto. Un checkpoint che non chiude la task non solleva `taskDone`.
-
 7. **Feedback finale**
    Emetti prima il ping TTS, perché il feedback va scritto dopo l'ultimo strumento invocato:
    ```bash
@@ -145,21 +129,9 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
    ```
    In caso di errore nel commit o nel push, esegui `say_auto "checkpoint $(say_id ${taskId}) failed"`.
 
-   Poi riporta l'avanzamento registrato. Se la task si è chiusa con un parent di un altro repo, riporta su una riga propria la frase dello step 4.3. Se il progetto dichiara hook, riporta anche gli hook invocati in questo giro, evento per evento, con il loro esito.
+   Poi riporta l'avanzamento registrato. Se la task si è chiusa con un parent di un altro repo, riporta su una riga propria la frase dello step 4.3.
 
    **La riga di chiusura.** Quando il commit e il push dello step 6 sono riusciti, scrivi in fondo al feedback la riga `✅ Checkpoint completato`, da sola, e dopo la riga non invocare altri strumenti. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il checkpoint come completo solo con la riga e con un `### Avanzamento` in più nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
-
-## Hook di progetto — come si invocano
-
-Lo step 6 solleva due eventi che il progetto può associare a skill proprie in `.claude/loom-works.json` (`hooks.deliverableDone`, `hooks.taskDone`). Lo script dello step stampa:
-
-- **nessuna riga, exit 0** → il progetto non dichiara hook su quell'evento, e non c'è niente da fare.
-- **righe `HOOK|<i>|<skill>` e una riga `ARGS=<argomenti>`** → per ogni `HOOK`, nell'ordine di `<i>`, invoca il tool `Skill` con `skill` = `<skill>` e `args` = il valore di `ARGS` copiato tale e quale. Invoca una skill alla volta: avvia la successiva quando la precedente ha dichiarato il suo esito.
-- **exit non-zero** → non invocare nessuna skill per quell'evento. Il messaggio indica il guasto: blocco `hooks` invalido, jq assente, task, DLV o sha non risolvibili.
-
-**Un hook non ferma mai il checkpoint.** Commit e push sono già avvenuti, e l'hook non li riapre. Per una skill che non esiste, che termina con un errore o che dichiara un esito di fallimento, scrivi un avviso in linea (`⚠ hook <skill> fallito su DLV<n>: <motivo>`, o `su taskDone`) e una riga nel feedback (step 7); le skill successive della lista e il resto del flusso vengono eseguiti comunque. Non ripetere l'invocazione: un hook fallito a metà può aver già scritto fuori dal repo (un commento sull'issue), e un secondo tentativo lo scriverebbe due volte. Lo stesso vale per un exit non-zero dello script, con l'avviso `⚠ hook <evento> non invocati: <messaggio>`.
-
-Il body di una skill hook viene inserito nel contesto a ogni invocazione e vale soltanto per quell'hook: quando la skill ha dichiarato l'esito, riprendi dallo step successivo. Le operazioni della skill hook restano di sua competenza, e nessuno dei suoi file viene incluso nelle pathspec del checkpoint.
 
 ## Convenzione TTS
 
@@ -172,5 +144,4 @@ Topic = argomento concreto della domanda. NO generici.
 ## Note
 
 - **Uno script, di commit**: non viene usato nessuno script di analisi, e i deliverable chiusi vengono ricavati dalla conversazione.
-- **Due eventi, dopo il push**: `deliverableDone` viene invocato solo per i DLV spuntati in questo giro, e `taskDone` solo nel giro che chiude la task. Un checkpoint che non spunta nessun DLV e non chiude la task non invoca nessun evento.
 - **Solo detached**: il diff non viene analizzato e lo stage selettivo è obbligatorio, quindi ogni commit usa la propria pathspec.

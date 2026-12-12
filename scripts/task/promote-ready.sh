@@ -9,7 +9,7 @@
 # filtri di stato senza che nessuno l'abbia chiesto.
 #
 # Il confronto legge la cella Prog di tasks.md, non il campo Progress del task
-# file: la cella e' cio' che deck, recap-status e l'orchestrator interrogano,
+# file: la cella e' cio' che deck, skill di recap e orchestrator interrogano,
 # mentre il campo del task file e' testo libero e puo' portare prosa (`🟡 85%`).
 
 while [[ $# -gt 0 ]]; do

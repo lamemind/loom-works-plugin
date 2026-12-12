@@ -53,7 +53,6 @@ Quando la modalità è attiva, deduci automaticamente:
 - **Dipendenze**: nessuna
 - **Acceptance criteria**: "- [ ] Implementare quanto descritto"
 - **Deliverables**: "- [ ] Codice funzionante"
-- **Campi di progetto**: solo i valori nominati dal contesto o ereditati dal parent; gli altri restano vuoti (§2c)
 
 Esempio: `/loom-works:create-task yolo migliorare logging dei servizi`
 → Nome: `migliorare-logging-servizi`, Desc: "Migliorare logging dei servizi"
@@ -81,40 +80,10 @@ Output: l'ID completo, pronto all'uso (es: T319, T320). Il prefisso `T` è hardc
 
 **Una cifra in un AC è contata, non stimata**: la regola vale anche in YOLO. Se la soglia dipende da una misura, come i byte di un file, le occorrenze, le righe o il tempo, la misura viene eseguita prima di scrivere la riga, e la riga riporta il valore di partenza accanto all'obiettivo (`da 43.206 a ≤ 26.000`), oppure l'obiettivo è relativo a quel valore (`sotto il 60% di oggi`). Una cifra tonda senza la misura accanto è una promessa che il preflight smentirà al primo `wc -c`.
 
-### 2c. Campi di progetto (sempre, sia interattivo che YOLO)
-
-Un progetto può dichiarare in `.claude/loom-works.json` campi propri dell'header del task file (blocco `taskFields`, es. la user story Jira di riferimento). Le chiavi vengono dichiarate dal progetto, non dal template, e i valori vengono raccolti da te in questo step.
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" fields
-```
-
-- **Nessuna riga, exit 0** → il progetto non dichiara campi: non c'è niente da chiedere, e allo step 3 la riga del placeholder viene eliminata.
-- **Exit non-zero** → il blocco non è valido, oppure `jq` manca e il file dichiara il blocco: riporta all'utente il messaggio dello script, crea la task **senza** campi di progetto e segnalalo nel feedback finale. Non inventare i campi leggendo il JSON a mano.
-- **Righe `FIELD|<key>|<inherit|->|<ask>`** → ogni riga descrive un campo, nell'ordine di dichiarazione; `<ask>` è la domanda da porre (se è vuota → usa il nome del campo come domanda). Una riga `PATTERN|<key>|<regex>` indica che il campo ha un formato.
-
-**Tutti i campi sono opzionali**: il vuoto è sempre una risposta valida, e un campo può essere compilato anche dopo, a mano. Per ogni campo il valore viene deciso così, in quest'ordine:
-
-1. **Default ereditato.** Se la task ha un parent, cioè il `**Parent Task**` che scrivi quando il contesto nomina il parent, leggi i default dei campi ereditabili:
-   ```bash
-   "${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" inherit <parentId>
-   ```
-   Ogni riga `INHERIT|<key>|<valore>` contiene il default di quel campo, letto dal task file del parent, qualunque sia la sua Size. Se per un campo non compare nessuna riga, il campo non ha default. L'eredità vale solo qui, alla creazione della task: un `Parent Task` aggiunto dopo non propaga alcun valore.
-2. **Interattiva.** Chiedi tutti i campi insieme con una domanda scritta **in chat**, non con il tool: i campi sono testo libero, e `AskUserQuestion` non ha una forma per raccoglierli. Per ogni campo indica la key, la domanda `<ask>`, il default se esiste («invio = AA-1, dal parent T16») e il fatto che il vuoto è accettato. Esegui il ping prima della domanda, come per le altre (§Convenzione TTS). La risposta dell'utente prevale sul default; per un campo che l'utente non nomina vale il default, o il vuoto.
-3. **YOLO.** Non porre nessuna domanda. Un campo riceve un valore solo se il contesto attribuisce il valore a quel campo («sub-task AA-1240»): un valore che il contesto non collega a un campo preciso non viene scritto in nessun campo, e un valore non viene mai dedotto. Il valore nominato dal contesto prevale sul default ereditato; se mancano entrambi, il campo resta vuoto. Il default ereditato viene scritto anche in YOLO: è un dato del repo, non un'invenzione. La regola vale anche quando la skill viene invocata da un'altra skill o da un altro progetto.
-
-**Formato.** Ogni valore non vuoto che non proviene dal parent viene controllato prima di essere scritto. La regex viene valutata dallo script, nel dialetto dichiarato dal progetto, e mai da te a occhio:
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/config/project-config.sh" match "<key>" "<valore>"
-```
-
-`MATCH=1` → il valore viene scritto. `MATCH=0` → in modalità interattiva chiedi di nuovo quel campo una volta, indicando il formato atteso; se neanche la seconda risposta rispetta il formato, il campo resta vuoto e lo segnali nel feedback. In YOLO un valore che non rispetta il formato non viene scritto. I default restituiti da `inherit` sono già controllati.
-
 ### 3. Creazione file task
 Crea `{docs_root}/tasks/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
 
-Il placeholder `{{campi_progetto}}` dell'header viene sostituito da una riga per ogni campo dello step 2c, nell'ordine di dichiarazione, **anche se il campo è vuoto**: `- **<key>**: <valore>`, oppure `- **<key>**:` senza valore. Se il progetto non ha campi → la riga del placeholder viene eliminata del tutto, senza lasciare una riga vuota: l'header resta quello di sempre, con `Progress` come ultima riga.
+Scrivi `**Parent Task**` e `**Work Package**` solo quando il contesto li nomina, anche in YOLO, e altrimenti lascia vuoti i due campi. `Work Package` contiene il puntatore al work package da cui nasce la task, e loom-works non risolve il puntatore.
 
 ### 3b. Task folder (condizionale)
 
@@ -138,7 +107,6 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/task/create-task.sh ${TASK_ID} ${task-name} "${des
 ### 5. Feedback finale
 - Path del file creato
 - ID assegnato
-- Campi di progetto (se il progetto ne dichiara): i valori scritti con la loro fonte (risposta, contesto, parent), i campi rimasti vuoti, e l'errore del lettore se la task è stata creata senza campi
 - Suggerisci la review del file
 - Esegui il ping TTS di fine creazione (la pre-analisi per compilare la task può durare >1min → l'utente va avvisato che la task è pronta):
   ```bash
