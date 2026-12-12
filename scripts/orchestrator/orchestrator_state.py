@@ -129,7 +129,7 @@ def state_paths(project_root, perimeter):
 def perimeter_created_on(project_root, perimeter):
     """Il `Created on` del task file del perimetro orchestrabile: `None` se il file non c'è,
     stringa vuota se il campo manca."""
-    path = orchestrator_common.find_task_file(project_root, orchestrator_common.docs_root(project_root), perimeter)
+    path = orchestrator_common.find_task_file(project_root, perimeter)
     if path is None:
         return None
     with open(path, encoding="utf-8", errors="replace") as task_handle:

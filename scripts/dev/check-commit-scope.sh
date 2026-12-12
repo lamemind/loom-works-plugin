@@ -80,7 +80,7 @@ git -C "$REPO" config user.email gate@loom
 git -C "$REPO" config user.name gate
 git -C "$REPO" config commit.gpgsign false
 mkdir -p "$REPO/.claude" "$REPO/docs/tasks" "$REPO/src" "$REPO/.26-01-01-altrui" "$REPO/.26-01-01-t03"
-echo '{"id":"gate","emoji":"🧪","name":"gate","docsRoot":"docs"}' > "$REPO/.claude/loom-works.json"
+echo '{"id":"gate","emoji":"🧪","name":"gate"}' > "$REPO/.claude/loom-works.json"
 # il file ignorato della folder di T03 serve al caso 5 (--ignored-files keep)
 printf '*.log\n' > "$REPO/.gitignore"
 cat > "$REPO/docs/tasks.md" <<'MD'

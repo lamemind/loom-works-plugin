@@ -178,7 +178,7 @@ def command_gate(project_root, own_session):
     own_mode = last_permission_mode(transcript) if os.path.exists(transcript) else None
     project_mode = project_permission_mode(project_root)
     print(f"PROJECT_ROOT={project_root}")
-    print(f"DOCS_ROOT={orchestrator_common.docs_root(project_root)}")
+    print(f"TASKS_LIST={orchestrator_common.tasks_list(project_root)}")
     print(f"OWN_SESSION={own_session}")
     print(f"OWN_TRANSCRIPT={transcript if os.path.exists(transcript) else '(non trovato)'}")
     print(f"OWN_MODE={own_mode or '?'}")

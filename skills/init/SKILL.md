@@ -5,14 +5,6 @@ allowed-tools: Bash(*), Read, Write, Edit, AskUserQuestion
 model: sonnet
 ---
 
-**Docs root** — primo passo, prima di ogni altra cosa:
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
-```
-
-Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Sostituisci il valore ottenuto a `{docs_root}` ovunque compaia sotto. Il valore è specifico di ogni progetto e viene letto dal file config del progetto in cui lavori: non darlo per scontato e non riportarlo da un'altra sessione. Lo stato della shell non viene conservato fra un'invocazione Bash e l'altra: risolvi il valore una volta e riusalo alla lettera.
-
 Inizializza un progetto vergine (o verifica/ripara un progetto esistente) creando la struttura minima che le altre skill loom-works richiedono.
 
 Input utente:
@@ -23,8 +15,8 @@ $ARGUMENTS
 ## Cosa crea
 
 Solo se **assenti** (idempotente):
-- `{docs_root}/tasks.md` — dal template `tasks-skeleton.md` (Tasks Overview + Execution Plan)
-- `{docs_root}/tasks/` — directory per i file task
+- `tasks/0-tasks.md` — la lista delle task, dal template `tasks-skeleton.md` (Tasks Overview + Execution Plan)
+- `tasks/` — la cartella dei task file, accanto alla lista. In un progetto che ha ancora la lista in `docs/tasks.md`, senza `tasks/0-tasks.md`, lo script completa quella sede e non crea `tasks/`: le task si spostano con `git mv`, che conserva la storia dei file
 - `.claude/loom-works.json` — config del progetto (identità + surface), creata nello **step 1b** (bootstrap interattivo). È anche il marker di project-root per `lib.sh`. È l'unico file che init modifica anche quando esiste già: su un progetto registrato lo step 1b ripropone i campi non identitari con i valori attuali, per completare un file scritto prima che un campo esistesse
 - `.claude/settings.json` — solo la regola `Read(~/.claude/plugins/cache/…/**)`, aggiunta in coda a quelle esistenti senza modificare il resto del file. La regola serve a chi apre i contratti del plugin dalla cache (`${CLAUDE_PLUGIN_ROOT}/docs/…`): in assenza della regola, la `Read` è soggetta ad approvazione, e una sessione non presidiata **prosegue senza contratto** invece di fermarsi. Il path indica il segmento stabile, mai la versione: una regola concessa a mano con un «non chiedere più» è version-pinned fin dalla creazione e smette di valere al primo bump
 
@@ -36,24 +28,15 @@ Solo se **assenti** (idempotente):
 
 ## Esecuzione
 
-### 0. Mostra configurazione docs root
-
-Prima di eseguire lo script, mostra all'utente il valore che sarà usato:
-
-```
-📁 Docs folder: {docs_root}
-   (default "docs" — per cambiarla: campo "docsRoot" in .claude/loom-works.json)
-```
-
-`docs-root.sh` garantisce già il fallback: se il file config manca o non contiene `docsRoot`, lo script stampa `docs`. Un output vuoto è quindi un guasto dello script, non una configurazione assente: segnalalo invece di tirare a indovinare.
-
 ### 1. Run script
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/init/init.sh
 ```
 
-Se l'input contiene `--force`, passa il flag allo script (rigenera `tasks.md` anche se presente; l'operazione è distruttiva, quindi chiedi prima conferma).
+Se l'input contiene `--force`, passa il flag allo script (rigenera la lista delle task anche se presente; l'operazione è distruttiva, quindi chiedi prima conferma).
+
+Lo script stampa in coda la riga `TASKS_LIST=<path>`: usa quel path in ogni punto in cui sotto compare `{tasks_list}`.
 
 ### 1b. Config progetto (`.claude/loom-works.json`) + registrazione del progetto
 
@@ -66,7 +49,7 @@ Questo step definisce l'identità del progetto per l'ecosistema loom (compass/de
 Controlla `{project_root}/.claude/loom-works.json`:
 
 - **ASSENTE** → esegui Ask 1, Ask 2, Ask 3 e la domanda aperta. `id` e `name` = basename della project root (mostralo all'utente).
-- **PRESENTE** → salta **Ask 1** (l'identità non viene modificata: `id`, `name`, `owner`, `emoji` restano quelli del file) ed esegui **Ask 2, Ask 3 e la domanda aperta**, proponendo il valore attuale del file come **prima opzione di ogni domanda, marcata `(attuale)`**. Questo passaggio serve ad allineare un progetto registrato prima che un campo esistesse: `register.sh` e il refresh propagano nel registry **solo ciò che il file contiene**, quindi un file incompleto resta incompleto per sempre se `init` non ripete le domande. Quando scrivi il file, **conserva ogni campo non chiesto** (`docsRoot`, `order`, `purgeDays`, e qualunque altro presente): se il file venisse riscritto da zero, la docs-root del progetto andrebbe persa.
+- **PRESENTE** → salta **Ask 1** (l'identità non viene modificata: `id`, `name`, `owner`, `emoji` restano quelli del file) ed esegui **Ask 2, Ask 3 e la domanda aperta**, proponendo il valore attuale del file come **prima opzione di ogni domanda, marcata `(attuale)`**. Questo passaggio serve ad allineare un progetto registrato prima che un campo esistesse: `register.sh` e il refresh propagano nel registry **solo ciò che il file contiene**, quindi un file incompleto resta incompleto per sempre se `init` non ripete le domande. Quando scrivi il file, **conserva ogni campo non chiesto** (`order`, `purgeDays`, e qualunque altro presente): se il file venisse riscritto da zero, quei campi andrebbero persi.
 
 **Ask 1 — identità** (una chiamata, due domande):
 
@@ -123,18 +106,18 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/config/register.sh
 
 `CLAUDE.md` è il punto di ingresso, e init vi **propone** (non impone) l'`@-import` della lista task. Il file può esistere già, perché il plugin si installa anche su un progetto maturo, e il contenuto esistente non viene riscritto.
 
-Senza questa riga le skill task-level partono senza informazioni, perché non sanno dove si trovi `{docs_root}/tasks.md`. La riga contiene sia l'`@-import` sia l'ancora MD cliccabile:
+Senza questa riga le skill task-level partono senza informazioni, perché non sanno dove si trovi `{tasks_list}`. La riga contiene sia l'`@-import` sia l'ancora MD cliccabile:
 
 ```markdown
-- @{docs_root}/tasks.md [Tasks]({docs_root}/tasks.md)
+- @{tasks_list} [Tasks]({tasks_list})
 ```
 
 **Nessun task file va @-importato**, mai — nemmeno "per comodità". La task attiva viene inserita nel contesto **solo** dall'hook `SessionStart` (`inject-task.sh`), che la legge da `$LOOM_TASK`. Con un `@-import` la task verrebbe inserita in tutte le sessioni del progetto, comprese quelle legate a un'altra task: il modello riceverebbe **due** task attive divergenti, quella inserita dall'hook e quella importata.
 
-**Rilevazione**: cerca la riga `@{docs_root}/tasks.md` dentro `CLAUDE.md`.
+**Rilevazione**: cerca la riga `@{tasks_list}` dentro `CLAUDE.md`.
 
 Caso A — **`CLAUDE.md` assente**:
-- Usa `AskUserQuestion` → "Creo `CLAUDE.md` con skeleton minimo (@-import a {docs_root}/tasks.md)?"
+- Usa `AskUserQuestion` → "Creo `CLAUDE.md` con skeleton minimo (@-import a {tasks_list})?"
 - Su **yes** → scrivi con `Write` uno skeleton: heading di progetto placeholder e blocco `@-import`.
 - Su **no** → stampa lo snippet, e l'utente lo aggiunge a mano.
 
@@ -167,4 +150,4 @@ Riepiloga le operazioni eseguite dallo script (file/dir creati vs saltati), lo s
 ## Note
 
 - Lo script può essere rilanciato senza rischi: salta i file già presenti
-- Il plugin non dichiara preferenze cross-project (`userConfig`); tutti i dati **per-progetto** — identità, surface e **docs-root** (`docsRoot`) — sono contenuti in `.claude/loom-works.json`, file **obbligatorio** e unico marker di project-root per `lib.sh`. Il discriminante è la portata, non il tipo di dato: un userConfig vale per tutti i progetti insieme, quindi non può descriverne uno. Non esiste alcun fallback: il vecchio sentinel `.claude/loom-works.initialized` non è più valido e va rimosso.
+- Il plugin non dichiara preferenze cross-project (`userConfig`); tutti i dati **per-progetto** — identità, surface e preferenze di lancio — sono contenuti in `.claude/loom-works.json`, file **obbligatorio** e unico marker di project-root per `lib.sh`. Il discriminante è la portata, non il tipo di dato: un userConfig vale per tutti i progetti insieme, quindi non può descriverne uno. Non esiste alcun fallback: il vecchio sentinel `.claude/loom-works.initialized` non è più valido e va rimosso.

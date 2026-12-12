@@ -5,13 +5,13 @@ argument-hint: "<Txx Tyy …> | <descrizione> | <lista custom> [aggiungi Txx] [t
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, AskUserQuestion
 ---
 
-**Docs root** — primo passo, prima di ogni altra cosa:
+**Lista delle task** — primo passo, prima di ogni altra cosa:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
+"${CLAUDE_PLUGIN_ROOT}/scripts/utils/tasks-paths.sh"
 ```
 
-Stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. È un fatto per-progetto, letto dal file config del progetto in cui giri: non assumerlo e non riportarlo da un'altra sessione. Lo stato shell non sopravvive fra invocazioni Bash — risolvilo una volta e riusa il valore letterale.
+Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto in cui sotto compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
 
 ## Note utente
 ~~~human
@@ -42,7 +42,6 @@ Confini, in ogni modo:
 ## 0. Avvio
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
 for candidate in python3 python; do "$candidate" -c 'import sys; sys.exit(sys.version_info[0] != 3)' 2>/dev/null && { command -v "$candidate"; break; }; done
 ```
 
@@ -60,7 +59,7 @@ Una riga `ORCHESTRATOR|<sessionId>|<id del perimetro orchestrabile>|…` con l'i
 
 ## 1. Il modo
 
-Dalle Note utente leggi gli id (`T<numero>`) e il resto, che è una descrizione oppure dei **verbi sulla lista** («aggiungi T64», «togli T52»). Di ogni id leggi il task file con `resolve-task.sh <id>` (`Size` nell'header) e la Prog dalla tabella Tasks Overview di `{docs_root}/tasks.md`.
+Dalle Note utente leggi gli id (`T<numero>`) e il resto, che è una descrizione oppure dei **verbi sulla lista** («aggiungi T64», «togli T52»). Di ogni id leggi il task file con `resolve-task.sh <id>` (`Size` nell'header) e la Prog dalla tabella Tasks Overview di `{tasks_list}`.
 
 Il modo lo decidono il primo id e quello che lo segue:
 
@@ -107,7 +106,7 @@ Da una lista di id non c'è una fermata qui: la lista la conferma l'utente insie
 
 La proposta si costruisce in due passi:
 
-1. **I titoli delle aperte.** Le righe della tabella Tasks Overview di `{docs_root}/tasks.md` con Prog 🔵, 🟢 o 🟡 — solo quella tabella: le tabelle che la seguono (cross-deps) hanno righe della stessa forma. Dai titoli scegli i candidati e i dubbi.
+1. **I titoli delle aperte.** Le righe della tabella Tasks Overview di `{tasks_list}` con Prog 🔵, 🟢 o 🟡 — solo quella tabella: le tabelle che la seguono (cross-deps) hanno righe della stessa forma. Dai titoli scegli i candidati e i dubbi.
 2. **I task file dei candidati e dei dubbi**, letti per Description, Deliverables e `## Materiale`. Il titolo da solo non basta: è troncato a 100 caratteri, e dà falsi positivi.
 
 Le task ✔️ non entrano nella proposta. Un id nominato dall'utente accanto alla descrizione entra con le regole del §2a.
@@ -134,7 +133,7 @@ Il task file della lista custom si scrive **prima** del piano e **non si committ
    "${CLAUDE_PLUGIN_ROOT}/scripts/utils/get-next-task-id.sh"
    ```
 
-2. Il file, col tool `Write`, in `{docs_root}/tasks/<id>-lista-custom-<slug>.md`:
+2. Il file, col tool `Write`, in `{tasks_dir}/<id>-lista-custom-<slug>.md`:
 
    ```markdown
    # Task: Lista custom: <tema>

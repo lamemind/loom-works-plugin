@@ -241,7 +241,6 @@ def task_lines(project_root, task_id):
 
 def command_check(project_root, task_id, own_session):
     stops = []
-    docs = orchestrator_common.docs_root(project_root)
     head, dependency_lines, open_dependencies = task_lines(project_root, task_id)
     if head is None:
         print(f"ERROR: task file di {task_id} non trovato", file=sys.stderr)
@@ -284,7 +283,7 @@ def command_check(project_root, task_id, own_session):
     project_sessions = sorted((session for session in registry.sessions
                                if orchestrator_common.is_within(session.cwd, project_root)),
                               key=lambda live: live.session_id)
-    with open(orchestrator_common.find_task_file(project_root, docs, task_id), encoding="utf-8", errors="replace") as task_handle:
+    with open(orchestrator_common.find_task_file(project_root, task_id), encoding="utf-8", errors="replace") as task_handle:
         created_on = orchestrator_common.header_field(task_handle.read().splitlines(), "Created on")
     state = read_state(path) if os.path.exists(path) else None
     verdict = "assente" if not os.path.exists(path) else verdict_of(state, task_id, created_on, own_session, live_ids)

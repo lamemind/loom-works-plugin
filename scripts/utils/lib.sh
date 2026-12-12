@@ -5,7 +5,6 @@
 # Env letto:
 # - PROJECT_ROOT (default: $PWD)
 # - LOOM_TASK, il binding di sessione (lw_resolve_task)
-# - LOOM_DOCS_ROOT, sotto il file config del progetto (lw_docs_root)
 #
 # Modello: REPO SEMPRE, REMOTE OPZIONALE. Un progetto loom-works e' sempre un
 # repo git — se non lo e', `git init` e' un prerequisito, non un modo alternativo
@@ -58,63 +57,19 @@ lw_has_remote() {
     git -C "$(lw_find_project_root)" remote get-url origin >/dev/null 2>&1
 }
 
-# Precedenza: file config del progetto → LOOM_DOCS_ROOT → "docs".
-#
-# FONTE UNICA = il campo `docsRoot` di .claude/loom-works.json. E' PER-PROGETTO e
-# committato: su un progetto che tiene la doc in runtime/ e' l'unica cosa che lo sa,
-# e viaggia col repo. Il canale che c'era prima — il userConfig globale
-# `doc_folder_name`, interpolato dalle skill nel flag --docs-root — e' stato rimosso
-# (plugin v3.0.0): una preferenza utente vale per TUTTI i progetti, quindi non puo'
-# descriverne uno non-default. Non era teoria: interpolava il valore globale `docs`
-# su un progetto `runtime` e gli script giravano sulla cartella sbagliata in
-# silenzio — non fallivano, misuravano zero file, e chi leggeva l'output credeva
-# che la doc fosse a posto.
-#
-# `LOOM_DOCS_ROOT` sopravvive sotto il file come escape hatch (test, fixture senza
-# file config). Resta SOTTO di proposito: un env sfuggito da una sessione o da un
-# altro progetto non deve poter dirottare uno script su un progetto che ha gia'
-# dichiarato la propria docs-root. Il piu' specifico batte il piu' generico —
-# stesso principio del layer Config in project-config-architecture.md.
-#
-# Chi non puo' sourcare bash (il markdown delle skill) usa il wrapper CLI
-# scripts/utils/docs-root.sh, gemello di resolve-task.sh.
-#
-# DUE LETTURE del campo: `jq` quando e' nel PATH e accetta il file, una regex bash
-# altrimenti. `jq` non e' un prerequisito del plugin (Git for Windows non lo porta, `init` senza
-# `jq` avvisa e prosegue), e una lettura che ripiegasse su "docs" quando manca
-# rifarebbe il guasto silenzioso descritto sopra — su loom-works ogni script
-# girerebbe su docs/, che non esiste, uscendo 0. Un errore «jq richiesto» non e'
-# l'alternativa: questa funzione gira negli hook a ogni turno, e scatterebbe su
-# ogni chiamante per un dato che si legge senza.
-# La regex legge il file intero in una variabile (`read -d ''`, nessun processo
-# figlio): `[[:space:]]` copre anche l'a-capo, quindi chiave e valore su due righe
-# matchano come con `jq`, e il primo match vince — lo schema e' piatto, `docsRoot`
-# compare solo al primo livello. Le due letture si collaudano con un banco a due
-# giri, il secondo con un PATH senza `jq` (nel cappello:
-# plugin-tests/docs-root/run.sh).
-# Anche un file che `jq` rifiuta (una virgola finale lasciata da un edit a mano)
-# passa alla regex: altrimenti l'esito dipenderebbe da quale binario ha la
-# macchina — `docs` con `jq`, il valore giusto senza — e il ripiego sarebbe di
-# nuovo silenzioso. Il file malformato lo segnala `cfg_validate`, non questa
-# lettura.
+# La lista delle task e la cartella dei task file del progetto, come path
+# assoluti: la cascata `tasks/0-tasks.md` → `docs/tasks.md` e' scritta una volta
+# sola, in `_lw_tasks_dir_of` (lib-projects.sh). Chi non puo' sourcare bash (il
+# markdown delle skill) usa il wrapper scripts/utils/tasks-paths.sh.
 
-lw_docs_root() {
-    local cfg root from_file=""
-    root="$(lw_find_project_root)"
-    cfg="${root}/.claude/loom-works.json"
-    if [[ -f "$cfg" ]]; then
-        if ! { command -v jq >/dev/null 2>&1 \
-                && from_file="$(jq -r '.docsRoot // empty' "$cfg" 2>/dev/null)"; }; then
-            local json="" re='"docsRoot"[[:space:]]*:[[:space:]]*"([^"]*)"'
-            IFS= read -r -d '' json < "$cfg" || true
-            [[ "$json" =~ $re ]] && from_file="${BASH_REMATCH[1]}"
-        fi
-        if [[ -n "$from_file" ]]; then
-            echo "$from_file"
-            return 0
-        fi
-    fi
-    echo "${LOOM_DOCS_ROOT:-docs}"
+lw_tasks_dir() {
+    _lw_tasks_dir_of "$(lw_find_project_root)"
+    echo "$REPLY"
+}
+
+lw_tasks_list() {
+    _lw_tasks_list_of "$(lw_find_project_root)"
+    echo "$REPLY"
 }
 
 # Contratto di famiglia, gemello di inject-task.sh (hook SessionStart) e della
@@ -126,12 +81,12 @@ lw_docs_root() {
 # L'arg sta in cima o una sessione gia' vincolata non potrebbe piu' chiedere
 # un'altra task. Il worktree non lega nessuna task: N sessioni parallele nello
 # stesso worktree lavorano ognuna sulla sua, e solo l'env sa quale delle N sei tu.
-# Nessun file nella docs-root fa da terzo gradino, nemmeno se c'e'.
+# Nessun file nella cartella delle task fa da terzo gradino, nemmeno se c'e'.
 #
 # Stampa tre righe eval-abili (valori %q-quotati, path con spazi al sicuro):
 #
 #   TASK_ID=T48
-#   TASK_FILE=/abs/path/runtime/tasks/T48-slug.md
+#   TASK_FILE=/abs/path/tasks/T48-slug.md
 #   TASK_SRC=arg|env
 #
 # TASK_SRC dichiara la provenienza invece di lasciarla silenziosa: chi la stampa
@@ -145,10 +100,8 @@ lw_docs_root() {
 #
 # Exit: 0 = risolta · 1 = nessuna fonte · 2 = id noto ma task file assente
 lw_resolve_task() {   # [<task-id>]
-    local id="${1:-}" src="" root docs dir file
-    root="$(lw_find_project_root)"
-    docs="$(lw_docs_root)"
-    dir="${root}/${docs}/tasks"
+    local id="${1:-}" src="" dir file
+    _lw_tasks_dir_of "$(lw_find_project_root)"; dir="$REPLY"
 
     if [[ -n "$id" ]]; then
         src="arg"
@@ -193,13 +146,13 @@ lw_resolve_task() {   # [<task-id>]
 # numerico (T9 prima di T10), poi quelle degli altri repo, per id del progetto e
 # poi per numero, con l'id qualificato:
 #
-#   TASK_CHILD=T76 /abs/path/runtime/tasks/T76-slug.md
+#   TASK_CHILD=T76 /abs/path/tasks/T76-slug.md
 #   TASK_CHILD=antfarm·T15 /abs/antfarm/docs/tasks/T15-slug.md
 #
 # Nessuna figlia -> nessuna riga, exit 0.
 # Exit: 0 = ok · 1 = id malformato
 lw_task_children() {   # <task-id>
-    local id="${1:-}" root docs dir f cid rows="" own own_re="" pid
+    local id="${1:-}" root dir f cid rows="" own own_re="" pid
     local -a found=()
 
     if [[ ! "$id" =~ ^T[0-9]+$ ]]; then
@@ -208,14 +161,13 @@ lw_task_children() {   # <task-id>
     fi
 
     root="$(lw_find_project_root)"
-    docs="$(lw_docs_root)"
-    dir="${root}/${docs}/tasks"
+    _lw_tasks_dir_of "$root"; dir="$REPLY"
     _lw_config_id "$root"; own="$REPLY"
     if [[ -n "$own" ]]; then
         _lw_ere_escape "$own"; own_re="$REPLY"
     fi
 
-    for f in "${dir}"/*.md; do
+    for f in "${dir}"/T*.md; do
         [[ -f "$f" ]] || continue
         grep -qE "^[[:space:]]*-?[[:space:]]*\*\*Parent Task\*\*:[[:space:]]*(${own_re:+${own_re}·})?${id}([^0-9]|\$)" "$f" || continue
         cid="$(basename "$f" .md)"
@@ -237,7 +189,7 @@ lw_task_children() {   # <task-id>
         _lw_project_dir "$pid" || continue
         _lw_tasks_dir_of "$REPLY"
         [[ -d "$REPLY" ]] || continue
-        mapfile -t found < <(grep -lE "^[[:space:]]*-?[[:space:]]*\*\*Parent Task\*\*:[[:space:]]*${own_re}·${id}([^0-9]|\$)" "$REPLY"/*.md 2>/dev/null)
+        mapfile -t found < <(grep -lE "^[[:space:]]*-?[[:space:]]*\*\*Parent Task\*\*:[[:space:]]*${own_re}·${id}([^0-9]|\$)" "$REPLY"/T*.md 2>/dev/null)
         for f in "${found[@]}"; do
             f="${f%$'\r'}"
             cid="${f##*/}"
@@ -277,11 +229,11 @@ lw_task_children() {   # <task-id>
 #
 #   TASK_MEMBERS_SRC=list|parent
 #   TASK_MEMBERS_COUNT=3
-#   TASK_MEMBER=T52 /abs/path/runtime/tasks/T52-slug.md
+#   TASK_MEMBER=T52 /abs/path/tasks/T52-slug.md
 #   TASK_MEMBER_MISSING=T58
 #   TASK_MEMBER=antfarm·T15 /abs/antfarm/docs/tasks/T15-slug.md
 #   TASK_MEMBER_UNRESOLVED=lw·T12
-#   TASK_MEMBER=T61 /abs/path/runtime/tasks/T61-slug.md
+#   TASK_MEMBER=T61 /abs/path/tasks/T61-slug.md
 #
 # TASK_MEMBER_MISSING e' un membro dichiarato senza task file: fuori dal
 # conteggio, e non ferma il lettore — una task purgata da clean-tasks e' un caso
@@ -296,7 +248,7 @@ lw_task_children() {   # <task-id>
 # Nessun sottoprocesso per riga o per membro: su Git Bash ognuno e' un fork emulato.
 # Exit: 0 = ok · 1 = id malformato · 2 = task file assente
 lw_task_members() {   # <task-id>
-    local id="${1:-}" root docs dir file="" candidate line size=""
+    local id="${1:-}" root dir file="" candidate line size=""
     local in_section=0 in_fence=0 member path seen=" " rows="" count=0
     local own prefix tasks_dir loaded=0
     local re_ref='(^|[^A-Za-z0-9_])(([A-Za-z0-9][A-Za-z0-9._-]*)·)?(T[0-9]+)([^0-9]|$)'
@@ -307,8 +259,7 @@ lw_task_members() {   # <task-id>
     fi
 
     root="$(lw_find_project_root)"
-    docs="$(lw_docs_root)"
-    dir="${root}/${docs}/tasks"
+    _lw_tasks_dir_of "$root"; dir="$REPLY"
 
     for candidate in "${dir}/${id}"-*.md; do
         [[ -f "$candidate" ]] && { file="$candidate"; break; }
@@ -852,7 +803,7 @@ lw_folder_declarers() {  # <tasks_dir> [<excluded task file>...]
     local dir="$1" f skip=" "
     shift
     for f in "$@"; do skip+="${f##*/} "; done
-    local -a files=("$dir"/*.md)
+    local -a files=("$dir"/T*.md)
     [[ ${#files[@]} -gt 0 && -e "${files[0]}" ]] || return 0
     awk -v skip="$skip" '
         FNR == 1 { found = 0; base = FILENAME; sub(/.*\//, "", base) }
@@ -884,7 +835,7 @@ lw_folder_citers() {  # <tasks_dir> <folders> [<excluded task file>...]
     local dir="$1" folders="$2" f skip=" "
     shift 2
     for f in "$@"; do skip+="${f##*/} "; done
-    local -a files=("$dir"/*.md)
+    local -a files=("$dir"/T*.md)
     [[ -n "$folders" && ${#files[@]} -gt 0 && -e "${files[0]}" ]] || return 0
     LC_ALL=C awk -v skip="$skip" -v list="$folders" '
         BEGIN { m = split(list, R, "\n"); for (k = 1; k <= m; k++) if (R[k] != "" && !(R[k] in u)) { u[R[k]] = 1; F[++n] = R[k] } }

@@ -2,14 +2,9 @@
 
 set -euo pipefail
 
-DOCS_ROOT="runtime"
-
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --docs-root) DOCS_ROOT="$2"; shift 2;;
-    *) shift;;
-  esac
-done
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=utils/lib.sh
+source "${SCRIPT_DIR}/utils/lib.sh"
 
 echo "=== BRANCH ==="
 git rev-parse --abbrev-ref HEAD
@@ -37,4 +32,5 @@ git worktree list
 
 echo ""
 echo "=== TASK FILES ==="
-ls "${DOCS_ROOT}/tasks/" 2>/dev/null || echo "(no tasks/)"
+TASKS_DIR="$(lw_tasks_dir)"
+ls "$TASKS_DIR" 2>/dev/null | grep -E '^T[0-9]+-' || echo "(nessun task file in ${TASKS_DIR})"

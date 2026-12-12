@@ -12,13 +12,6 @@
 # file: la cella e' cio' che deck, skill di recap e orchestrator interrogano,
 # mentre il campo del task file e' testo libero e puo' portare prosa (`🟡 85%`).
 
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --docs-root) LOOM_DOCS_ROOT="$2"; shift 2 ;;
-        *) break ;;
-    esac
-done
-
 TASK_ID="${1:?Usage: promote-ready.sh <task-id>}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,8 +19,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/../utils/lib.sh"
 
 PROJECT_ROOT="$(lw_find_project_root)"
-TASKS_DIR="${PROJECT_ROOT}/$(lw_docs_root)/tasks"
-TASKS_FILE="${PROJECT_ROOT}/$(lw_docs_root)/tasks.md"
+TASKS_DIR="$(lw_tasks_dir)"
+TASKS_FILE="$(lw_tasks_list)"
 
 if [[ ! -f "$TASKS_FILE" ]]; then
     echo "WARN: ${TASKS_FILE} assente — Prog NON aggiornata" >&2

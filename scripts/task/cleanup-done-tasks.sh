@@ -1,7 +1,6 @@
 #!/bin/bash
 
-# Usage: cleanup-done-tasks.sh [--docs-root <path>]
-#                               [--days N] [--apply] [--ignored-files keep|purge|skip]
+# Usage: cleanup-done-tasks.sh [--days N] [--apply] [--ignored-files keep|purge|skip]
 #                               [task-id ...]
 #
 # Dry-run di default: elenca candidati senza modifiche.
@@ -31,7 +30,6 @@ TASK_FILTER=()
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --docs-root)     LOOM_DOCS_ROOT="$2"; shift 2 ;;
         --days)          DAYS="${2:?--days requires a number}"; shift 2 ;;
         --apply)         APPLY=1; shift ;;
         --ignored-files) IGNORED_MODE="${2:?--ignored-files requires keep|purge|skip}"; shift 2 ;;
@@ -61,9 +59,9 @@ read_field() {  # read_field <file> <label>
 }
 
 PROJECT_ROOT="$(lw_find_project_root)"
-DOCS_ROOT="$(lw_docs_root)"
-TASKS_FILE="${PROJECT_ROOT}/${DOCS_ROOT}/tasks.md"
-TASKS_DIR="${PROJECT_ROOT}/${DOCS_ROOT}/tasks"
+TASKS_FILE="$(lw_tasks_list)"
+TASKS_DIR="$(lw_tasks_dir)"
+TASKS_REL="${TASKS_DIR#"${PROJECT_ROOT}/"}"
 
 if [[ ! -f "$TASKS_FILE" ]]; then
     echo "ERROR: tasks.md non trovato: ${TASKS_FILE}" >&2
@@ -153,7 +151,7 @@ for task_id in "${DONE_IDS[@]}"; do
     fi
 
     if [[ -z "$done_date" ]]; then
-        rel_path="${DOCS_ROOT}/tasks/$(basename "$task_file")"
+        rel_path="${TASKS_REL}/$(basename "$task_file")"
         done_date=$(git -C "$PROJECT_ROOT" log -1 --format=%cI -- "$rel_path" 2>/dev/null || true)
     fi
 
@@ -455,7 +453,7 @@ for c in "${CANDIDATES[@]}"; do
 
     # Done SHA + data per il body del commit: ultimo commit che ha toccato il task file
     tracked_sha=""; done_date=""
-    rel_path="${DOCS_ROOT}/tasks/$(basename "$tf")"
+    rel_path="${TASKS_REL}/$(basename "$tf")"
     read -r tracked_sha done_date < <(git -C "$PROJECT_ROOT" log -1 --format='%H %cI' -- "$rel_path" 2>/dev/null) || true
 
     # keep: PRIMA di qualsiasi git rm, snapshotta in un commit dedicato i file che
@@ -473,7 +471,7 @@ for c in "${CANDIDATES[@]}"; do
         done
     fi
 
-    rel_tf="${DOCS_ROOT}/tasks/$(basename "$tf")"
+    rel_tf="${TASKS_REL}/$(basename "$tf")"
     git -C "$PROJECT_ROOT" rm -f "$rel_tf"
     echo "-> rimosso: ${rel_tf}"
 

@@ -5,13 +5,13 @@ argument-hint: "<epica|lista custom> [chiudi]"
 allowed-tools: Bash(*), Read, Edit, Grep, Glob, Skill
 ---
 
-**Docs root** — il primo passo, prima di ogni altra operazione:
+**Lista delle task** — primo passo, prima di ogni altra cosa:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
+"${CLAUDE_PLUGIN_ROOT}/scripts/utils/tasks-paths.sh"
 ```
 
-Lo script stampa la docs-root di **questo** progetto (per esempio `runtime`; il default è `docs`). Usa il valore stampato ovunque compaia `{docs_root}` più sotto. Il valore dipende dal progetto e viene letto dal file di configurazione del progetto in cui lavori: non presumerlo e non copiarlo da un'altra sessione. Lo stato della shell non passa da un'invocazione Bash all'altra: esegui lo script una volta e riusa il valore letterale.
+Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto in cui sotto compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
 
 ## Note utente
 ~~~human
@@ -204,7 +204,7 @@ Una riga `[x]` su una figlia che non è ✔️ — una task child riaperta — r
 La cella Prog viene letta e scritta con le primitive di `lib.sh`, che individuano la colonna dall'header della Tasks Overview e non modificano le tabelle sottostanti:
 
 ```bash
-source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_tasks_md_prog_get "{docs_root}/tasks.md" <id>
+source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_tasks_md_prog_get "{tasks_list}" <id>
 ```
 
 `lw_tasks_md_prog_get` vuoto → la riga del perimetro orchestrabile manca: `tasks.md` non viene modificato, e il report segnala l'assenza.
@@ -214,12 +214,12 @@ La cella Prog e il glifo dei nodi nel grafo dell'Execution Plan vengono scritti 
 ```bash
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh"
 G="✔️"   # 🟡 quando il perimetro orchestrabile non si chiude ma il lavoro è cominciato
-if lw_tasks_md_prog_set "{docs_root}/tasks.md" "<id>" "$G"; then
+if lw_tasks_md_prog_set "{tasks_list}" "<id>" "$G"; then
     echo "-> tasks.md aggiornato: <id> $G"
 else
     echo "WARN: nessuna riga <id> sotto un header con colonna Prog — Prog NON aggiornata" >&2
 fi
-lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
+lw_tasks_md_graph_set "{tasks_list}" "<id>" "$G"
 ```
 
 `lw_tasks_md_graph_set` stampa da sé i nodi riscritti. Un exit 1 senza nessuna riga indica che il perimetro orchestrabile è assente dal grafo, e questo è il caso normale. Il `WARN` della cella Prog va riportato nel report. Non correggere il grafo a mano.
@@ -229,8 +229,7 @@ lw_tasks_md_graph_set "{docs_root}/tasks.md" "<id>" "$G"
 0. Materiale 💎: `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "<TASK_FILE>" "$(lw_task_folder "<TASK_FILE>")"` stampa gli oggetti che `## Materiale` marca con 💎 e che si trovano ancora nella task folder del perimetro orchestrabile. Se il comando stampa almeno una riga, il perimetro orchestrabile non viene chiuso: valgono le regole «Senza chiusura» riportate sotto, e ogni oggetto va elencato nel report. Questa skill non sposta file: 💎 significa «portalo fuori prima di chiudere», e l'oggetto viene spostato da chi sa a che cosa serve.
 1. Header del file: `- **Progress**: ✔️ Done`. La data viene aggiunta dallo script del commit (§9), che riscrive la riga in `✔️ Done at <data>`.
 2. Prog ✔️ in `tasks.md` e nel grafo dell'Execution Plan: lo snippet sopra con `G="✔️"`.
-3. Se il symlink `{docs_root}/current-task.md` punta a questo file, eliminalo (`rm`). Se punta a un altro file o non esiste, non modificarlo: è il binding di un'altra task.
-4. Se l'header contiene `**Parent Task**: T<n>`, anche nella forma `<id>·T<n>` con l'`id` di questo progetto, spunta in `[x]` la checkbox della riga che contiene l'id del perimetro orchestrabile nel file del parent — individua la riga dall'id e riscrivi solo la casella — e aggiungi il file del parent alla pathspec del §9. È la stessa regola di `checkpoint-task`: alla chiusura di una task, il suo checkpoint spunta la riga nel file del parent. Nessuna riga con l'id → un avviso nel report, nessun blocco.
+3. Se l'header contiene `**Parent Task**: T<n>`, anche nella forma `<id>·T<n>` con l'`id` di questo progetto, spunta in `[x]` la checkbox della riga che contiene l'id del perimetro orchestrabile nel file del parent — individua la riga dall'id e riscrivi solo la casella — e aggiungi il file del parent alla pathspec del §9. È la stessa regola di `checkpoint-task`: alla chiusura di una task, il suo checkpoint spunta la riga nel file del parent. Nessuna riga con l'id → un avviso nel report, nessun blocco.
 
    **Con un `Parent Task` di un altro repo** (`<id>·T<n>` con l'`id` di un altro progetto, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La parentela fra repo) non scrivere nel repo del parent né nella `T<n>` di questo repo, che è un'altra task: la pathspec del §9 non contiene nessun file del parent. Uno script cerca la casella nel repo del parent in sola lettura e stampa la frase per il report:
 
@@ -270,7 +269,7 @@ Il commit viene eseguito se il giro ha modificato il file del perimetro orchestr
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/checkpoint-task-commit.sh" --task <id> "checkpoint(<id>): <sintesi del giro>" \
-  -- "<TASK_FILE>" ["{docs_root}/tasks.md"] [<file del padre>]
+  -- "<TASK_FILE>" ["{tasks_list}"] [<file del padre>]
 ```
 
 - **Il file del perimetro orchestrabile va indicato dopo `--` anche se `--task` lo aggiunge da sé.** Con una pathspec vuota lo script passa al regime linked ed esegue `git add -A`, che includerebbe nel commit tutto il worktree (in detached lo script esce con un errore).

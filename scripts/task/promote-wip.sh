@@ -24,13 +24,6 @@
 #
 # Exit: 0 = promossa, oppure no-op dichiarato · 1 = commit o push falliti
 
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --docs-root) LOOM_DOCS_ROOT="$2"; shift 2 ;;
-        *) break ;;
-    esac
-done
-
 TASK_ID="${1:?Usage: promote-wip.sh <task-id>}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,9 +31,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/../utils/lib.sh"
 
 PROJECT_ROOT="$(lw_find_project_root)"
-DOCS_ROOT="$(lw_docs_root)"
-TASKS_DIR="${PROJECT_ROOT}/${DOCS_ROOT}/tasks"
-TASKS_FILE="${PROJECT_ROOT}/${DOCS_ROOT}/tasks.md"
+TASKS_DIR="$(lw_tasks_dir)"
+TASKS_FILE="$(lw_tasks_list)"
 
 if [[ ! -f "$TASKS_FILE" ]]; then
     echo "WARN: ${TASKS_FILE} assente — Prog NON aggiornata" >&2
@@ -80,7 +72,7 @@ if [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]]; then
     echo "-> Task file aggiornato: Progress 🟡 In Progress"
 fi
 
-COMMIT_PATHS=("${DOCS_ROOT}/tasks.md")
+COMMIT_PATHS=("${TASKS_FILE#"${PROJECT_ROOT}/"}")
 [[ -n "$TASK_FILE" && -f "$TASK_FILE" ]] && COMMIT_PATHS+=("${TASK_FILE#"${PROJECT_ROOT}/"}")
 
 lw_git_add_n_commit "run(${TASK_ID}): 🟡 in lavorazione" "${COMMIT_PATHS[@]}"

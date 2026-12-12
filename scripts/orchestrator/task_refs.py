@@ -17,7 +17,6 @@ Il modulo non importa niente del plugin oltre a `orchestrator_common`: la
 dipendenza va in un verso solo.
 """
 
-import json
 import os
 import re
 
@@ -60,7 +59,6 @@ class Repos:
         self.own = orchestrator_common.project_id(project_root)
         self._projects = None
         self._roots = {}
-        self._docs = {}
         self._tasks_md = {}
 
     def normalize(self, reference, context=""):
@@ -97,28 +95,16 @@ class Repos:
     def resolves(self, reference):
         return self.root_of(reference) is not None
 
-    def docs(self, root):
-        """La docs-root di un repo. Per il proprio vale la precedenza di
-        `orchestrator_common.docs_root`; per un altro repo il solo campo del
-        file, poi `docs`: `LOOM_DOCS_ROOT` è la via di fuga del progetto
-        corrente, non di quello letto."""
-        if root not in self._docs:
-            if root == self.root:
-                self._docs[root] = orchestrator_common.docs_root(root)
-            else:
-                self._docs[root] = config_docs_root(root) or "docs"
-        return self._docs[root]
-
     def find_task_file(self, reference):
         root = self.root_of(reference)
         if root is None:
             return None
-        return orchestrator_common.find_task_file(root, self.docs(root), task_number(reference))
+        return orchestrator_common.find_task_file(root, task_number(reference))
 
     def tasks_md_lines(self, root):
         if root not in self._tasks_md:
             try:
-                with open(os.path.join(root, self.docs(root), "tasks.md"), encoding="utf-8",
+                with open(orchestrator_common.tasks_list(root), encoding="utf-8",
                           errors="replace") as tasks_handle:
                     self._tasks_md[root] = tasks_handle.read().splitlines()
             except OSError:
@@ -139,11 +125,3 @@ def own_task(project_root, reference):
     task = Repos(project_root).normalize(reference)
     return None if task is None or project_of(task) else task
 
-
-def config_docs_root(root):
-    try:
-        with open(os.path.join(root, orchestrator_common.PROJECT_CONFIG), encoding="utf-8") as config_handle:
-            value = json.load(config_handle).get("docsRoot")
-    except (OSError, ValueError, AttributeError):
-        return ""
-    return value if isinstance(value, str) else ""

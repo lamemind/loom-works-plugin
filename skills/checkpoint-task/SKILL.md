@@ -4,15 +4,15 @@ description: Checkpoint task progress: analyze changes, commit, update tasks.md.
 allowed-tools: Bash(*), Edit, Read, Write, AskUserQuestion, Skill
 ---
 
-**Docs root** — primo passo, prima di ogni altra cosa:
+**Lista delle task** — primo passo, prima di ogni altra cosa:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
+"${CLAUDE_PLUGIN_ROOT}/scripts/utils/tasks-paths.sh"
 ```
 
-Lo script stampa la docs-root di **questo** progetto (per esempio `runtime`; il default è `docs`). Usa il valore ottenuto in ogni punto del testo che segue in cui compare `{docs_root}`. Il valore dipende dal progetto e viene letto dal file di configurazione del progetto in cui lavori: non presumerlo e non riprenderlo da un'altra sessione. Lo stato della shell non sopravvive fra un'invocazione di Bash e l'altra: risolvi il valore una volta e riusa il valore letterale.
+Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto in cui sotto compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
 
-Il checkpoint registra il progresso della task attiva: aggiorna il task file e `{docs_root}/tasks.md`, poi esegue un solo commit e il push.
+Il checkpoint registra il progresso della task attiva: aggiorna il task file e `{tasks_list}`, poi esegue un solo commit e il push.
 
 ## Note utente
 ~~~human
@@ -78,7 +78,7 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
       Ogni riga stampata indica un oggetto marcato che si trova ancora nella folder; se il comando non stampa righe, la task viene chiusa. 💎 significa «portalo fuori prima di chiudere»: la task folder è temporanea e viene eliminata dalla prune, e questa è l'ultima sessione che conosce lo scopo dell'oggetto. Sposta l'oggetto fuori dalla folder, nel path durevole del progetto in cui servirà dopo la task; aggiorna il path della sua voce in `## Materiale`; aggiungi il path vecchio e quello nuovo alla pathspec dello step 6; poi ripeti il controllo. Se dal contesto non ricavi dove l'oggetto debba risiedere, non chiudere la task: lascia Progress invariato e riporta l'oggetto nel feedback (step 7).
    2. Imposta Progress a `✔️ Done` nel task file
    3. **Se nel task file esiste il campo `**Parent Task**: T{N}`**, anche nella forma `<id>·T{N}` con l'`id` di questo progetto:
-      - Risolvi la task parent: `{docs_root}/tasks/T{N}-*.md`
+      - Risolvi la task parent: `{tasks_dir}/T{N}-*.md`
       - Spunta la checkbox della riga corrispondente in `## Acceptance Criteria` del parent: `[ ]` → `[x]`. **Cerca la corrispondenza sull'id, non sulla frase intera**. Riscrivi solo la casella e lascia intatti la label e il testo.
       - Se nessuna riga contiene l'id, registra un warning nel log ma non bloccare il flusso.
 
@@ -92,18 +92,18 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
 
       Se lo script termina con un codice diverso da zero, nel feedback viene inserita la riga `⚠ Casella del parent non cercata: <messaggio dello script>` e il checkpoint prosegue.
 
-5. **Aggiorna {docs_root}/tasks.md**
+5. **Aggiorna {tasks_list}**
    1. Le stesse due funzioni di `promote-ready` e `promote-wip` scrivono la cella Prog della Tasks Overview e il glifo dei nodi nel grafo dell'Execution Plan, e tu non li scrivi mai a mano. `G` vale `✔️` se la task si è chiusa allo step 4, altrimenti `🟡`:
 
       ```bash
       source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh"
       G="✔️"   # 🟡 se la task non si è chiusa allo step 4
-      if lw_tasks_md_prog_set "{docs_root}/tasks.md" "${taskId}" "$G"; then
+      if lw_tasks_md_prog_set "{tasks_list}" "${taskId}" "$G"; then
           echo "-> tasks.md aggiornato: ${taskId} $G"
       else
           echo "WARN: nessuna riga ${taskId} sotto un header con colonna Prog — Prog NON aggiornata" >&2
       fi
-      lw_tasks_md_graph_set "{docs_root}/tasks.md" "${taskId}" "$G"
+      lw_tasks_md_graph_set "{tasks_list}" "${taskId}" "$G"
       ```
 
    2. `lw_tasks_md_graph_set` stampa direttamente i nodi riscritti. Un exit 1 senza nessuna riga indica che la task è assente dal grafo, il caso normale di una task spot. Riporta il `WARN` della cella Prog nel feedback (step 7). Non correggi il grafo a mano e non togli il 🔒 alle task dipendenti: per sbloccare una task dipendente bisogna leggere tutte le sue dipendenze.
@@ -112,11 +112,11 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
 
    Passa come pathspec dopo `--` i file di codice della task, e il task file del parent se lo step 4.3 ne ha spuntato la casella, senza eseguire lo stage a mano:
    ```bash
-   ${CLAUDE_PLUGIN_ROOT}/scripts/task/checkpoint-task-commit.sh --task ${taskId} "checkpoint(${taskId}): ${descrizione}" -- <file1> <file2> ... ["{docs_root}/tasks.md"] [<file del parent>]
+   ${CLAUDE_PLUGIN_ROOT}/scripts/task/checkpoint-task-commit.sh --task ${taskId} "checkpoint(${taskId}): ${descrizione}" -- <file1> <file2> ... ["{tasks_list}"] [<file del parent>]
    ```
    Con `--task` lo script associa il task file all'ID risolto e lo aggiunge da sé alla pathspec. Senza pathspec lo script termina con un errore e non committa niente.
 
-   **`{docs_root}/tasks.md` entra nella pathspec solo se lo step 5 ne ha cambiato la cella Prog.** Il file è condiviso: nominato senza una modifica di questo giro, porterebbe nel commit le modifiche non committate di un'altra sessione.
+   **`{tasks_list}` entra nella pathspec solo se lo step 5 ne ha cambiato la cella Prog.** Il file è condiviso: nominato senza una modifica di questo giro, porterebbe nel commit le modifiche non committate di un'altra sessione.
 
    L'exit 3 segnala la chiusura rifiutata: il task file riporta ✔️, HEAD no, e un oggetto 💎 si trova ancora nella task folder. Lo script ripete il controllo dello step 4.1 perché anche `checkpoint-perimeter` lo usa: non committa niente e riporta il campo Progress al valore di HEAD. Riscrivi tu la cella e il grafo di `tasks.md` con lo snippet dello step 5 e `G="🟡"`, togli la spunta nel parent se l'hai scritta allo step 4.3, poi torna allo step 4.1.
 

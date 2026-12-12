@@ -10,24 +10,24 @@ export type Files = {
 
 /**
  * Restituisce la tabella Tasks Overview del progetto che contiene `sessionRoot`, o undefined
- * quando il progetto non ha `.claude/loom-works.json` o `tasks.md`, o la lettura fallisce.
+ * quando il progetto non ha `.claude/loom-works.json` o la lista delle task, o la lettura fallisce.
  */
 export type TaskTableReader = (files: Files, sessionRoot: string) => Promise<TaskTable | undefined>
 
 const CONFIG = '.claude/loom-works.json'
-const DEFAULT_DOCS_ROOT = 'docs'
+/** La cascata di `_lw_tasks_list_of` in `scripts/utils/lib-projects.sh`: la prima lista che esiste. */
+const TASKS_LISTS = ['tasks/0-tasks.md', 'docs/tasks.md']
 
 type Kept<T> = { mtimeMs: number; value: T }
 
 /**
  * Un lettore con la sua memoria. La radice del progetto è la prima cartella che contiene
  * `.claude/loom-works.json` risalendo da `sessionRoot`, come in `lw_find_project_root`.
- * Config e tasks.md vengono riletti solo quando cambia il loro mtime, perché il render di
+ * La lista viene riletta solo quando cambia il suo mtime, perché il render di
  * una risposta chiama il lettore a ogni disegno.
  */
 export function taskTableReader(): TaskTableReader {
   const projects = new Map<string, string | null>()
-  const docsRoots = new Map<string, Kept<string>>()
   const tables = new Map<string, Kept<TaskTable>>()
 
   async function projectOf(files: Files, sessionRoot: string): Promise<string | null> {
@@ -49,9 +49,11 @@ export function taskTableReader(): TaskTableReader {
     try {
       const project = await projectOf(files, sessionRoot)
       if (project === null) return undefined
-      const docsRoot = await readKept(files, docsRoots, joinPath(project, CONFIG), docsRootOf)
-      if (docsRoot === undefined) return undefined
-      return await readKept(files, tables, joinPath(joinPath(project, docsRoot), 'tasks.md'), parseTasksTable)
+      for (const list of TASKS_LISTS) {
+        const table = await readKept(files, tables, joinPath(project, list), parseTasksTable)
+        if (table !== undefined) return table
+      }
+      return undefined
     } catch {
       return undefined
     }
@@ -77,16 +79,6 @@ async function readKept<T>(files: Files, kept: Map<string, Kept<T>>, path: strin
   const value = parse(await files.read(path))
   kept.set(path, { mtimeMs, value })
   return value
-}
-
-/** Il campo `docsRoot` del file di progetto; `docs` se manca, è vuoto o il file non è JSON, come in `lw_docs_root`. */
-export function docsRootOf(json: string): string {
-  try {
-    const docsRoot: unknown = JSON.parse(json)?.docsRoot
-    return typeof docsRoot === 'string' && docsRoot.trim() !== '' ? docsRoot : DEFAULT_DOCS_ROOT
-  } catch {
-    return DEFAULT_DOCS_ROOT
-  }
 }
 
 /** La cartella sopra `dir`, o `dir` stessa sulla radice: `/` su Linux e macOS, `C:\` su Windows. */

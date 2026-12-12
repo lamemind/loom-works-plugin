@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Usage: resolve-task.sh [<task-id>] [--task <id>] [--docs-root <name>] [--children] [--members]
+# Usage: resolve-task.sh [<task-id>] [--task <id>] [--children] [--members]
 #
 # Wrapper CLI sottile su `lw_resolve_task` (scripts/utils/lib.sh): la logica sta
 # tutta li', qui c'e' solo il parsing degli argomenti. Serve al markdown delle
@@ -11,24 +11,24 @@
 #
 # Stampa tre righe, valori shell-quotati (eval-abili anche con spazi nel path):
 #   TASK_ID=T48
-#   TASK_FILE=/abs/path/runtime/tasks/T48-slug.md
+#   TASK_FILE=/abs/path/tasks/T48-slug.md
 #   TASK_SRC=arg|env
 #
 # Con --children aggiunge il conteggio e una riga per figlia (NON %q-quotate,
 # sono per un lettore, non per `eval`):
 #   TASK_CHILDREN_COUNT=3
-#   TASK_CHILD=T76 /abs/path/runtime/tasks/T76-slug.md
+#   TASK_CHILD=T76 /abs/path/tasks/T76-slug.md
 #
 # Con --members aggiunge i membri del perimetro orchestrabile, epica o lista
 # custom — lettore unico `lw_task_members`, contratto in docs/perimeter-format.md.
 # Stessa forma, non %q-quotata:
 #   TASK_MEMBERS_SRC=list|parent
 #   TASK_MEMBERS_COUNT=2
-#   TASK_MEMBER=T52 /abs/path/runtime/tasks/T52-slug.md
+#   TASK_MEMBER=T52 /abs/path/tasks/T52-slug.md
 #   TASK_MEMBER_MISSING=T58
 # --children, anche su una lista custom, elenca le figlie da `Parent Task`.
 #
-# Env: PROJECT_ROOT, LOOM_TASK, LOOM_DOCS_ROOT
+# Env: PROJECT_ROOT, LOOM_TASK
 # Exit: 0 = risolta · 1 = nessuna fonte · 2 = id noto ma task file assente
 
 set -uo pipefail
@@ -40,7 +40,6 @@ WANT_MEMBERS=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --task)      TASK_ARG="${2:?--task requires a value}"; shift 2 ;;
-        --docs-root) LOOM_DOCS_ROOT="${2:?--docs-root requires a value}"; export LOOM_DOCS_ROOT; shift 2 ;;
         --children)  WANT_CHILDREN=1; shift ;;
         --members)   WANT_MEMBERS=1; shift ;;
         -*)          echo "ERROR: argomento sconosciuto: $1" >&2; exit 1 ;;

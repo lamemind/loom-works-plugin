@@ -108,7 +108,7 @@ Il ciclo di vita è `🔵 → 🟢 → 🟡 → ✔️`. Il verde viene scritto 
 
 ## Esempio Task Table
 
-La tabella mostra il formato standard di `docs/tasks.md` (Task max 100 caratteri).
+La tabella mostra il formato standard della lista delle task (Task max 100 caratteri).
 
 | ID   | Pri | Prog | Task (max 100)                                                                                       |
 | ---- | --- | ---- | ---------------------------------------------------------------------------------------------------- |

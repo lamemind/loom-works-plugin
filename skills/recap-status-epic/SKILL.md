@@ -3,13 +3,13 @@ name: recap-status-epic
 description: Recap di un'epica o di una lista custom: lo stato del perimetro orchestrabile a livello alto, poi i membri (le task child di un'epica, le task elencate da una lista custom) con le cifre DLV/AC e lo stato del preflight, le interdipendenze e un punto d'ingresso a due livelli (quale membro, quale voce).
 allowed-tools: Bash(*), Read, Glob
 ---
-**Docs root** — primo passo, prima di ogni altra cosa:
+**Lista delle task** — primo passo, prima di ogni altra cosa:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
+"${CLAUDE_PLUGIN_ROOT}/scripts/utils/tasks-paths.sh"
 ```
 
-Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. Il valore è specifico di ogni progetto e viene letto dal file di configurazione del progetto in cui lavori: non darlo per scontato e non riportarlo da un'altra sessione. Lo stato della shell non si conserva fra un'invocazione di Bash e l'altra: ricava il valore una volta e riusalo in forma letterale.
+Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto in cui sotto compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
 
 ## Note utente
 ~~~human
@@ -61,7 +61,7 @@ Leggi con `Read` l'intero `TASK_FILE`, e poi ogni task file membro.
 ${CLAUDE_PLUGIN_ROOT}/scripts/recap-git-status.sh
 ```
 
-Leggi anche `{docs_root}/tasks.md` per ricavare la Prog di ogni membro e l'Execution Plan, se questo contiene una catena del perimetro orchestrabile. La Prog di un membro di un altro repo è scritta nel `tasks.md` del suo repo, nella cartella sopra quella del suo task file: il `tasks.md` del perimetro non riporta quel membro.
+Leggi anche `{tasks_list}` per ricavare la Prog di ogni membro e l'Execution Plan, se questo contiene una catena del perimetro orchestrabile. La Prog di un membro di un altro repo è scritta nella lista delle task del suo repo, `tasks/0-tasks.md` accanto al suo task file oppure `docs/tasks.md` nella cartella sopra: la lista del perimetro non riporta quel membro.
 
 **Lo stato dei membri si legge da `tasks.md` e dai loro task file, mai dal file del perimetro orchestrabile.** Un'epica o una lista custom che contiene una colonna di stato o una cifra ricopiata da un membro viola il formato (`perimeter-format.md` §Nessuna copia): la copia non è più aggiornata dopo la prima modifica. Se ne trovi una, segnala la divergenza come incongruenza da correggere nel file, e scrivi il recap con il dato vero.
 
@@ -71,7 +71,7 @@ Leggi anche `{docs_root}/tasks.md` per ricavare la Prog di ogni membro e l'Execu
 
 L'ordine non è cosmetico: una proposta formulata prima di esporre le dipendenze non ha i dati per essere quella giusta.
 
-**Apri con la sostanza.** La docs-root risolta, la cascata che ha risolto il perimetro orchestrabile, il conteggio dei membri e i nomi degli script eseguiti sono passi del tuo lavoro, non contenuto per chi legge. Non scrivere una riga di intestazione tecnica prima del quadro: se un dato di risoluzione conta davvero (membri zero, cappello senza `Size: Epic`, membro senza task file), riportalo dentro il blocco in cui è rilevante.
+**Apri con la sostanza.** La lista delle task risolta, la cascata che ha risolto il perimetro orchestrabile, il conteggio dei membri e i nomi degli script eseguiti sono passi del tuo lavoro, non contenuto per chi legge. Non scrivere una riga di intestazione tecnica prima del quadro: se un dato di risoluzione conta davvero (membri zero, cappello senza `Size: Epic`, membro senza task file), riportalo dentro il blocco in cui è rilevante.
 
 **3a. Il perimetro orchestrabile, a zoom alto.** Descrivi che cosa l'epica o la lista custom vuole ottenere, a che punto è arrivata nel suo insieme e che cosa resta da fare. Prima di questo quadro i membri non vengono nemmeno nominati: chi legge deve ricevere il quadro, non ricostruirlo da un elenco.
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Usage: clean-tasks.sh [--docs-root <path>] [--apply] <SPEC>...
+# Usage: clean-tasks.sh [--apply] <SPEC>...
 #
 # SPEC:
 #   Tnn          id singolo            (es. T15)
@@ -33,7 +33,6 @@ SPECS=()
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --docs-root)     LOOM_DOCS_ROOT="$2"; shift 2 ;;
         --apply)         APPLY=1; shift ;;
         --ignored-files) IGNORED_MODE="${2:?--ignored-files requires keep|purge|skip}"; shift 2 ;;
         [A-Za-z]*)       SPECS+=("$1"); shift ;;
@@ -66,9 +65,9 @@ read_field() {
 }
 
 PROJECT_ROOT="$(lw_find_project_root)"
-DOCS_ROOT="$(lw_docs_root)"
-TASKS_FILE="${PROJECT_ROOT}/${DOCS_ROOT}/tasks.md"
-TASKS_DIR="${PROJECT_ROOT}/${DOCS_ROOT}/tasks"
+TASKS_FILE="$(lw_tasks_list)"
+TASKS_DIR="$(lw_tasks_dir)"
+TASKS_REL="${TASKS_DIR#"${PROJECT_ROOT}/"}"
 
 if [[ ! -f "$TASKS_FILE" ]]; then
     echo "ERROR: tasks.md non trovato: ${TASKS_FILE}" >&2
@@ -467,7 +466,7 @@ for c in "${CANDIDATES[@]}"; do
         done
     fi
 
-    rel_tf="${DOCS_ROOT}/tasks/$(basename "$tf")"
+    rel_tf="${TASKS_REL}/$(basename "$tf")"
     git -C "$PROJECT_ROOT" rm -f "$rel_tf"
     echo "-> rimosso: ${rel_tf}"
 

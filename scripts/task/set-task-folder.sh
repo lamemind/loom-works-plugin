@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Usage: set-task-folder.sh [<task-id>] [--slug <slug>] [--docs-root <path>]
+# Usage: set-task-folder.sh [<task-id>] [--slug <slug>]
 # Env:   PROJECT_ROOT (default: $PWD), LOOM_TASK
 #
 # Naming canonico: .YY-MM-DD-{slug}
@@ -31,10 +31,6 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --slug)
             SLUG_OVERRIDE="${2:?--slug requires a value}"
-            shift 2
-            ;;
-        --docs-root)
-            LOOM_DOCS_ROOT="${2:?--docs-root requires a value}"
             shift 2
             ;;
         *)

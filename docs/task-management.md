@@ -1,6 +1,6 @@
 # Task Management
 
-Le task vengono tracciate in `docs/tasks.md` ed eseguite nel worktree del progetto.
+Le task vengono tracciate nella lista `tasks/0-tasks.md` ed eseguite nel worktree del progetto.
 
 ## Struttura
 
@@ -8,13 +8,13 @@ Una task viene eseguita nel worktree principale del progetto, su main oppure sul
 
 ## Task List
 
-L'unica fonte di verità è `docs/tasks.md`, che contiene:
+L'unica fonte di verità è la lista `tasks/0-tasks.md`, che contiene:
 - **Tasks Overview** (tabella): ID, Priority, Progress, descrizione
 - **Execution Plan** (grafo delle dipendenze con cross-deps)
 
 Il prefisso delle task, `T`, è fisso nel codice; contatore unico, ID incrementali (T01, T02, …).
 
-I task file si trovano in `docs/tasks/T{N}-{slug}.md`; il materiale di supporto si salva in una **task folder** (§Task Folder).
+I task file si trovano accanto alla lista, in `tasks/T{N}-{slug}.md`; il materiale di supporto si salva in una **task folder** (§Task Folder). Un progetto che non ha ancora spostato le task tiene la lista in `docs/tasks.md` e i task file in `docs/tasks/`: script e deck leggono `tasks/0-tasks.md` quando il file esiste, e `docs/tasks.md` negli altri casi.
 
 ## Quale task è attiva
 
@@ -29,7 +29,7 @@ La cascata è implementata **una volta**, in `lw_resolve_task` (`scripts/utils/l
 
 ## Grafo dipendenze
 
-Le catene sono **design**, non generate dagli script: si scrivono a mano nell'Execution Plan di `docs/tasks.md` in pianificazione, e nessuna skill ne aggiunge. Ogni catena inizia con un'etichetta libera seguita da `:` e da almeno due spazi.
+Le catene sono **design**, non generate dagli script: si scrivono a mano nell'Execution Plan della lista in pianificazione, e nessuna skill ne aggiunge. Ogni catena inizia con un'etichetta libera seguita da `:` e da almeno due spazi.
 
 ```
 Legend: 🟢 Ready  🟡 In Progress  ✔️ Done  🔒 Locked
@@ -52,7 +52,7 @@ Ciclo di vita: `🔵 → 🟢 preflight fatto → 🟡 → ✔️`. Tabella e gr
 
 - `/loom-works:create-task {id} {name}` — crea la task
 - `/loom-works:run-task [{id}] [perimetro eseguibile]` — esegue i DLV (perimetro eseguibile `1,3-5`; senza perimetro, tutti gli aperti), promuove la task a 🟡 e crea un commit leggero per ogni DLV chiuso
-- `/loom-works:checkpoint-task [{id}]` — esegue il checkpoint e il commit (file task + docs/tasks.md)
+- `/loom-works:checkpoint-task [{id}]` — esegue il checkpoint e il commit (task file e lista)
 
 Flusso: `create-task → preflight-task → run-task ⇄ checkpoint-task`. Il preflight è obbligatorio a Size L; alle altre Size si esegue quando emergono dubbi di design. Più task in parallelo nello stesso worktree: §Detached.
 
@@ -76,7 +76,7 @@ Vincoli:
 
 ## Task Folder
 
-La task folder contiene il materiale di una task (artefatti, dump, analisi, script). Il nome segue lo schema `.YY-MM-DD-{slug}`: il punto iniziale la ordina in cima. **Posizione = project root, sempre**: mai sotto `docs/tasks/`, che contiene solo i task file `.md`.
+La task folder contiene il materiale di una task (artefatti, dump, analisi, script). Il nome segue lo schema `.YY-MM-DD-{slug}`: il punto iniziale la ordina in cima. **Posizione = project root, sempre**: mai nella cartella dei task file, che contiene solo file `.md`.
 
 - **Assegnata, non creata**: `create-task` e lo script `set-task-folder.sh` scrivono il campo `**Folder**:` senza eseguire `mkdir`: la directory viene creata con il primo file che vi scrivi (`Write` crea le directory intermedie; da bash, `mkdir -p` sul path del campo). Campo popolato e directory assente indicano materiale non ancora prodotto, mai un errore. Il campo è sempre presente, vuoto se la task non ha folder.
 - **Temporanea, come il task file**: la prune delle task chiuse elimina task file, folder e riga di `tasks.md`. Il deck la esegue ogni giorno se il progetto dichiara `purgeDays`, la skill `clean-tasks` su richiesta. Una folder dichiarata o citata per nome da un'altra task resta finché quella task esiste. Chi produce un oggetto utile anche dopo la task (script, query, foglio) lo sposta fuori dalla folder prima della chiusura; nessun file durevole (doc, config, codice) punta dentro una task folder o a un task file. 💎 su una voce di `## Materiale` marca un oggetto ancora da spostare: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder, e gli script di prune non la eliminano.

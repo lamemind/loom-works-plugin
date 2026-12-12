@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Usage: task-deliverables.sh [--docs-root D] <task-id> [--scope <spec>]
-#        task-deliverables.sh [--docs-root D] <task-id> --check <n>
+# Usage: task-deliverables.sh <task-id> [--scope <spec>]
+#        task-deliverables.sh <task-id> --check <n>
 # Env:   PROJECT_ROOT (default: $PWD)
 #
 # Due verbi sullo stesso oggetto, un parser solo: risolvere il perimetro eseguibile
@@ -48,7 +48,6 @@ TASK_ID_ARG=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --docs-root) LOOM_DOCS_ROOT="$2"; shift 2 ;;
         --scope) SCOPE_SPEC="$2"; shift 2 ;;
         --check) CHECK_N="$2"; shift 2 ;;
         -*) echo "ERROR: opzione sconosciuta: $1" >&2; exit 1 ;;

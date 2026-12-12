@@ -285,7 +285,7 @@ section "Existing documentation"
 DOC_FILES=0
 [[ -f README.md ]] && kv "README.md" "yes" && DOC_FILES=$((DOC_FILES+1)) || kv "README.md" "no"
 [[ -f CLAUDE.md ]] && kv "CLAUDE.md" "yes" && DOC_FILES=$((DOC_FILES+1)) || kv "CLAUDE.md" "no"
-_lw_docs="${LOOM_DOCS_ROOT:-docs}"
+_lw_docs="docs"
 [[ -d "${_lw_docs}" ]] && kv "${_lw_docs}/" "$(find "${_lw_docs}" -maxdepth 3 -name '*.md' 2>/dev/null | wc -l) .md files" || kv "${_lw_docs}/" "(absent)"
 if [[ -f .claude/loom-works.json ]]; then
     kv ".claude/loom-works.json" "present (project config — init already run)"

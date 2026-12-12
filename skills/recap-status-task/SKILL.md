@@ -4,13 +4,13 @@ description: Recap di una singola task: stato reale rispetto a quello dichiarato
 allowed-tools: Bash(*), Read, Glob
 ---
 
-**Docs root** — primo passo, prima di ogni altra cosa:
+**Lista delle task** — primo passo, prima di ogni altra cosa:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
+"${CLAUDE_PLUGIN_ROOT}/scripts/utils/tasks-paths.sh"
 ```
 
-Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque compaia `{docs_root}` nel testo che segue. Il valore è specifico del progetto e viene letto dal file config del progetto in cui lavori: non darlo per scontato e non riportarlo da un'altra sessione. Lo stato della shell non si conserva fra un'invocazione Bash e l'altra: ricava il valore una volta e riusalo in forma letterale.
+Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto in cui sotto compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
 
 ## Note utente
 ~~~human
@@ -62,7 +62,7 @@ Elenca solo ciò che è di rilievo, cioè i documenti con un contenuto, e non l'
 
 ## 4. Il recap — in quest'ordine
 
-**Apri con la sostanza.** La docs-root risolta, la cascata che ha risolto la task, il conteggio delle task child e il nome degli script eseguiti sono passi del tuo lavoro, non contenuto per chi legge. Non scrivere nessuna riga di intestazione tecnica prima del quadro: se un dato di risoluzione conta davvero (una task risolta da un ID esplicito diverso da quella attiva), riportalo nel blocco in cui è rilevante.
+**Apri con la sostanza.** La lista delle task risolta, la cascata che ha risolto la task, il conteggio delle task child e il nome degli script eseguiti sono passi del tuo lavoro, non contenuto per chi legge. Non scrivere nessuna riga di intestazione tecnica prima del quadro: se un dato di risoluzione conta davvero (una task risolta da un ID esplicito diverso da quella attiva), riportalo nel blocco in cui è rilevante.
 
 **4a. Quadro d'insieme, prima del dettaglio.** Descrivi che cosa vuole ottenere la task, a che punto è davvero e che cosa è cambiato rispetto a quello che è dichiarato nel file. Il quadro occupa poche righe, che precedono il resto anche quando l'utente chiede «zoom alto»: con lo zoom alto l'utente non chiede meno copertura, chiede che il quadro preceda il dettaglio, che segue comunque.
 

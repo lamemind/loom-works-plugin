@@ -87,13 +87,11 @@ class Engine:
         self.round, _ = flow_log.replay(self.paths["flow"], head)
         self.writer = flow_log.FlowWriter(self.paths["flow"], self.round.last_seq)
         self.watch_state = watch_sessions.load_state(self.paths["watch"])
-        docs = orchestrator_common.docs_root(project_root)
         repos = {"root": project_root}
         for relative_path in watch_sessions.submodule_paths(project_root):
             repos[relative_path] = os.path.join(project_root, relative_path)
         self.settings = types.SimpleNamespace(
-            project_root=project_root, docs_root=docs, docs_path=os.path.join(project_root, docs),
-            repos=repos, own_session="", stall_minutes=stall_minutes, context_threshold=threshold,
+            project_root=project_root, repos=repos, own_session="", stall_minutes=stall_minutes, context_threshold=threshold,
             poll_seconds=poll_seconds)
         self.threshold = threshold
         self.plan = None
@@ -283,9 +281,8 @@ class Engine:
             for section in ("processes", "task_files", "progress", "git_refs"):
                 state.setdefault(section, {})
             state.setdefault("own_processes", [])
-            docs = self.repos.docs(root)
             settings = types.SimpleNamespace(
-                project_root=root, docs_root=docs, docs_path=os.path.join(root, docs), repos={project: root},
+                project_root=root, repos={project: root},
                 own_session=self.orchestrator or "", stall_minutes=self.settings.stall_minutes,
                 context_threshold=0, poll_seconds=self.poll_seconds)
             # Prima degli scanner: un evento di una tab aperta dall'orchestrator

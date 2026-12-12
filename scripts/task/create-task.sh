@@ -3,13 +3,6 @@
 # Usage: create-task.sh <task-id> <task-name> <task-desc> <priority>
 # Env:   PROJECT_ROOT (default: $PWD)
 
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --docs-root) LOOM_DOCS_ROOT="$2"; shift 2 ;;
-        *) break ;;
-    esac
-done
-
 TASK_ID="${1:?Usage: create-task.sh <task-id> <task-name> <task-desc> <priority>}"
 TASK_NAME="${2:?Task name required (kebab-case per filename)}"
 TASK_DESC="${3:?Task description required}"
@@ -20,8 +13,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/../utils/lib.sh"
 
 PROJECT_ROOT="$(lw_find_project_root)"
-TASKS_FILE="${PROJECT_ROOT}/$(lw_docs_root)/tasks.md"
-TASK_FILE="${PROJECT_ROOT}/$(lw_docs_root)/tasks/${TASK_ID}-${TASK_NAME}.md"
+TASKS_FILE="$(lw_tasks_list)"
+TASKS_DIR="$(lw_tasks_dir)"
+TASK_FILE="${TASKS_DIR}/${TASK_ID}-${TASK_NAME}.md"
 
 if [[ ! -f "$TASKS_FILE" ]]; then
     echo "ERROR: Tasks file non trovato: ${TASKS_FILE}" >&2
@@ -90,4 +84,4 @@ if ! lw_git_push; then
     exit 1
 fi
 
-echo "-> ✔️task=${TASK_ID} file=$(lw_docs_root)/tasks/${TASK_ID}-${TASK_NAME}.md"
+echo "-> ✔️task=${TASK_ID} file=${TASK_FILE#"${PROJECT_ROOT%/}/"}"

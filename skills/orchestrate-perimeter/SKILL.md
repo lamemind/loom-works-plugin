@@ -29,10 +29,9 @@ Gli script si trovano in `${CLAUDE_PLUGIN_ROOT}/scripts/orchestrator/`, usano so
 
 I passi seguenti vanno eseguiti in quest'ordine, e lo script non va lanciato finché i controlli d'ingresso (§0c, §0d, §0e, §0f) non sono superati.
 
-### 0a. Docs root, interprete, cartella degli script
+### 0a. Interprete e cartella degli script
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
 for candidate in python3 python; do "$candidate" -c 'import sys; sys.exit(sys.version_info[0] != 3)' 2>/dev/null && { command -v "$candidate"; break; }; done
 ```
 

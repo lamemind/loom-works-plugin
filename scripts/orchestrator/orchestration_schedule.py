@@ -281,7 +281,7 @@ def plan_path(project_root, head):
     nome di prima vale quando il nuovo non c'è; senza nessuno dei due il path è
     quello nuovo, e chi lo legge trova il piano assente. `path` è `None` quando
     il task file manca o il campo è vuoto, e il motivo lo dice."""
-    task_file = orchestrator_common.find_task_file(project_root, orchestrator_common.docs_root(project_root), head)
+    task_file = orchestrator_common.find_task_file(project_root, head)
     if task_file is None:
         return None, f"task file di {head} non trovato"
     with open(task_file, encoding="utf-8", errors="replace") as task_handle:
@@ -604,7 +604,6 @@ def check(project_root, head, history=True):
         return result
     state = perimeter.snapshot(project_root, head, result.members + result.unresolved, repos)
     state["project_root"] = project_root
-    state["docs"] = orchestrator_common.docs_root(project_root)
     result.state = state
     check_members(result.plan, result.members, result.missing, result)
     check_unresolved(result)
@@ -618,7 +617,7 @@ def check(project_root, head, history=True):
         if result.commit:
             open_members = {task_id for task_id in result.members if is_open(state, task_id)}
             local = {task_id for task_id in open_members if not task_refs.project_of(task_id)}
-            tasks_rel = perimeter_analysis.relative_to(top, os.path.join(project_root, state["docs"], "tasks"))
+            tasks_rel = perimeter_analysis.relative_to(top, orchestrator_common.tasks_dir(project_root))
             result.changed = perimeter_analysis.changed_members(top, tasks_rel, result.commit, local)
             result.changed.update(changed_elsewhere(top, result.commit, open_members - local, repos))
     return result
@@ -659,7 +658,7 @@ def command_verify(project_root, head, draft=False):
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     size = "?"
-    task_file = orchestrator_common.find_task_file(project_root, orchestrator_common.docs_root(project_root), head)
+    task_file = orchestrator_common.find_task_file(project_root, head)
     with open(task_file, encoding="utf-8", errors="replace") as task_handle:
         size = orchestrator_common.header_field(task_handle.read().splitlines(), "Size") or "?"
     # `mandate` è il nome di prima di `custom`, letto uguale.
@@ -725,8 +724,7 @@ def main():
         return 1
     project_root = os.path.abspath(arguments.project_root) if arguments.project_root \
         else orchestrator_common.find_project_root(os.getcwd())
-    if orchestrator_common.find_task_file(project_root, orchestrator_common.docs_root(project_root),
-                                          arguments.head) is None:
+    if orchestrator_common.find_task_file(project_root, arguments.head) is None:
         print(f"ERROR: task file di {arguments.head} non trovato", file=sys.stderr)
         return 1
     if arguments.command == "verify":

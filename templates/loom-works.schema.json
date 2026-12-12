@@ -110,11 +110,6 @@
       "enum": ["acceptEdits", "auto", "bypassPermissions", "manual", "dontAsk", "plan"],
       "description": "Permission mode con cui parte una sessione della surface tracked 'claude' (valori = choices di `claude --permission-mode`). Opzionale, default 'manual'. È una preferenza su COME si lancia una surface, non su SE è abilitata: sta qui perché portabile e committabile, non nel registry runtime."
     },
-    "docsRoot": {
-      "type": "string",
-      "minLength": 1,
-      "description": "Sottocartella (relativa alla project root) che contiene tasks.md, tasks/, reference/. Opzionale, default 'docs'. Es. loom-works usa 'runtime'. Proprietà PER-PROGETTO e cross-membro (letta da plugin, deck, compass via registry): questo campo è la FONTE UNICA — da plugin v3.0.0 non esiste più un canale userConfig alternativo. Lettura: scripts/utils/docs-root.sh, o lw_docs_root in scripts/utils/lib.sh."
-    },
     "order": {
       "type": "integer",
       "description": "Posizione del progetto nel blocco loom di compass (ordinamento ascendente). Opzionale: i progetti senza order finiscono in coda, alfabetici per id. Convenzione gap-by-10 (10, 20, 30, …) per inserire in mezzo senza rinumerare gli altri."

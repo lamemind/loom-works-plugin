@@ -55,15 +55,11 @@ Then bootstrap the project structure:
 
 The plugin declares no user options (`userConfig`). Every setting is per-project and lives in the project file `.claude/loom-works.json`.
 
-### Docs folder — not a user option
+### Task list location — fixed, read as a cascade
 
-The folder holding `tasks.md`, `tasks/` and `reference/` is **per-project**, so it lives in the project file `.claude/loom-works.json` under `docsRoot` (default `docs`), not in `userConfig`. User options are global across every project: a project keeping its docs in `runtime/` cannot be described by one.
+A project keeps its task list in `tasks/0-tasks.md`, with the task files next to it as `tasks/T<n>-<slug>.md`: the `0-` prefix puts the list first in every sort order. A project not yet moved keeps the list in `docs/tasks.md` and the task files in `docs/tasks/`. The plugin, the deck and the orchestrator read the two locations as a cascade: `tasks/0-tasks.md` when that file exists, `docs/tasks.md` otherwise. A `tasks/` folder without `0-tasks.md` does not count, because it may be a code folder of the project. The location is not configurable.
 
-```json
-{ "id": "my-project", "docsRoot": "runtime" }
-```
-
-Read it with `scripts/utils/docs-root.sh` (`--abs` for an absolute path); scripts resolve it themselves via `lw_docs_root` in `scripts/utils/lib.sh`.
+Skills read it with `scripts/utils/tasks-paths.sh` (`--abs` for absolute paths); scripts call `lw_tasks_list` and `lw_tasks_dir` in `scripts/utils/lib.sh`.
 
 ## Runtime dependencies
 

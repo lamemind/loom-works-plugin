@@ -1,19 +1,25 @@
 #!/bin/bash
 
-# Usage: init.sh [--force] [--docs-root <name>]
+# Usage: init.sh [--force]
 #
 # Crea (solo se assenti):
-#   {docs_root}/tasks.md              (da templates/tasks-skeleton.md)
-#   {docs_root}/tasks/                (dir)
+#   tasks/0-tasks.md                  (da templates/tasks-skeleton.md)
+#   tasks/                            (dir)
 #   .claude/settings.json             (solo la regola di permesso sulla cache plugin)
 #   .gitignore                        (riga .claude/loom/headless/)
+#
+# Stampa in coda TASKS_LIST=<path della lista, relativo a PROJECT_ROOT>.
 #
 # NB: l'identità di progetto .claude/loom-works.json (che è anche il marker di
 # project-root per lib.sh) è creata dallo step 1b della skill init (bootstrap
 # interattivo), non da questo script.
 #
+# Un progetto che ha ancora la lista in docs/tasks.md, senza tasks/0-tasks.md,
+# resta com'e': le task si spostano in tasks/ con `git mv`, che conserva la
+# storia dei file (ADR13 di factory), e init completa solo la sede esistente.
+#
 # Idempotente: file/dir esistenti NON sono sovrascritti.
-# Opzione --force: rigenera tasks.md anche se presente (distruttivo).
+# Opzione --force: rigenera la lista anche se presente (distruttivo).
 #
 # Env:
 #   PROJECT_ROOT (default: $PWD) — root del progetto target
@@ -25,13 +31,18 @@ FORCE=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --force) FORCE=1; shift ;;
-        --docs-root) LOOM_DOCS_ROOT="$2"; shift 2 ;;
         *) break ;;
     esac
 done
 
 PROJECT_ROOT="${PROJECT_ROOT:-$PWD}"
-DOCS_ROOT="${LOOM_DOCS_ROOT:-docs}"
+if [[ ! -f "${PROJECT_ROOT}/tasks/0-tasks.md" && -f "${PROJECT_ROOT}/docs/tasks.md" ]]; then
+    TASKS_DIR="${PROJECT_ROOT}/docs/tasks"
+    TASKS_LIST="${PROJECT_ROOT}/docs/tasks.md"
+else
+    TASKS_DIR="${PROJECT_ROOT}/tasks"
+    TASKS_LIST="${PROJECT_ROOT}/tasks/0-tasks.md"
+fi
 PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 
 TEMPLATES="${PLUGIN_ROOT}/templates"
@@ -122,10 +133,9 @@ ensure_cache_permission() {
 log "project root: $PROJECT_ROOT"
 log "plugin root:  $PLUGIN_ROOT"
 
-create_dir "${PROJECT_ROOT}/${DOCS_ROOT}"
-create_dir "${PROJECT_ROOT}/${DOCS_ROOT}/tasks"
+create_dir "$TASKS_DIR"
 
-copy_template "${TEMPLATES}/tasks-skeleton.md" "${PROJECT_ROOT}/${DOCS_ROOT}/tasks.md"
+copy_template "${TEMPLATES}/tasks-skeleton.md" "$TASKS_LIST"
 
 ensure_cache_permission
 
@@ -133,3 +143,4 @@ grep -qxF '.claude/loom/headless/' "${PROJECT_ROOT}/.gitignore" 2>/dev/null \
     || echo '.claude/loom/headless/' >> "${PROJECT_ROOT}/.gitignore"
 
 log "done."
+echo "TASKS_LIST=${TASKS_LIST#"${PROJECT_ROOT}/"}"

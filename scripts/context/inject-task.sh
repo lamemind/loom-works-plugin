@@ -31,11 +31,12 @@ id="${LOOM_TASK:-}"
 src="\$LOOM_TASK=${id}"
 f=""
 
+# La cascata di `_lw_tasks_dir_of` (scripts/utils/lib-projects.sh), ripetuta
+# qui perche' l'hook non sourca lib.sh.
 if [ -n "$id" ]; then
-  for root in runtime docs; do
-    f="$(ls "$proj/$root"/tasks/"${id}"-*.md 2>/dev/null | head -1)"
-    [ -n "$f" ] && break
-  done
+  tasks_dir="$proj/docs/tasks"
+  [ -f "$proj/tasks/0-tasks.md" ] && tasks_dir="$proj/tasks"
+  f="$(ls "$tasks_dir/${id}"-*.md 2>/dev/null | head -1)"
 fi
 
 if [ -n "$f" ] && [ -f "$f" ]; then

@@ -529,7 +529,7 @@ def summarize_task_file(text):
 
 
 def scan_task_files(state, settings):
-    for path in glob.glob(os.path.join(settings.docs_path, "tasks", "T*.md")):
+    for path in glob.glob(os.path.join(glob.escape(orchestrator_common.tasks_dir(settings.project_root)), "T*.md")):
         task_id = os.path.basename(path).split("-")[0]
         with open(path, encoding="utf-8", errors="replace") as task_handle:
             summary = summarize_task_file(task_handle.read())
@@ -582,7 +582,7 @@ def overview_progress(text):
 
 
 def scan_progress_table(state, settings):
-    tasks_path = os.path.join(settings.docs_path, "tasks.md")
+    tasks_path = orchestrator_common.tasks_list(settings.project_root)
     if not os.path.exists(tasks_path):
         return
     with open(tasks_path, encoding="utf-8", errors="replace") as tasks_handle:
@@ -658,7 +658,7 @@ def commit_tasks(subject, parent_of):
 def parent_task(settings, task_id):
     """La task del campo `Parent Task` del task file di `task_id`, `None` se il
     file o il campo mancano. Il campo può portare una maniglia dopo l'id."""
-    path = orchestrator_common.find_task_file(settings.project_root, settings.docs_root, task_id)
+    path = orchestrator_common.find_task_file(settings.project_root, task_id)
     if path is None:
         return None
     try:
@@ -687,8 +687,6 @@ def submodule_paths(project_root):
 def build_settings(arguments):
     arguments.project_root = os.path.abspath(
         arguments.project_root or orchestrator_common.find_project_root(os.getcwd()))
-    arguments.docs_root = orchestrator_common.docs_root(arguments.project_root)
-    arguments.docs_path = os.path.join(arguments.project_root, arguments.docs_root)
     repos = {"root": arguments.project_root}
     for relative_path in submodule_paths(arguments.project_root):
         repos[relative_path] = os.path.join(arguments.project_root, relative_path)

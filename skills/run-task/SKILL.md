@@ -4,14 +4,6 @@ description: Esegue i deliverable di una task: perimetro eseguibile dichiarabile
 allowed-tools: Bash(*), Task, Read, Edit, Write, Glob, Grep, TodoWrite, Skill
 ---
 
-**Docs root** — primo passo, prima di ogni altra cosa:
-
-```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
-```
-
-Lo script stampa la docs-root di **questo** progetto (per esempio `runtime`; il default è `docs`). Usa il valore ottenuto in ogni punto in cui sotto compare `{docs_root}`. Il valore dipende dal progetto e viene letto dal file di configurazione del progetto in cui lavori: non darlo per scontato e non riprenderlo da un'altra sessione. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava il valore una volta sola e riusalo in forma letterale.
-
 ## Note utente
 ~~~human
 $ARGUMENTS
@@ -140,8 +132,8 @@ Poi riporta quali DLV sono chiusi e quali restano aperti nel task file, e sugger
 
 ## Artefatti e materiale di lavoro
 
-Output intermedi che non sono codice del progetto (dump, analisi, findings, script di supporto) → dentro la **task folder**, mai sparsi nel repo né sotto `{docs_root}/tasks/`.
+Output intermedi che non sono codice del progetto (dump, analisi, findings, script di supporto) → dentro la **task folder**, mai sparsi nel repo né nella cartella dei task file.
 
-- La task folder vive in **project root**, dot-prefixed; il campo `📁 Folder` la mostra root-relative (`./.YY-MM-DD-slug`). Sotto `{docs_root}/tasks/` stanno **solo** i task file `.md` — **mai** una folder.
+- La task folder vive in **project root**, dot-prefixed; il campo `📁 Folder` la mostra root-relative (`./.YY-MM-DD-slug`). La cartella dei task file contiene **solo** file `.md`, **mai** una folder.
 - **Non creare la folder a mano** con `mkdir`. Quando la task non ha una folder e il materiale ne richiede una, lo script `${CLAUDE_PLUGIN_ROOT}/scripts/task/set-task-folder.sh ${taskId}` scrive il nome della folder nel campo `**Folder**:`.
 - CWD resta sempre project root: scrivi nei file passando il path della folder, non con `cd`.

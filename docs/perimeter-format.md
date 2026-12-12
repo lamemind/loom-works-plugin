@@ -201,11 +201,11 @@ Dopo le tre righe della risoluzione (`TASK_ID`, `TASK_FILE`, `TASK_SRC`) stampa 
 ```
 TASK_MEMBERS_SRC=list
 TASK_MEMBERS_COUNT=3
-TASK_MEMBER=T52 /abs/path/runtime/tasks/T52-slug.md
+TASK_MEMBER=T52 /abs/path/tasks/T52-slug.md
 TASK_MEMBER_MISSING=T58
 TASK_MEMBER=antfarm·T15 /abs/antfarm/docs/tasks/T15-slug.md
 TASK_MEMBER_UNRESOLVED=lw·T12
-TASK_MEMBER=T61 /abs/path/runtime/tasks/T61-slug.md
+TASK_MEMBER=T61 /abs/path/tasks/T61-slug.md
 ```
 
 - **`TASK_MEMBERS_SRC=list`** quando l'header porta `- **Size**: Custom`: i membri vengono da `## Membri`, nell'ordine del file.

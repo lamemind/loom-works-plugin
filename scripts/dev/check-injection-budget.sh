@@ -14,7 +14,8 @@
 #
 # - Entry statiche: eseguite as-is (senza LOOM_TASK ne' LOOM_ORCHESTRATOR), misurate una volta.
 # - Entry dinamica (inject-task.sh): sweep su TUTTI i task file del progetto --project
-#   (default: cwd se contiene runtime/tasks o docs/tasks), una run per LOOM_TASK.
+#   (default: cwd), nella cartella che la cascata di inject-task.sh risolve
+#   (tasks/ con tasks/0-tasks.md, docs/tasks/ senza), una run per LOOM_TASK.
 # - Entry dell'orchestrator (inject-orchestrator.sh): senza LOOM_ORCHESTRATOR non stampa niente, e la
 #   misura a vuoto direbbe 0. Si misura con un perimetro orchestrabile dall'id piu' lungo che un
 #   progetto plausibile porta (ORCHESTRATOR_PROBE), cioe' col testo che arriva davvero.
@@ -79,7 +80,9 @@ while IFS=$'\t' read -r ev cmd; do
 
   if [[ "$cmd" == *inject-task.sh* ]]; then
     found=0; max=0; maxid="-"
-    for tf in "$PROJECT"/runtime/tasks/[TD][0-9]*.md "$PROJECT"/docs/tasks/[TD][0-9]*.md; do
+    tasks_dir="$PROJECT/docs/tasks"
+    [ -f "$PROJECT/tasks/0-tasks.md" ] && tasks_dir="$PROJECT/tasks"
+    for tf in "$tasks_dir"/[TD][0-9]*.md; do
       [ -f "$tf" ] || continue
       found=$((found+1))
       tid="$(basename "$tf")"; tid="${tid%%-*}"

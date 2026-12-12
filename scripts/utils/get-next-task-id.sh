@@ -5,7 +5,7 @@
 # Output: ID completo (es: T04, T319)
 #
 # Il max e' calcolato sull'UNIONE di due sorgenti:
-#   1. i FILE in docs/tasks/ (T + numero)
+#   1. i FILE nella cartella dei task file (T + numero)
 #   2. le RIGHE della tabella Tasks Overview in tasks.md
 #
 # La sorgente 2 e' necessaria: una task Done puo' avere il file rimosso ma
@@ -14,31 +14,17 @@
 
 PREFIX="T"
 
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --docs-root)
-            LOOM_DOCS_ROOT="$2"
-            shift 2
-            ;;
-        *)
-            break
-            ;;
-    esac
-done
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "${SCRIPT_DIR}/lib.sh"
 
-PROJECT_ROOT="$(lw_find_project_root)"
-DOCS_ROOT="$(lw_docs_root)"
-TASKS_DIR="${PROJECT_ROOT}/${DOCS_ROOT}/tasks"
-TASKS_FILE="${PROJECT_ROOT}/${DOCS_ROOT}/tasks.md"
+TASKS_DIR="$(lw_tasks_dir)"
+TASKS_FILE="$(lw_tasks_list)"
 
 MAX_ID=0
 
 if [[ -d "$TASKS_DIR" ]]; then
-    for file in "$TASKS_DIR"/*.md; do
+    for file in "$TASKS_DIR"/T*.md; do
         if [[ -f "$file" ]]; then
             FILENAME=$(basename "$file")
             if [[ "$FILENAME" =~ ^${PREFIX}([0-9]+)- ]]; then

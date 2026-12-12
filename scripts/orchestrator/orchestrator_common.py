@@ -3,7 +3,7 @@ Le letture condivise dagli script dell'orchestrator.
 
 `watch_sessions.py` (il monitor), `sessions.py` (list, tail, orchestrators, find),
 `perimeter.py` e `orchestrator_state.py` leggono le stesse fonti: la radice del progetto,
-la sua docs-root, i task file, il registro delle sessioni vive. Stanno qui, in
+la lista delle task, i task file, il registro delle sessioni vive. Stanno qui, in
 un posto solo, perché due copie della stessa lettura divergono alla prima
 correzione.
 
@@ -53,22 +53,21 @@ def find_project_root(start):
         current = parent
 
 
-def docs_root(project_root):
-    """La docs-root del progetto: campo `docsRoot` di `.claude/loom-works.json`,
-    poi `LOOM_DOCS_ROOT`, poi `docs`.
+def tasks_list(project_root):
+    """La lista delle task del progetto: `tasks/0-tasks.md` quando il file esiste,
+    altrimenti `docs/tasks.md`.
 
-    Stessa precedenza di `lw_docs_root` in `scripts/utils/lib.sh`: il file del
-    progetto vince, l'ambiente resta una via di fuga per banchi e fixture.
+    Stessa cascata di `_lw_tasks_list_of` in `scripts/utils/lib-projects.sh`.
     """
-    config_path = os.path.join(project_root, PROJECT_CONFIG)
-    try:
-        with open(config_path, encoding="utf-8") as config_handle:
-            value = json.load(config_handle).get("docsRoot")
-        if isinstance(value, str) and value:
-            return value
-    except (OSError, ValueError, AttributeError):
-        pass
-    return os.environ.get("LOOM_DOCS_ROOT") or "docs"
+    moved = os.path.join(project_root, "tasks", "0-tasks.md")
+    return moved if os.path.isfile(moved) else os.path.join(project_root, "docs", "tasks.md")
+
+
+def tasks_dir(project_root):
+    """La cartella dei task file, accanto alla lista: `tasks/` oppure `docs/tasks/`."""
+    if os.path.isfile(os.path.join(project_root, "tasks", "0-tasks.md")):
+        return os.path.join(project_root, "tasks")
+    return os.path.join(project_root, "docs", "tasks")
 
 
 def projects_registry_path():
@@ -138,13 +137,13 @@ def project_dir(identifier, projects=None):
     return directory
 
 
-def find_task_file(project_root, docs, task_id):
-    """Il task file di `task_id` sotto `<docs>/tasks/`, `None` se non c'è.
+def find_task_file(project_root, task_id):
+    """Il task file di `task_id` nella cartella dei task file, `None` se non c'è.
 
     Il nome è `<id>-<slug>.md`: il trattino dopo l'id tiene `T7` fuori da
     `T74-…`. Con più file per lo stesso id vale il primo in ordine alfabetico.
     """
-    matches = sorted(glob.glob(os.path.join(glob.escape(os.path.join(project_root, docs, "tasks")),
+    matches = sorted(glob.glob(os.path.join(glob.escape(tasks_dir(project_root)),
                                             glob.escape(task_id) + "-*.md")))
     return matches[0] if matches else None
 

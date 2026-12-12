@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Usage: checkpoint-task-commit.sh [--docs-root <dir>] [--task <id>] "commit message" -- <path>...
+# Usage: checkpoint-task-commit.sh [--task <id>] "commit message" -- <path>...
 # Env:   PROJECT_ROOT (default: $PWD)
 #
 # Perimetro del commit: la pathspec dopo `--`, obbligatoria. Entrano solo quei
@@ -27,7 +27,6 @@
 TASK_ID_ARG=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --docs-root) LOOM_DOCS_ROOT="$2"; shift 2 ;;
         --task) TASK_ID_ARG="$2"; shift 2 ;;
         *) break ;;
     esac

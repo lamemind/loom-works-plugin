@@ -4,13 +4,13 @@ description: Create a new task in the project task list with automation-ready me
 allowed-tools: Bash(*), Read, Write, Edit, AskUserQuestion
 model: opus
 ---
-**Docs root** — il primo passo, da eseguire prima di ogni altra cosa:
+**Lista delle task** — primo passo, prima di ogni altra cosa:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/scripts/utils/docs-root.sh"
+"${CLAUDE_PLUGIN_ROOT}/scripts/utils/tasks-paths.sh"
 ```
 
-Lo script stampa la docs-root di **questo** progetto (es. `runtime`; default `docs`). Usa il valore ottenuto ovunque sotto compaia `{docs_root}`. Il valore è specifico di ogni progetto e viene letto dal file di configurazione del progetto in cui lavori: non darlo per scontato e non riportarlo da un'altra sessione. Lo stato della shell non si conserva fra un'invocazione di Bash e l'altra: ricava il valore una volta e riusalo in forma letterale.
+Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto in cui sotto compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
 
 Crea una nuova task. La skill supporta due modalità:
 - **Interattiva** (default): i dettagli vengono chiesti all'utente
@@ -39,7 +39,7 @@ Nel file del template, il campo `**Folder**:` viene compilato automaticamente da
 
 `CREATE_FOLDER=yes` **assegna il nome** e non crea la directory: la folder viene creata sul disco quando qualcuno vi scrive il primo file. Il campo `**Folder**:` compilato risponde già alla domanda «dove va il materiale», e per rispondere non serve una folder vuota.
 
-> ⚠️ La task folder si trova nella **root del progetto**, **mai** sotto `{docs_root}/tasks/`, che contiene solo i task file `.md`. Il nome e la posizione vengono decisi da `set-task-folder.sh` allo step 3b: non inventarli a mano.
+> ⚠️ La task folder si trova nella **root del progetto**, **mai** sotto `{tasks_dir}/`, che contiene solo file `.md`. Il nome e la posizione vengono decisi da `set-task-folder.sh` allo step 3b: non inventarli a mano.
 
 ---
 
@@ -81,7 +81,7 @@ Output: l'ID completo, pronto all'uso (es: T319, T320). Il prefisso `T` è hardc
 **Una cifra in un AC è contata, non stimata**: la regola vale anche in YOLO. Se la soglia dipende da una misura, come i byte di un file, le occorrenze, le righe o il tempo, la misura viene eseguita prima di scrivere la riga, e la riga riporta il valore di partenza accanto all'obiettivo (`da 43.206 a ≤ 26.000`), oppure l'obiettivo è relativo a quel valore (`sotto il 60% di oggi`). Una cifra tonda senza la misura accanto è una promessa che il preflight smentirà al primo `wc -c`.
 
 ### 3. Creazione file task
-Crea `{docs_root}/tasks/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
+Crea `{tasks_dir}/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
 
 Scrivi `**Parent Task**` e `**Work Package**` solo quando il contesto li nomina, anche in YOLO, e altrimenti lascia vuoti i due campi. `Work Package` contiene il puntatore al work package da cui nasce la task, e loom-works non risolve il puntatore.
 
@@ -93,7 +93,7 @@ Se `CREATE_FOLDER=yes` (vedi §Task Folder — Policy):
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/set-task-folder.sh ${TASK_ID} --slug ${task-name}
 ```
 
-Lo script assegna in autonomia la folder canonica `{project_root}/.${YYYY-MM-DD}-${task-name}` (campo Folder + git add del task file). **Nessun `mkdir`**: la directory non viene creata ora, ma insieme al primo file. Non crearla in anticipo con un `mkdir` manuale, e mai sotto `{docs_root}/tasks/`.
+Lo script assegna in autonomia la folder canonica `{project_root}/.${YYYY-MM-DD}-${task-name}` (campo Folder + git add del task file). **Nessun `mkdir`**: la directory non viene creata ora, ma insieme al primo file. Non crearla in anticipo con un `mkdir` manuale, e mai sotto `{tasks_dir}/`.
 
 ### 4. Finalizzazione
 ```bash
@@ -101,7 +101,7 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/task/create-task.sh ${TASK_ID} ${task-name} "${des
 # Priority: High | Med | Low
 # descrizione_breve: max 100 caratteri (troncata automaticamente dallo script)
 ```
-- Lo script aggiunge la task alla tabella Tasks Overview di `{docs_root}/tasks.md` (formato: `| ID | Pri | Prog | Task (max 100) |`)
+- Lo script aggiunge la task alla tabella Tasks Overview di `{tasks_list}` (formato: `| ID | Pri | Prog | Task (max 100) |`)
 - Lo script esegue il commit e il push delle modifiche
 
 ### 5. Feedback finale

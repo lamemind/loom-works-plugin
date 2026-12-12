@@ -88,8 +88,8 @@ lw_projects_list() {
 }
 
 # Un campo stringa di primo livello di <root>/.claude/loom-works.json, in
-# REPLY; vuoto se il file manca o non porta il campo. Regex e non jq: i campi
-# letti qui, `id` e `docsRoot`, compaiono una volta sola nello schema
+# REPLY; vuoto se il file manca o non porta il campo. Regex e non jq: il campo
+# letto qui, `id`, compare una volta sola nello schema
 # (templates/loom-works.schema.json).
 _lw_config_field() {  # <root> <campo> → REPLY
     local cfg="${1%/}/.claude/loom-works.json" json=""
@@ -105,12 +105,27 @@ _lw_config_id() {  # <root> → REPLY
     _lw_config_field "$1" id
 }
 
-# La cartella dei task file del progetto in <root>, in REPLY: `docsRoot` del
-# suo file, `docs` senza. Per un progetto di un altro repo LOOM_DOCS_ROOT non
-# vale: e' la via di fuga del progetto corrente, non di quello letto.
+# La sede delle task del progetto in <root> si legge a cascata: `tasks/`, con la
+# lista `tasks/0-tasks.md`, quando quel file esiste; altrimenti `docs/`, con la
+# lista `docs/tasks.md` e i task file in `docs/tasks/`. La cascata resta finche'
+# l'ultimo progetto del registro non ha spostato le task in `tasks/` (ADR13 di
+# factory). Una cartella `tasks/` senza la lista non basta, perche' puo' essere
+# una cartella di codice del progetto. Deck e orchestrator ripetono la regola in
+# `resolveTasksHome` di loom-deck e in `tasks_list` di orchestrator_common.py.
 _lw_tasks_dir_of() {  # <root> → REPLY
-    _lw_config_field "$1" docsRoot
-    REPLY="${1%/}/${REPLY:-docs}/tasks"
+    if [[ -f "${1%/}/tasks/0-tasks.md" ]]; then
+        REPLY="${1%/}/tasks"
+    else
+        REPLY="${1%/}/docs/tasks"
+    fi
+}
+
+_lw_tasks_list_of() {  # <root> → REPLY
+    if [[ -f "${1%/}/tasks/0-tasks.md" ]]; then
+        REPLY="${1%/}/tasks/0-tasks.md"
+    else
+        REPLY="${1%/}/docs/tasks.md"
+    fi
 }
 
 # Un id usato dentro una regex estesa: i caratteri speciali presi alla lettera.
