@@ -154,6 +154,8 @@ In caso di blocco reale: `say_auto "$(say_id ${taskId}) blocked"`.
 
 Poi riporta quali DLV sono chiusi e quali restano aperti nel task file e, per ogni DLV chiuso, gli hook invocati con il loro esito (quando il progetto ne dichiara), e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log, fase doc).
 
+**La riga di chiusura.** Quando ogni DLV del perimetro eseguibile è stato spuntato e committato, scrivi in fondo al report la riga `✅ Run completato`, da sola, e dopo la riga non invocare altri strumenti. Quando il run si ferma prima, su un DLV non chiuso o su un commit non riuscito, non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il run come completo solo con la riga e con i DLV del perimetro eseguibile spuntati nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
+
 ## Artefatti e materiale di lavoro
 
 Output intermedi che non sono codice del progetto (dump, analisi, findings, script di supporto) → dentro la **task folder**, mai sparsi nel repo né sotto `{docs_root}/tasks/`.

@@ -1,6 +1,6 @@
 ---
 name: orchestrate-perimeter
-description: Fa da orchestrator su un perimetro orchestrabile loom-works: un id singolo, un'epica (le sue task child) o una lista custom (`Size: Custom`, la sua lista di membri). Al lancio verifica il piano del perimetro orchestrabile, `orchestration-schedule.md`, e si ferma se il piano non è valido; poi avvia in un processo separato lo script del flusso (`flow.py`), che avvia e conclude in autonomia i preflight, i run e i checkpoint dei membri come turni headless secondo il piano, richiede i checkpoint dei run puliti e lancia il checkpoint del perimetro orchestrabile a fine giro. L'orchestrator attende con un Bash in background e si riattiva solo quando serve un giudizio (domande, domande in prosa, esiti che lo script non sa interpretare, un piano non valido, la soglia di contesto, il keep-alive della cache); legge il flusso dal punto in cui si era fermato, raccoglie dai report i fatti del perimetro orchestrabile, prepara le risposte e le invia con il via dell'utente o in autonomia sotto una delega dichiarata dall'utente. Riscrive il piano ed esegue il commit quando scopre una collisione; crea una tab solo quando l'utente la richiede per un passo. Salva la propria memoria in `.claude/loom/orchestrator/` del progetto, directory ignorata da git; oltre una soglia di contesto passa le consegne a un nuovo orchestrator, che riprende da quel punto. Non scrive mai nei task file. Da invocare su richieste come «fai da orchestrator su T21», «orchestra l'epica T197», «orchestra la lista custom T214».
+description: Fa da orchestrator su un perimetro orchestrabile loom-works: un id singolo, un'epica (le sue task child) o una lista custom (`Size: Custom`, la sua lista di membri). Al lancio verifica il piano del perimetro orchestrabile, `orchestration-schedule.md`, e si ferma se il piano non è valido; poi avvia in un processo separato lo script del flusso (`flow.py`), che avvia e conclude in autonomia i preflight, i run e i checkpoint dei membri come turni headless secondo il piano, richiede i checkpoint dei run puliti e lancia il checkpoint del perimetro orchestrabile a fine giro. L'orchestrator attende con un Bash in background e si riattiva solo quando serve un giudizio (domande, domande in prosa, turni fermi, esiti che lo script non sa interpretare, un piano non valido, la soglia di contesto, il keep-alive della cache); legge il flusso dal punto in cui si era fermato, raccoglie dai report i fatti del perimetro orchestrabile, prepara le risposte e le invia con il via dell'utente o in autonomia sotto una delega dichiarata dall'utente. Riscrive il piano ed esegue il commit quando scopre una collisione; crea una tab solo quando l'utente la richiede per un passo. Salva la propria memoria in `.claude/loom/orchestrator/` del progetto, directory ignorata da git; oltre una soglia di contesto passa le consegne a un nuovo orchestrator, che riprende da quel punto. Non scrive mai nei task file. Da invocare su richieste come «fai da orchestrator su T21», «orchestra l'epica T197», «orchestra la lista custom T214».
 argument-hint: "<epica|lista custom> [--soglia <token>]"
 allowed-tools: Bash(*), Read, Write, Edit, Skill, TaskStop, SendMessage, ListAgents, PushNotification
 ---
@@ -291,7 +291,7 @@ Che cosa fai per ciascun motivo:
 |---|---|
 | `domande` | un preflight si chiude con delle `D{N}`: prepari la proposta di risposta (§3) e la invii dopo il via dell'utente o sotto delega |
 | `proposte` | un preflight si chiude solo con delle `P{N}`: leggi le proposte. Se nessuna contraddice una decisione già congelata in un altro membro, il silenzio vale come accettazione: `prosegui`. Se una proposta contraddice una decisione, la segnali all'utente mettendo a confronto le due decisioni, e aspetti il via |
-| `domanda` | un turno si chiude con `❓ Domanda per l'orchestrator`: prepari la proposta di risposta (§3) |
+| `domanda` | un turno si ferma con la riga di arresto `❓ Domanda per l'orchestrator`, su una domanda o su qualcosa che non può essere deciso nella conversazione del membro: leggi il testo finale e i file che il testo nomina, poi prepari la proposta di risposta (§3). Il passo resta in attesa, e i membri che non lo aspettano proseguono |
 | `dlv aperti` | un run si chiude senza errori ma lascia aperto un DLV del suo perimetro eseguibile: leggi il motivo. Un DLV lasciato all'utente → `prosegui` per il checkpoint, poi `tieni`, una riga in `## Rami fermi` e l'avviso (§6): senza il `tieni` lo script rilancerebbe un run sul DLV rimasto. Un DLV lasciato per un guasto → ramo fermo (sotto) |
 | `non classificato` | leggi il testo: un report chiuso con parole diverse dalla riga fissa → `prosegui`, per un run solo se i DLV del suo perimetro eseguibile risultano spuntati (`"${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh" <membro>`); una domanda → come `domanda`; altro → ramo fermo |
 | `errore` · `permesso negato` | ramo fermo (sotto). Su un permesso negato non invii nessuna risposta che riformuli la richiesta, nemmeno sotto delega: il lavoro è passato per una via che nessuno ha approvato. L'avviso riporta lo strumento e l'input di ogni chiamata negata, e la via da seguire: riprendere la conversazione dal deck in una tab con ⏎, dove l'utente approva |
@@ -308,7 +308,7 @@ Che cosa fai per ciascun motivo:
 
 **Il ramo fermo.** Il passo del membro resta in attesa e lo script non apre niente per il membro: scrivi il motivo in `## Rami fermi`, insieme alle task che aspettano il membro, e avvisi l'utente (§6). **Nessun ritento**: un secondo tentativo su una causa non compresa ripete il guasto, e può ripetere anche le scritture già eseguite dal primo tentativo. I rami indipendenti proseguono. Il ramo riparte su indicazione dell'utente: `prosegui` se il passo va considerato valido, `abbandona` se va rifatto in una conversazione nuova.
 
-Prima di formulare una proposta o di decidere su un testo, leggi il turno per intero: il testo finale è riportato nella lettura del risveglio, e il transcript completo si ottiene con `"PY" -B -I "R/sessions.py" tail <prefisso del sessionId> --chars 6000`.
+Prima di formulare una proposta o di decidere su un testo, leggi il turno per intero: il testo finale è riportato nella lettura del risveglio, e il transcript completo si ottiene con `"PY" -B -I "R/sessions.py" tail <prefisso del sessionId> --chars 6000`. Leggi anche i file che il testo finale nomina, per esempio un'analisi nella task folder del membro, un log o il task file: il testo finale di un turno fermo contiene spesso in una riga ciò che il file descrive per intero, e chi propone sul solo riassunto risponde a un problema diverso da quello del membro.
 
 ## 3. Proposte di risposta
 
@@ -318,6 +318,7 @@ Un membro fermo su una domanda aspetta l'utente, non l'orchestrator. L'orchestra
 
 - **Preflight** — una risposta per ogni `D{N}`: la strada (`D2.B`, o una nuova in prosa) e il perché, ricavato dal piano, dai fatti del perimetro orchestrabile e dalle decisioni già congelate negli altri membri. Sulle `P{N}` taci, salvo una che contraddice una decisione congelata in un altro membro: la nomini, con le due decisioni a confronto.
 - **Domanda in prosa** — la domanda libera di un turno: una scelta, una conferma, un dato che manca. In `claude -p` `AskUserQuestion` non esiste, e la riga dell'organigramma chiede alle conversazioni dell'orchestrator di scrivere la domanda nel testo finale. Vale anche per il checkpoint, che chiede per esempio se accendere `drainable`.
+- **Turno fermo** — un turno che si ferma con la riga di arresto su qualcosa che non può essere deciso nella conversazione del membro, per esempio un blocco emerso dopo l'ultimo DLV spuntato o il segnale di un altro plugin: la decisione che sblocca il passo, oppure la conferma che il passo resta fermo e che i membri che lo aspettano non partono, con il perché ricavato dal testo e dai file che il testo nomina.
 
 **Una proposta per membro fermo**, scritta in chat come blocco pronto da mandare: membro, cosa chiede, il testo del messaggio, il perché di ogni scelta. Con più membri fermi, **in testa quello che sblocca più membri**. Una risposta che rischia un danno — un dato cancellato, un trigger spento, una tabella altrui — la dici per esteso: cosa sparisce e cosa resta. Scrivi la proposta in `## Proposte in sospeso` della memoria.
 
@@ -350,7 +351,7 @@ D1 → D1.A: <testo>
 D3 → <strada nuova, in prosa>
 ```
 
-Per una domanda in prosa la prima riga è `Risposta alla tua domanda — approvata dall'utente, inviata dall'orchestrator di T<id del perimetro orchestrabile>.` La firma attribuisce la decisione all'utente anche quando il messaggio viene inviato dall'orchestrator. **Un messaggio di risposta non nomina mai lo slash command di una skill**: lo script ricava il genere di un turno dal suo prompt, e un messaggio che nomina `/loom-works:checkpoint-task` verrebbe letto come un checkpoint (`flow-format.md` §La lettura di un turno).
+Per una domanda in prosa e per un turno fermo la prima riga è `Risposta alla tua domanda — approvata dall'utente, inviata dall'orchestrator di T<id del perimetro orchestrabile>.` La firma attribuisce la decisione all'utente anche quando il messaggio viene inviato dall'orchestrator. **Un messaggio di risposta non nomina mai lo slash command di una skill**: lo script ricava il genere di un turno dal suo prompt, e un messaggio che nomina `/loom-works:checkpoint-task` verrebbe letto come un checkpoint (`flow-format.md` §La lettura di un turno).
 
 La firma è vera solo dopo il via dato in questa chat: il classificatore di auto mode blocca un messaggio che dichiara un'approvazione mai data, ed è giusto così. Mai la firma su un testo che l'utente non ha visto. Dopo l'invio togli la proposta dalla memoria.
 
@@ -367,6 +368,8 @@ Risposte al preflight di T<id> — decise dall'orchestrator di T<id del perimetr
 D1 → D1.A: <testo>
 D3 → <strada nuova, in prosa>
 ```
+
+**La delega vale anche per un turno fermo**: l'orchestrator decide da sé come sbloccare il passo, entro i limiti elencati sotto, e scrive in chat la decisione con il perché. Senza delega la decisione resta all'utente: l'orchestrator prepara la proposta e avvisa l'utente (§6).
 
 **Restano sempre all'utente, anche sotto delega:**
 

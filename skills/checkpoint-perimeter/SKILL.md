@@ -320,3 +320,5 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "checkpoint $(sa
 ```
 
 In caso di errore nel commit o nel push: `say_auto "checkpoint $(say_id <id>) failed"`.
+
+**La riga di chiusura.** Quando il commit e il push del §9 sono riusciti, o quando il giro non ha niente da committare, scrivi dopo il ping la riga `✅ Checkpoint completato`, da sola, come ultimo testo del turno. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator legge solo il testo scritto dopo l'ultimo strumento invocato, e conta il checkpoint del perimetro orchestrabile come completo solo con la riga e con un `### Avanzamento` in più nel task file del perimetro orchestrabile (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).

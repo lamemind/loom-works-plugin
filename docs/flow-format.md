@@ -102,10 +102,12 @@ Ogni passo è una conversazione headless (`loom-deck-headless open … --orchest
 | Passo | Chiuso quando | Prova su disco |
 |---|---|---|
 | preflight | `✅ Preflight completato` o `🛫 Nessuna ambiguità rilevata` | un blocco datato in `## Decisions`, non a premessa decaduta |
-| run | `🚦 Segnalazioni — nessuna` → lo script chiede il checkpoint | tutti i DLV del perimetro eseguibile del run spuntati |
-| checkpoint | `🚦 Segnalazioni — nessuna` | un `### Avanzamento` in più dal checkpoint chiesto |
+| run | `✅ Run completato` → lo script chiede il checkpoint | tutti i DLV del perimetro eseguibile del run spuntati |
+| checkpoint | `✅ Checkpoint completato` | un `### Avanzamento` in più dal checkpoint chiesto |
 
-Alle conversazioni avviate dall'orchestrator viene richiesta, con la riga dell'organigramma, una riga fissa per i turni che terminano con una domanda: `❓ Domanda per l'orchestrator`. Questa riga prevale su ogni altra, anche sulla riga fissa di un report.
+La riga del run e quella del checkpoint sono distinte, così un run non vale come checkpoint. Il checkpoint del perimetro orchestrabile, eseguito da `checkpoint-perimeter`, viene chiuso con la stessa riga del checkpoint di un membro. Lo script legge solo il testo finale del turno, cioè il testo scritto dopo l'ultimo strumento invocato, e la riga di ogni skill va scritta in quel testo.
+
+Alle conversazioni avviate dall'orchestrator viene richiesta, con la riga dell'organigramma, una riga di arresto, `❓ Domanda per l'orchestrator`, per ogni turno che si ferma su qualcosa che non può essere deciso nella conversazione: una domanda, un blocco emerso dopo l'ultimo DLV spuntato, il segnale di un altro plugin. La riga di arresto prevale su ogni altra, anche sulla riga di chiusura di un report. Lo script riconosce solo le righe di loom-works: la sessione, che legge anche il contratto dell'altro plugin, scrive la riga di arresto quando si ferma per un segnale di quel plugin.
 
 **Il genere di un turno** lo dice il suo prompt: il primo turno ha l'azione con cui `open` l'ha aperto; un turno dopo è un checkpoint, un preflight o un run se il prompt porta `/loom-works:checkpoint-task`, `/loom-works:preflight-task` o `/loom-works:run-task`, altrimenti è una **risposta**. Una risposta si legge come il passo che segue: dopo un preflight è un preflight, dopo un checkpoint un checkpoint, dopo un run un run. Ne discende che **un messaggio dell'orchestrator che nomina una skill è un turno di quella skill**: le risposte alle domande non nominano `checkpoint-task`, e la richiesta di checkpoint lo nomina.
 
@@ -118,7 +120,7 @@ Una riga `risveglio` porta il motivo, il membro, la sessione e la prima riga del
 | Motivo | Cosa è successo | Il membro |
 |---|---|---|
 | `domande` · `proposte` | un preflight chiude con delle `D{N}`, o con sole `P{N}` | passo in attesa |
-| `domanda` | la riga `❓ Domanda per l'orchestrator` | passo in attesa |
+| `domanda` | la riga di arresto `❓ Domanda per l'orchestrator`: una domanda, o un turno che si ferma su qualcosa che non può essere deciso nella conversazione | passo in attesa |
 | `dlv aperti` | un run chiude con la riga fissa e un DLV del suo perimetro eseguibile aperto | passo in attesa |
 | `non classificato` | nessuna riga fissa, o la riga senza la prova su disco | passo in attesa |
 | `errore` · `permesso negato` | l'esito del turno | passo in attesa |

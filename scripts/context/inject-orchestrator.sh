@@ -29,8 +29,11 @@
 # UNA RIGA FISSA per lo script del flusso (`scripts/orchestrator/flow_turns.py`):
 # a fine turno lo script legge il testo finale prima dell'orchestrator, e da'
 # un passo per chiuso solo sulle righe che riconosce. `❓ Domanda per
-# l'orchestrator` dice che il turno chiede qualcosa anche quando chiude con la
-# riga fissa di un report.
+# l'orchestrator` e' la riga di arresto: indica che il turno si e' fermato su
+# qualcosa che non puo' essere deciso nella conversazione, anche quando il testo
+# finale contiene la riga di chiusura di una skill. Lo script non conosce i
+# segnali di altri plugin: la sessione, che legge entrambi i contratti, scrive la
+# riga di arresto quando si ferma per il segnale di un altro plugin.
 #
 # Entry PROPRIA e non una sezione di inject-task.sh: quella satura il budget sui
 # task file grandi (il cap e' per comando, non per sessione), e la riga deve
@@ -52,5 +55,5 @@ printf '%s\n' \
   "" \
   "Questa conversazione è stata aperta dall'orchestrator di ${orchestrator}: scrivi le domande in chat a fine turno, e l'orchestrator le legge e ti risponde. Non usare \`AskUserQuestion\`: l'orchestrator non risponde alle domande poste con quello strumento, e in questa conversazione l'uso dello strumento viene negato." \
   "" \
-  "Il testo finale di ogni turno viene letto prima da uno script, che vi riconosce una riga fissa: quando il turno termina con una domanda, scrivi la riga \`❓ Domanda per l'orchestrator\` in testa al testo finale, anche quando il testo finale termina con il report di una skill."
+  "Il testo finale di ogni turno viene letto prima da uno script, che vi riconosce una riga fissa: quando il turno si ferma su qualcosa che non puoi decidere da questa conversazione, come una domanda, un blocco emerso dopo l'ultimo DLV spuntato o il segnale di un altro plugin, scrivi la riga \`❓ Domanda per l'orchestrator\` in testa al testo finale, anche quando il testo finale contiene la riga di chiusura di una skill."
 exit 0

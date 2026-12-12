@@ -14,12 +14,19 @@ Le righe fisse:
 
   ✅ Preflight completato             preflight-task, decisioni congelate
   🛫 Nessuna ambiguità rilevata       preflight-task, nessuna decisione
-  🚦 Segnalazioni — nessuna           run-task e checkpoint-task
-  ❓ Domanda per l'orchestrator       un turno che chiude su una domanda: vince
-                                      su ogni altra riga
+  ✅ Run completato                   run-task, ogni DLV del perimetro
+                                      eseguibile chiuso
+  ✅ Checkpoint completato            checkpoint-task e checkpoint-perimeter
+  ❓ Domanda per l'orchestrator       un turno che si ferma su qualcosa che non
+                                      può essere deciso nella conversazione:
+                                      vince su ogni altra riga
 
-L'ultima la chiede la riga dell'organigramma (`inject-orchestrator.sh`) a ogni
-conversazione aperta dall'orchestrator.
+La riga del run e quella del checkpoint sono distinte, perché un run non deve
+valere come checkpoint. L'ultima viene richiesta, con la riga
+dell'organigramma (`inject-orchestrator.sh`), a ogni conversazione aperta
+dall'orchestrator.
+Lo script riconosce solo le righe di loom-works: la sessione scrive la riga
+di arresto anche quando si ferma per il segnale di un altro plugin.
 
 Il genere di un turno lo dice il suo prompt: il primo turno ha l'azione con cui
 `loom-deck-headless open` l'ha aperto, un turno successivo lo slash command che
@@ -32,7 +39,8 @@ import re
 
 QUESTION_LINE = "❓ Domanda per l'orchestrator"
 PREFLIGHT_DONE = ("✅ Preflight completato", "🛫 Nessuna ambiguità rilevata")
-SIGNALS_CLOSED = re.compile(r"^🚦\s*Segnalazioni\s*[—–-]+\s*nessuna\.?$")
+RUN_DONE = "✅ Run completato"
+CHECKPOINT_DONE = "✅ Checkpoint completato"
 QUESTION_ITEM = re.compile(r"^(?:[-*]\s*)?D\d+\b")
 PROPOSAL_ITEM = re.compile(r"^(?:[-*]\s*)?P\d+\b")
 SKILL_PROMPTS = (("/loom-works:checkpoint-task", "checkpoint"), ("/loom-works:preflight-task", "preflight"),
@@ -53,10 +61,6 @@ def plain_lines(text):
 
 def has_line(text, fixed):
     return any(line.startswith(fixed) for line in plain_lines(text))
-
-
-def signals_closed(text):
-    return any(SIGNALS_CLOSED.match(line) for line in plain_lines(text))
 
 
 def preflight_done(text):
@@ -126,13 +130,13 @@ def classify(step_kind, genre, last_genre, outcome_class, text, facts):
         if count_items(text, PROPOSAL_ITEM):
             return wake("proposte")
         return wake("non classificato")
-    clean_line = signals_closed(text)
     if effective == "run":
-        if clean_line and facts.get("scope_done"):
+        run_done = has_line(text, RUN_DONE)
+        if run_done and facts.get("scope_done"):
             return Verdict("checkpoint")
-        if clean_line:
+        if run_done:
             return wake("dlv aperti")
         return wake("non classificato")
-    if clean_line and facts.get("progress_grew"):
+    if has_line(text, CHECKPOINT_DONE) and facts.get("progress_grew"):
         return Verdict("chiuso")
     return wake("non classificato")

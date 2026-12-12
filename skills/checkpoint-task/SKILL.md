@@ -253,6 +253,8 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
    ```
    In caso di errore nel commit o nel push, esegui `say_auto "checkpoint $(say_id ${taskId}) failed"`.
 
+   **La riga di chiusura.** Quando i commit e i push dello step 5 e dello step 8, se eseguito, sono riusciti, scrivi dopo il ping la riga `✅ Checkpoint completato`, da sola, come ultimo testo del turno. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il checkpoint come completo solo con la riga e con un `### Avanzamento` in più nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
+
 ## Hook di progetto — come si invocano
 
 Gli step 5 e 8 sollevano due eventi che il progetto può associare a skill proprie in `.claude/loom-works.json` (`hooks.deliverableDone`, `hooks.taskDone`). Lo script dello step stampa:
