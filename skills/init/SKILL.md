@@ -32,6 +32,8 @@ Solo se **assenti** (idempotente):
 
 **CLAUDE.md**: init **propone** (non impone) gli `@-import` di base — vedi step 2. **Non modifica**: la config di git e le dipendenze.
 
+**Fuori dal progetto** init installa o riallinea il widget `📌` della task nella statusLine globale (step 2b).
+
 ## Esecuzione
 
 ### 0. Mostra configurazione docs root
@@ -143,9 +145,24 @@ Caso B — **`CLAUDE.md` presente ma privo della riga `@-import`**:
 
 Caso C — **`CLAUDE.md` presente e già completo**: non porre alcuna domanda e scrivi nel log "CLAUDE.md already wired".
 
+### 2b. Widget della task nella statusLine globale
+
+Il widget `📌` mostra nella statusLine di ogni session la task di `$LOOM_TASK`, con il glifo di `Progress`. La statusLine è globale, quindi ogni `init` controlla lo stesso file su ogni progetto: lo script lo modifica solo quando il widget installato differisce da quello del plugin, e poi ne verifica il funzionamento.
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/statusline/install.sh"
+```
+
+- `STATUSLINE=nessuna` → l'utente non ha uno script di statusLine. Non crearne uno.
+- `STATUSLINE=allineato` o `riallineato`, con tre righe `CHECK|…|ok` → il widget funziona.
+- `STATUSLINE=assente` → installa il widget nel file di `TARGET`, dopo averlo letto con `Read`. Inserisci con `Edit` il contenuto di `${CLAUDE_PLUGIN_ROOT}/scripts/statusline/task-widget.block.sh`, marker compresi, dopo la riga che legge il JSON dallo stdin e prima dell'assemblaggio dell'output; se lo script legge il JSON in una variabile diversa da `data`, sostituisci `"$data"` nel blocco. Subito prima della stampa finale aggiungi una riga propria, `parts="${LW_task:+$LW_task | }$parts"   # loom-works:task-widget:wire`, con il nome della variabile di output dello script: il commento finale è il marker con cui `strip.sh` rimuove la riga. Poi rilancia `install.sh`.
+- Una riga `CHECK|…|FAIL` o un exit 1 → riporta l'output e non correggere il file a mano.
+
+Il widget si rimuove con `"${CLAUDE_PLUGIN_ROOT}/scripts/statusline/strip.sh" <TARGET>`.
+
 ### 3. Report
 
-Riepiloga le operazioni eseguite dallo script (file/dir creati vs saltati), lo stato dell'`@-import` in `CLAUDE.md` (creato / riga aggiunta / già completo / snippet stampato da copiare) e la **config del progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, con i campi cambiati rispetto al file precedente; esito di `register`: progetto registrato nel registro dei progetti, e in dconf oppure no se dconf è assente).
+Riepiloga le operazioni eseguite dallo script (file/dir creati vs saltati), lo stato dell'`@-import` in `CLAUDE.md` (creato / riga aggiunta / già completo / snippet stampato da copiare) e la **config del progetto** (`.claude/loom-works.json` creato interattivamente o aggiornato, con i campi cambiati rispetto al file precedente; esito di `register`: progetto registrato nel registro dei progetti, e in dconf oppure no se dconf è assente) e lo stato del widget nella statusLine (`STATUSLINE=` con l'esito delle righe `CHECK`).
 
 ## Note
 

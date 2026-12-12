@@ -37,7 +37,7 @@ Then bootstrap the project structure:
 
 | Skill | Description |
 |-------|-------------|
-| `/loom-works:init` | Bootstrap loom-works structure on the current project |
+| `/loom-works:init` | Bootstrap loom-works structure on the current project, and install or re-sync the 📌 active-task widget in the global statusline (`scripts/statusline/strip.sh <script>` removes it) |
 | `/loom-works:create-task` | Create a new task with automation-ready metadata |
 | `/loom-works:run-task` | Execute a task's deliverables — scoped per DLV, one commit each |
 | `/loom-works:checkpoint-task` | Checkpoint progress: commit the files you name, update tasks.md |
