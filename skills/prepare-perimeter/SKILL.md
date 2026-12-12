@@ -119,7 +119,7 @@ La proposta in chat porta una ragione per membro e l'elenco corto dei vicini esc
    T52 (lettore delle convention del deck) — riscrive il parser della tabella task
    T61 (gate del deck sulle convention) — legge il formato di T52 nel deck
    esclusi:
-   T58 (doc delle convention) — tocca solo reference/, nessun file del deck
+   T58 (suite delle convention) — tocca solo plugin-tests/, nessun file del deck
 ```
 
 Poi la **prima fermata**: `AskUserQuestion` con la domanda «Confermi i membri della lista custom?» e tre opzioni — confermo · correggo (scrivi cosa aggiungere o togliere) · annulla. Una correzione rifà la proposta e la richiede; annulla chiude la skill senza scrivere niente.
