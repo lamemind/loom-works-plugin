@@ -41,11 +41,6 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/compass/announce-state.sh\" running",
             "timeout": 5
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/waiting/waiting-hook.sh\" prompt",
-            "timeout": 5
           }
         ]
       }
@@ -67,11 +62,6 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/compass/announce-state.sh\" done",
-            "timeout": 5
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/waiting/waiting-hook.sh\" stop",
             "timeout": 5
           }
         ]
