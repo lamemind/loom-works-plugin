@@ -1,7 +1,7 @@
 {
   "name": "loom-works",
   "description": "Task management: deliverables, preflight, checkpoint and orchestration",
-  "version": "17.2.1",
+  "version": "18.0.0",
   "settings": {
     "permissions": {
       "allow": [

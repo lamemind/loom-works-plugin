@@ -1,18 +1,18 @@
 # Tetti di parole delle skill e dei testi iniettati, letti da check-word-budget.sh.
 # testo<TAB>parole all'ultimo rilascio (LC_ALL=C wc -w)<TAB>tetto, o - senza tetto
-skills/checkpoint-perimeter/SKILL.md	7761	-
-skills/checkpoint-task/SKILL.md	8408	2500
-skills/clean-tasks/SKILL.md	2481	-
+skills/checkpoint-perimeter/SKILL.md	4991	-
+skills/checkpoint-task/SKILL.md	1753	2500
+skills/clean-tasks/SKILL.md	2489	-
 skills/close-session/SKILL.md	699	-
-skills/create-task/SKILL.md	1887	1500
-skills/drive-task/SKILL.md	5943	-
-skills/init/SKILL.md	2128	-
-skills/orchestrate-perimeter/SKILL.md	10544	-
-skills/preflight-task/SKILL.md	8033	-
-skills/prepare-perimeter/SKILL.md	4850	-
-skills/recap-status-epic/SKILL.md	1866	-
-skills/recap-status-task/SKILL.md	1010	-
-skills/run-task/SKILL.md	6240	2500
+skills/create-task/SKILL.md	934	1500
+skills/drive-task/SKILL.md	5048	-
+skills/init/SKILL.md	2197	-
+skills/orchestrate-perimeter/SKILL.md	10195	-
+skills/preflight-task/SKILL.md	7698	-
+skills/prepare-perimeter/SKILL.md	4793	-
+skills/recap-status-epic/SKILL.md	1863	-
+skills/recap-status-task/SKILL.md	1001	-
+skills/run-task/SKILL.md	1627	2500
 skills/spawn-task/SKILL.md	1781	-
-docs/task-management.md	1502	1000
-docs/restamp.md	619	169
+docs/task-management.md	992	1000
+docs/restamp.md	166	169
