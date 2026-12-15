@@ -6,7 +6,7 @@ LW_task=""
 LW_file=""
 LW_name=""
 if [ -n "${LOOM_TASK:-}" ]; then
-    for LW_td in "$LW_proj/tasks" "$LW_proj/docs/tasks" "$LW_proj/runtime/tasks"; do
+    for LW_td in "$LW_proj/tasks" "$LW_proj/docs/tasks"; do
         LW_file=$(ls "$LW_td/${LOOM_TASK}"-*.md 2>/dev/null | head -1)
         [ -n "$LW_file" ] && break
     done
