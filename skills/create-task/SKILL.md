@@ -83,7 +83,7 @@ Output: l'ID completo, pronto all'uso (es: T319, T320). Il prefisso `T` è hardc
 ### 3. Creazione file task
 Crea `{tasks_dir}/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
 
-Scrivi `**Parent Task**` e `**Work Package**` solo quando il contesto li nomina, anche in YOLO, e altrimenti lascia vuoti i due campi. `Work Package` contiene il puntatore al work package da cui nasce la task, e loom-works non risolve il puntatore.
+Scrivi `**Parent Task**` e `**Work Package**` solo quando il contesto li nomina, anche in YOLO, e altrimenti lascia vuoti i due campi. `Work Package` contiene il puntatore al work package da cui nasce la task, nella forma `<path>#<anchor>`: il path di un file, relativo alla root del progetto, e un'anchor interna al file. loom-works non risolve il puntatore.
 
 ### 3b. Task folder (condizionale)
 
