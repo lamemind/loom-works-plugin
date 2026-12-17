@@ -604,13 +604,19 @@ lw_task_baseline_sha() {   # <task-file>
             | grep -E '^### Avanzamento[[:space:]]+[0-9]+' \
             | sort -k3,3n | tail -1)"
     if [[ -n "$last" ]]; then
-        sha="$(git -C "$top" log -S"$last" -1 --format=%H -- "$rel")"
+        sha="$(git -C "$top" log --follow -S"$last" -1 --format=%H -- "$rel")"
     fi
 
     # Nessun avanzamento (o header legacy fuori formato): la finestra parte dalla
     # nascita della task — larga, mai falsa. Non e' un'anomalia da segnalare.
+    #
+    # Le due ricerche seguono una rinomina (--follow): senza, dopo uno spostamento
+    # del task file restituiscono il commit dello spostamento. --follow segue pero'
+    # anche una copia, e un task file nasce dallo stesso template degli altri: la C
+    # nel filtro ferma la ricerca alla nascita che git legge come copia di un'altra
+    # task, invece di risalire alla nascita di quella.
     if [[ -z "$sha" ]]; then
-        sha="$(git -C "$top" log --diff-filter=A -1 --format=%H -- "$rel")"
+        sha="$(git -C "$top" log --follow --diff-filter=AC -1 --format=%H -- "$rel")"
     fi
 
     if [[ -z "$sha" ]]; then
