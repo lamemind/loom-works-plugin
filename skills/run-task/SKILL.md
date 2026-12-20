@@ -37,7 +37,7 @@ Poi termina, senza promozione e senza ping TTS, perché non è stato fatto nessu
 
 ## 2. Perimetro eseguibile — quali DLV entrano
 
-I deliverable sono **oggetti indirizzabili**, numerati **per posizione a partire da 1** sulle checkbox in colonna zero di `## Deliverables Checklist`. Non contare i deliverable a occhio: il conteggio viene eseguito dallo script che spunta anche le voci (§6), perché due conteggi diversi divergerebbero al primo task file con una forma inattesa.
+Ogni deliverable ha un **id**, `DLV<n>`, scritto dopo la checkbox, e i numeri del perimetro eseguibile sono i numeri degli id. L'ordine dei numeri può essere diverso dall'ordine del file. Il perimetro eseguibile viene risolto dallo script che spunta anche le voci (§6), mai a occhio.
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} [--scope "1,3-5"]
@@ -46,9 +46,9 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} [--scope "1,3-
 - **Nessun perimetro eseguibile nelle Note utente** → invoca lo script senza `--scope`: il perimetro eseguibile comprende **tutti i DLV ancora `[ ]`**, nell'ordine del file.
 - **Perimetro eseguibile dichiarato** → convertilo in una spec: una lista `1,2,6`, un range `3-8` o una combinazione dei due, `1,3-5,9`. «Fermati al 4» su una task ai primi DLV diventa `1-4`.
 
-Lo script stampa una riga per ogni deliverable, `DLV|<n>|open⎪done|in⎪out|<testo>`, più `SCOPE_RESOLVED` e `SCOPE_COUNT`. Il testo è sempre l'ultimo campo perché può contenere `|`.
+Lo script stampa una riga per ogni deliverable, `DLV|<n>|open⎪done|in⎪out|<testo>`, più `SCOPE_RESOLVED`, cioè i DLV nell'ordine di esecuzione, e `SCOPE_COUNT`. Il testo è l'ultimo campo perché può contenere `|`, e comincia con `req DLV<n>` quando il DLV dipende da altri DLV. La riga `SCOPE_SKIPPED` elenca gli id ritirati compresi in un range: riportali nella dichiarazione di apertura.
 
-**Con un exit non-zero fermati e riporta l'errore all'utente.** Lo script rifiuta un indice fuori range, una spec malformata, un perimetro eseguibile vuoto e un DLV già `[x]` nominato esplicitamente: un deliverable completato non viene mai rieseguito, nemmeno quando è l'unico richiesto, e per rifarlo davvero l'utente toglie la spunta a mano. Non ripiegare su «eseguo quello che ho capito»: un run-task che lavora su un insieme diverso da quello annunciato è indistinguibile a valle da uno corretto.
+**Con un exit non-zero fermati e riporta l'errore all'utente.** Lo script rifiuta un DLV aperto senza id, un id inesistente o ritirato, una spec malformata, un perimetro eseguibile vuoto, un DLV che dipende da un DLV aperto non eseguito prima, e un DLV già `[x]` nominato esplicitamente: un deliverable completato non viene mai rieseguito, nemmeno quando è l'unico richiesto, e per rifarlo davvero l'utente toglie la spunta a mano. Non ripiegare su «eseguo quello che ho capito»: un run-task che lavora su un insieme diverso da quello annunciato è indistinguibile a valle da uno corretto.
 
 **Dichiara il perimetro eseguibile in apertura**, prima di aprire qualunque file di lavoro; la dichiarazione è il contratto con chi ti ha invocato:
 
@@ -100,7 +100,7 @@ Il commit è dedicato e immediato perché `tasks.md` è condiviso: una promozion
 
 ## 6. Il ciclo — un DLV alla volta
 
-Per ogni DLV del perimetro eseguibile, **in ordine**:
+Per ogni DLV del perimetro eseguibile, **nell'ordine di `SCOPE_RESOLVED`**:
 
 1. **Lavora** il deliverable fino a chiuderlo davvero: implementa, testa ed esegui la build.
 2. **Spunta** la voce: `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} --check <n>`

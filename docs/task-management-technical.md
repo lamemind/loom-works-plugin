@@ -33,7 +33,7 @@ La skill esegue i **deliverable** di una task, uno alla volta, e può essere lan
 **Fasi**:
 
 1. **Gate `Epic` / `Custom`** — un cappello o una lista custom non viene eseguito: la skill elenca i membri (`resolve-task.sh --members`) e si ferma
-2. **Perimetro eseguibile** — `task-deliverables.sh` numera i DLV a partire da 1 e risolve `--scope "1,3-5"`; senza `--scope` il perimetro comprende tutti i DLV aperti. Un indice fuori range, una spec malformata, un perimetro eseguibile vuoto o un DLV già `[x]` nominato nello scope causano un errore secco
+2. **Perimetro eseguibile** — `task-deliverables.sh` risolve `--scope "1,3-5"` sui numeri degli id; senza `--scope` il perimetro comprende tutti i DLV aperti. I DLV vengono eseguiti nell'ordine del file. Un DLV aperto senza id, un id inesistente o ritirato, una spec malformata, un perimetro eseguibile vuoto, un DLV con una dipendenza aperta non eseguita prima o un DLV già `[x]` nominato nello scope causano un errore secco
 3. **Gate preflight** — nessun dubbio architetturale deve essere aperto: la sezione `## Decisions` è obbligatoria per `L`, e per `S`/`M` lo è quando il dubbio emerge. La skill non pone domande inline. Un blocco `### Preflight` con l'heading `— premessa decaduta` non vale come preflight eseguito, a nessun Size: il preflight si è interrotto davanti a una premessa smentita dalla misura senza porre domande, e i DLV si basano su un meccanismo che la misura ha già smentito
 4. **Rito** — `Size` determina quanta validazione e quanta pianificazione precedono il codice (`S` nessuna · `M` leggera · `L` profonda + piano top-down)
 5. **Promozione 🟡** — `promote-wip.sh` aggiorna tre posti insieme e crea un commit dedicato, solo da 🔵 o 🟢
@@ -44,6 +44,28 @@ La skill esegue i **deliverable** di una task, uno alla volta, e può essere lan
 - Il DLV è chiuso davvero: i test passano e la build termina senza errori
 - Il DLV viene spuntato con `[x]` e registrato in un commit leggero, che contiene il codice e la spunta, senza `Prog`
 - Un DLV che non si chiude non viene spuntato: la skill dichiara la fermata, e i DLV successivi restano intatti
+
+### Il formato di un DLV
+
+Un deliverable è una checkbox in colonna zero di `## Deliverables Checklist`, e una riga indentata fa parte del testo della voce precedente.
+
+```
+DLV       - [ ] DLV<n>[ · req DLV<a>[, DLV<b>…]] · <testo>
+Retired   Retired: DLV<n>[, DLV<m>…]
+```
+
+- **id**: il numero di un DLV nuovo è il più alto della task più uno, compresi gli id ritirati, anche quando il DLV viene inserito a metà della lista. Un id non cambia e non viene riusato
+- **`req`**: i DLV della stessa task da cui il DLV dipende. Una dipendenza fra due task si scrive in `## Dependencies`
+- **`Retired:`**: l'ultima riga della sezione, con gli id dei DLV rimossi dalla lista
+- **perimetro eseguibile**: `1,3-5` indica gli id 1, 3, 4 e 5. Un range comprende gli id esistenti fra i suoi estremi e salta quelli ritirati, che `SCOPE_SKIPPED` elenca. Un id inesistente o ritirato, nominato da solo, causa un errore
+
+Il formato viene letto da `task-deliverables.sh`, da `scripts/orchestrator/deliverables.py`, dal deck e da cockpit. Un progetto con task file scritti prima degli id si migra con un comando, che può essere ripetuto:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/migrate-deliverable-ids.sh" --commit <root del progetto>
+```
+
+Lo script assegna a ogni DLV la sua posizione nella lista, cioè il numero con cui i commit e i Progress Log già lo nominano. I task file con modifiche non committate vengono elencati e non modificati.
 
 ### checkpoint-task (Checkpoint)
 

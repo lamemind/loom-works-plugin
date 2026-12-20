@@ -1,6 +1,6 @@
 # Task Management
 
-Le task vengono tracciate nella lista `tasks/0-tasks.md` ed eseguite nel worktree del progetto.
+Le task vengono tracciate nella lista `tasks/0-tasks.md` ed eseguite nel worktree del progetto, e questo contratto non viene iniettato ai subagent.
 
 ## Struttura
 

@@ -107,7 +107,7 @@ Su un run, prima di `open`, due controlli che `run-task` farebbe a turno già pa
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh" <TaskID> [--scope "<spec>"]
 ```
 
-Exit non-zero → riporta l'errore e fermati: un indice fuori range, una spec malformata, un DLV già spuntato nominato, un perimetro vuoto. Un perimetro vuoto perché i DLV sono tutti spuntati e la Prog non è ✔️ vuol dire che alla task resta il checkpoint: dillo, e rimanda a `/loom-works:checkpoint-task <TaskID>` nella conversazione che ha eseguito i DLV, se è ancora aperta. Exit `0` → le righe `DLV|<n>|…|in|<testo>` sono il perimetro eseguibile, e `SCOPE_RESOLVED` la sua spec.
+Exit non-zero → riporta l'errore e fermati: un DLV aperto senza id, un id inesistente o ritirato, una spec malformata, un DLV già spuntato nominato, un DLV che dipende da un DLV aperto fuori dal perimetro, un perimetro vuoto. Un perimetro vuoto perché i DLV sono tutti spuntati e la Prog non è ✔️ vuol dire che alla task resta il checkpoint: dillo, e rimanda a `/loom-works:checkpoint-task <TaskID>` nella conversazione che ha eseguito i DLV, se è ancora aperta. Exit `0` → le righe `DLV|<n>|…|in|<testo>` sono il perimetro eseguibile, e `SCOPE_RESOLVED` la sua spec.
 
 ## 2. Il contesto del passo
 

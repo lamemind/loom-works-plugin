@@ -6,8 +6,8 @@ prima, letto quando il nuovo manca).
   verify  il piano contro i file del progetto: un blocco ```json solo e valido,
           i membri uguali a quelli del lettore unico, ogni dipendenza dichiarata
           fra membri aperti nel «Dopo», ogni path in comune fra due membri aperti
-          coperto da una risorsa o da un «Dopo», i perimetri eseguibili dentro il
-          numero dei DLV, nessun ciclo fra i membri aperti, e come avviso le
+          coperto da una risorsa o da un «Dopo», i perimetri eseguibili con i
+          soli id dei DLV, nessun ciclo fra i membri aperti, e come avviso le
           dipendenze verso un id che il progetto non conosce, i membri e le
           voci del «Dopo» di un repo che il registro dei progetti non risolve;
           poi il commit del piano e i membri cambiati dopo, anche nei loro repo.
@@ -55,7 +55,8 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import orchestrator_common  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import deliverables  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import orchestrator_common  # noqa: E402
 import perimeter  # noqa: E402
 import perimeter_analysis  # noqa: E402
 import task_refs  # noqa: E402
@@ -87,42 +88,14 @@ class PlanError(ValueError):
     """Un piano che non si può usare: il motivo, in una riga."""
 
 
-def parse_dlv_spec(spec):
-    """`1,3-5` → [1, 3, 4, 5], crescente e senza ripetizioni, con la grammatica
-    di `task-deliverables.sh --scope`. Errore su un pezzo vuoto, un numero non
-    positivo o un intervallo rovesciato: la stessa spec che `run-task`
-    rifiuterebbe."""
-    if not isinstance(spec, str) or not spec.strip():
-        raise PlanError("perimetro eseguibile vuoto")
-    numbers = set()
-    for piece in spec.split(","):
-        piece = piece.strip()
-        match = re.fullmatch(r"(\d+)(?:-(\d+))?", piece)
-        if not match:
-            raise PlanError(f"perimetro eseguibile «{spec}» malformato (forma 1,3-5)")
-        first = int(match.group(1))
-        last = int(match.group(2)) if match.group(2) else first
-        if first < 1 or last < first:
-            raise PlanError(f"perimetro eseguibile «{spec}»: «{piece}» non è un intervallo valido")
-        numbers.update(range(first, last + 1))
-    return sorted(numbers)
-
-
-def format_dlv(numbers):
-    """[1, 3, 4, 5] → `1,3-5`: la forma che `loom-deck-headless open … run` accetta."""
-    pieces = []
-    start = previous = None
-    for number in sorted(numbers):
-        if start is None:
-            start = previous = number
-        elif number == previous + 1:
-            previous = number
-        else:
-            pieces.append(f"{start}" if start == previous else f"{start}-{previous}")
-            start = previous = number
-    if start is not None:
-        pieces.append(f"{start}" if start == previous else f"{start}-{previous}")
-    return ",".join(pieces)
+def parse_scope(text):
+    """Il perimetro eseguibile scritto nel piano, con la grammatica di
+    `task-deliverables.sh --scope`: una spec che `run-task` rifiuterebbe rende
+    inutilizzabile il piano."""
+    try:
+        return deliverables.DeliverableScope(text)
+    except deliverables.ScopeError as error:
+        raise PlanError(str(error)) from error
 
 
 class Dependency:
@@ -141,7 +114,7 @@ class Dependency:
         if not match:
             raise PlanError(f"voce di «dopo» «{text}» fuori forma (attese *, T<n>, T<n>:<dlv>, <id>·T<n>)")
         self.target = match.group(1)
-        self.dlv = parse_dlv_spec(match.group(2)) if match.group(2) is not None else None
+        self.dlv = parse_scope(match.group(2)) if match.group(2) is not None else None
 
 
 class Member:
@@ -171,8 +144,8 @@ class Member:
         if not isinstance(resources, list) or not all(isinstance(item, str) and item.strip() for item in resources):
             raise PlanError(f"{where}: «risorse» non è una lista di stringhe non vuote")
         self.resources = [item.strip() for item in resources]
-        self.dlv_text = data.get("dlv")
-        self.dlv = None if self.dlv_text is None else parse_dlv_spec(self.dlv_text)
+        scope_text = data.get("dlv")
+        self.dlv = None if scope_text is None else parse_scope(scope_text)
         self.human = data.get("umano", False)
         if not isinstance(self.human, bool):
             raise PlanError(f"{where}: «umano» non è true o false")
@@ -180,9 +153,8 @@ class Member:
     def describe(self):
         after = ",".join(dependency.text for dependency in self.after) or "-"
         resources = ",".join(self.resources) or "-"
-        dlv = format_dlv(self.dlv) if self.dlv else "-"
         return (f"MEMBRO|{self.id}|passo={self.step or '-'}|dopo={after}|risorse={resources}"
-                f"|dlv={dlv}|umano={'sì' if self.human else 'no'}")
+                f"|dlv={self.dlv or '-'}|umano={'sì' if self.human else 'no'}")
 
 
 class Plan:
@@ -405,9 +377,13 @@ def known_task(state, task_id):
     return task_refs.task_number(task_id) in overview or repos.find_task_file(task_id) is not None
 
 
+def name_ids(numbers):
+    return ", ".join(f"DLV{number}" for number in numbers)
+
+
 def check_after(plan, state, result):
-    """Le voci di «Dopo»: una task che esiste, un perimetro eseguibile dentro il
-    numero dei DLV del membro che nomina. Poi ogni dipendenza che un membro
+    """Le voci di «Dopo»: una task che esiste, un perimetro eseguibile con i soli
+    id dei DLV della task che nomina. Poi ogni dipendenza che un membro
     aperto dichiara verso un altro membro aperto sta nel suo «Dopo» — lo script
     legge l'ordine solo dal piano, e una dipendenza aggiunta dopo la stesura
     farebbe partire il membro troppo presto."""
@@ -423,10 +399,11 @@ def check_after(plan, state, result):
                 result.diffs.append(("dopo", member.id, f"{dependency.target} non esiste"))
                 continue
             target = state["tasks"].get(dependency.target)
-            if dependency.dlv and target is not None and target["file"] is not None \
-                    and dependency.dlv[-1] > target["dlv"][1]:
-                result.diffs.append(("dopo", member.id,
-                                     f"{dependency.text}: {dependency.target} ha {target['dlv'][1]} DLV"))
+            if dependency.dlv and target is not None and target["file"] is not None:
+                unknown_ids = dependency.dlv.unknown_ids(target["checklist"])
+                if unknown_ids:
+                    result.diffs.append(("dopo", member.id,
+                                         f"{dependency.text}: {dependency.target} non ha {name_ids(unknown_ids)}"))
     for member in plan.members:
         if not is_open(state, member.id):
             continue
@@ -470,7 +447,7 @@ def dlv_already_checked(state, dependency):
     """Vero se i DLV che una voce `T<n>:<dlv>` del «dopo» aspetta sono già
     spuntati: la voce è soddisfatta, e non tiene fermo nessuno."""
     target = state["tasks"].get(dependency.target)
-    return target is not None and set(dependency.dlv) <= set(target.get("dlv_checked", []))
+    return target is not None and dependency.dlv.is_checked_in(target["checklist"])
 
 
 def check_cycles(plan, state, result):
@@ -529,7 +506,8 @@ def check_materials(plan, state, result):
 
 
 def check_steps(plan, state, result):
-    """Il perimetro eseguibile dentro il numero dei DLV; e il passo di partenza
+    """Il perimetro eseguibile con i soli id dei DLV del membro; i DLV aperti
+    senza id, con cui `run-task` rifiuta la task; e il passo di partenza
     contro i file, come avviso: un passo che non vale più non ferma niente,
     perché lo script parte dal passo che i file dicono."""
     for member in plan.members:
@@ -537,8 +515,12 @@ def check_steps(plan, state, result):
         if task is None or task["file"] is None:
             continue
         done, total = task["dlv"]
-        if member.dlv and member.dlv[-1] > total:
-            result.diffs.append(("dlv", member.id, f"{member.dlv_text}: il membro ha {total} DLV"))
+        unknown_ids = member.dlv.unknown_ids(task["checklist"]) if member.dlv else []
+        if unknown_ids:
+            result.diffs.append(("dlv", member.id, f"{member.dlv.text}: il membro non ha {name_ids(unknown_ids)}"))
+        if task["checklist"].missing_ids and is_open(state, member.id):
+            result.diffs.append(("dlv", member.id, f"{task['checklist'].missing_ids} DLV aperti senza id: run-task "
+                                                   "rifiuta la task finché migrate-deliverable-ids.sh non li scrive"))
         if member.step is None or not is_open(state, member.id):
             continue
         if member.step == "preflight" and task["preflight"] == "ok":

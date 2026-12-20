@@ -21,7 +21,7 @@
 {{dipendenze_raccolte}}
 
 ## Deliverables Checklist
-*Numerazione **posizionale 1-based**, calcolata solo sulle checkbox a colonna zero: `run-task` usa questi numeri per selezionare le voci (`--scope "1,3-5"`). Le righe indentate fanno parte del testo di una voce e non sono voci: aggiungere righe indentate non cambia la numerazione.*
+*Ogni DLV ha un id, che non cambia e non viene riusato: `- [ ] DLV<n> · <testo>`, oppure `- [ ] DLV<n> · req DLV<a>, DLV<b> · <testo>` quando dipende da altri DLV della task. Un DLV nuovo riceve il numero più alto della task più uno, compresi gli id ritirati, anche quando viene inserito a metà della lista. L'id di un DLV rimosso viene aggiunto alla riga `Retired: DLV<n>` in fondo alla sezione. `run-task` seleziona i DLV con i numeri degli id (`--scope "1,3-5"`) e li esegue nell'ordine del file. Le righe indentate fanno parte del testo di una voce.*
 
 {{checklist_deliverables_raccolta}}
 

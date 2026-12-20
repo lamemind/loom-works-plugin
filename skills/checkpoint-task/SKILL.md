@@ -59,7 +59,7 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
    **IMPORTANTE**: ignora la sezione `## Prod Validation`: gli item non spuntati in quella sezione NON bloccano il completamento.
 
 3. **Aggiornamento task documentation**
-   1. Spunta ogni DLV completato con `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} --check <n>`, non a mano: la numerazione è posizionale, identica a quella di `run-task`, e il comando `task-deliverables.sh ${taskId}` elenca ogni DLV con il suo numero.
+   1. Spunta ogni DLV completato con `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} --check <n>`, non a mano: `<n>` è il numero dell'id, `DLV<n>`, scritto nella voce.
    2. Aggiorna Progress % se il valore è cambiato
    3. Aggiungi la sezione "## Progress Log" se non esiste
    4. Aggiungi una voce al Progress Log:

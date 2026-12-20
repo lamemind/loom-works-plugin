@@ -7,8 +7,8 @@ Ciò che lo script del flusso chiede fuori da sé.
     repo, e l'orchestrator vi si dichiara con la root del perimetro
     (`--orchestrator-root`, `docs/perimeter-format.md` §L'esecuzione nel repo
     del membro);
-  - i DLV di una task, con lo stesso conteggio di `task-deliverables.sh`, con
-    cui `run-task` li spunta, e gli avanzamenti del suo Progress Log;
+  - i DLV di una task, indirizzati con il loro id, e gli avanzamenti del suo
+    Progress Log;
   - il transcript dell'orchestrator: quando ha finito l'ultimo turno, a che durata
     ha scritto la cache, quando l'utente gli ha scritto l'ultima volta.
 
@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 
+import deliverables
 import flow_log
 import perimeter
 import orchestrator_common
@@ -190,16 +191,9 @@ def task_lines(repos, task_id):
         return None
 
 
-def dlv_marks(repos, task_id):
-    """n → spuntato, per ogni DLV della task; `None` senza task file. La
-    numerazione è quella di `task-deliverables.sh`, con cui `run-task` spunta:
-    posizionale 1-based sulle sole checkbox a colonna zero di
-    `## Deliverables Checklist`."""
-    lines = task_lines(repos, task_id)
-    if lines is None:
-        return None
-    marks = [perimeter.CHECKBOX.match(line) for line in perimeter.section_lines(lines, "Deliverables Checklist")]
-    return {index + 1: match.group(1) in "xX" for index, match in enumerate(item for item in marks if item)}
+def read_checklist(repos, task_id):
+    """The deliverables of the task; an empty checklist without a task file."""
+    return deliverables.Checklist(perimeter.section_lines(task_lines(repos, task_id) or [], "Deliverables Checklist"))
 
 
 def progress_entries(repos, task_id):

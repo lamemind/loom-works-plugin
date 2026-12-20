@@ -63,7 +63,8 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import flow_log  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import deliverables  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import flow_log  # noqa: E402
 import orchestrator_common  # noqa: E402
 import task_refs  # noqa: E402
 
@@ -79,7 +80,6 @@ TASK_REFERENCE = re.compile(r"(?<![A-Za-z0-9·_])T(\d+)(?!\d)")
 # `## Dependencies`: nel grafo ` · ` separa i nodi di un lato della freccia.
 QUALIFIED_REFERENCE = re.compile(r"(?<![\w.-])([A-Za-z0-9][\w.-]*)[*`]*·[*`]*(T\d+)(?!\d)")
 SPACED_REFERENCE = re.compile(r"(?<![\w.-])(\w[\w.-]*)[*`]*(?:[ \t]+·[ \t]*|·[ \t]+)[*`]*(T\d+)(?!\d)")
-CHECKBOX = re.compile(r"^- \[([ xX])\]")
 DATED_HEADING = re.compile(r"^###\s.*\d{4}-\d{2}-\d{2}")
 BACKTICKED = re.compile(r"`([^`]+)`")
 VARIATION_SELECTOR = "️"
@@ -264,18 +264,6 @@ def graph_edges(tasks_md_lines):
     return edges
 
 
-def checked_positions(section):
-    """Le posizioni 1-based delle checkbox spuntate, sulle sole checkbox a
-    colonna zero: la numerazione con cui `run-task` indirizza i DLV."""
-    marks = [CHECKBOX.match(line).group(1) for line in section if CHECKBOX.match(line)]
-    return [position for position, mark in enumerate(marks, 1) if mark in "xX"], len(marks)
-
-
-def count_checkboxes(section):
-    checked, total = checked_positions(section)
-    return len(checked), total
-
-
 def preflight_state(lines):
     """`none` senza un blocco datato in `## Decisions`; `decaduta` se l'ultimo
     porta `premessa decaduta` (il preflight si è fermato su una premessa
@@ -401,7 +389,7 @@ def read_task(repos, reference, overviews):
     progress, title = overview.get(task_refs.task_number(reference), ("?", ""))
     task = {"id": reference, "prog": normalize_glyph(progress) or "?", "title": title,
             "file": None, "size": "?", "preflight": "none", "unresolved": root is None,
-            "dlv": [0, 0], "dlv_checked": [], "ac": [0, 0], "deps": [], "spaced": [],
+            "dlv": [0, 0], "checklist": deliverables.Checklist(), "ac": [0, 0], "deps": [], "spaced": [],
             "materiale": [], "read_only": set()}
     path = repos.find_task_file(reference)
     if path is None:
@@ -413,9 +401,11 @@ def read_task(repos, reference, overviews):
         task["title"] = lines[0][len("# Task:"):].strip()
     task["size"] = orchestrator_common.header_field(lines, "Size") or "?"
     task["preflight"] = preflight_state(lines)
-    task["dlv_checked"], total = checked_positions(section_lines(lines, "Deliverables Checklist"))
-    task["dlv"] = [len(task["dlv_checked"]), total]
-    task["ac"] = list(count_checkboxes(section_lines(lines, "Acceptance Criteria")))
+    checklist = deliverables.Checklist(section_lines(lines, "Deliverables Checklist"))
+    criteria = deliverables.Checklist(section_lines(lines, "Acceptance Criteria"))
+    task["checklist"] = checklist
+    task["dlv"] = [checklist.checked_count, checklist.total_count]
+    task["ac"] = [criteria.checked_count, criteria.total_count]
     task["deps"], task["spaced"] = declared_dependencies(lines, repos, task_refs.project_of(reference))
     paths, read_only = materiale_paths(lines, orchestrator_common.header_field(lines, "Folder"))
     task["materiale"] = [repos.display_path(reference, path) for path in paths]

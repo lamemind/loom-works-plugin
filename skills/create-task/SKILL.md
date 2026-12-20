@@ -52,7 +52,7 @@ Quando la modalità è attiva, deduci automaticamente:
 - **Durata**: 1-2 ore (default)
 - **Dipendenze**: nessuna
 - **Acceptance criteria**: "- [ ] Implementare quanto descritto"
-- **Deliverables**: "- [ ] Codice funzionante"
+- **Deliverables**: "- [ ] DLV1 · Codice funzionante"
 
 Esempio: `/loom-works:create-task yolo migliorare logging dei servizi`
 → Nome: `migliorare-logging-servizi`, Desc: "Migliorare logging dei servizi"
@@ -75,13 +75,15 @@ Output: l'ID completo, pronto all'uso (es: T319, T320). Il prefisso `T` è hardc
 5. **Servizi coinvolti**: bridge, runner, scheduler, pocketbase, xvfb, vnc
 6. **File critici**
 7. **Acceptance criteria**
-8. **Deliverables**
+8. **Deliverables**, e per ogni deliverable i DLV della task da cui dipende, quando ce ne sono
 9. **Dipendenze**: le task da cui questa dipende, indicate per ID; nessuna se l'utente non ne nomina. Le dipendenze vengono scritte nella sezione `## Dependencies` del task file. L'ID di una task di un altro repo viene scritto unito al nome del repo, `- factory·T41 (maniglia)`: se la voce riportasse solo `T41`, l'orchestrator aspetterebbe il T41 di questo progetto (`docs/perimeter-format.md` §Rimandi fra repo)
 
 **Una cifra in un AC è contata, non stimata**: la regola vale anche in YOLO. Se la soglia dipende da una misura, come i byte di un file, le occorrenze, le righe o il tempo, la misura viene eseguita prima di scrivere la riga, e la riga riporta il valore di partenza accanto all'obiettivo (`da 43.206 a ≤ 26.000`), oppure l'obiettivo è relativo a quel valore (`sotto il 60% di oggi`). Una cifra tonda senza la misura accanto è una promessa che il preflight smentirà al primo `wc -c`.
 
 ### 3. Creazione file task
 Crea `{tasks_dir}/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
+
+Ogni deliverable riceve un id, da `DLV1` in avanti: `- [ ] DLV1 · <testo>`. Una dipendenza da altri DLV della task viene scritta fra l'id e il testo, `- [ ] DLV4 · req DLV2, DLV3 · <testo>`, e nel file un DLV segue sempre quelli da cui dipende, perché `run-task` li esegue nell'ordine del file.
 
 Scrivi `**Parent Task**` e `**Work Package**` solo quando il contesto li nomina, anche in YOLO, e altrimenti lascia vuoti i due campi. `Work Package` contiene il puntatore al work package da cui nasce la task, nella forma `<path>#<anchor>`: il path di un file, relativo alla root del progetto, e un'anchor interna al file. loom-works non risolve il puntatore.
 

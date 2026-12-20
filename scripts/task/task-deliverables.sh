@@ -4,63 +4,61 @@
 #        task-deliverables.sh <task-id> --check <n>
 # Env:   PROJECT_ROOT (default: $PWD)
 #
-# Due verbi sullo stesso oggetto, un parser solo: risolvere il perimetro eseguibile
-# e spuntare una voce contano i DLV nello stesso identico modo, e due copie del
-# conteggio divergerebbero al primo task file con una forma inattesa.
+# The two modes share one parser, because two readings of the checklist diverge at the first task file with an
+# unexpected form. The orchestrator has the same rules in scripts/orchestrator/deliverables.py, and the deck in its own
+# deliverables.ts. The format is in docs/task-management-technical.md §Il formato di un DLV.
 #
-# NUMERAZIONE — posizionale 1-based sulle sole checkbox a COLONNA ZERO dentro
-# `## Deliverables Checklist`. Le righe indentate sono prosa di una voce, non
-# voci: contare i sei sotto-bullet di una voce sposterebbe di sei la
-# numerazione di tutto cio' che segue. La posizione non e' scritta da nessuna
-# parte nel file — si conta, e chi conta deve contare uguale.
+# IDS: a deliverable is a checkbox at column zero of `## Deliverables Checklist`, and its number is the one written in
+# its id, `- [ ] DLV<n> · <text>`, never its position. An indented line is text of the item above. A file with an open
+# deliverable without an id is refused: migrate-deliverable-ids.sh writes the missing ids.
 #
-# PERIMETRO ESEGUIBILE — l'insieme di DLV che un run-task esegue. Spec "UI di
-# stampante": `1,2,6` (lista), `3-8` (range),
-# combinabili (`1,3-5,9`). Normalizzato crescente e deduplicato: l'ordine di
-# esecuzione e' quello del file, non quello in cui l'utente ha battuto i numeri.
-# Nessuna spec = tutti i DLV ancora aperti.
+# SCOPE: the set of deliverables that a run-task executes, `1,2,6` (list), `3-8` (range) or both, `1,3-5,9`. The numbers
+# are ids. A range selects the ids that exist between its ends, and SCOPE_SKIPPED names the others. Without a spec the
+# scope is every open deliverable. The order of execution is the order of the file, not the order of the spec.
 #
-# ERRORE SECCO, mai degradazione — un perimetro eseguibile che non si risolve ferma la
-# skill invece di eseguire "quello che si e' capito": un run-task che lavora su
-# un insieme diverso da quello dichiarato in apertura e' indistinguibile a
-# valle da uno corretto.
-#   - indice fuori range          -> exit 1
-#   - DLV gia' [x] nella spec     -> exit 1 (non si ri-esegue MAI cio' che e'
-#     fatto; per rifarlo davvero si toglie la spunta a mano, che e' un gesto
-#     deliberato e visibile nel diff)
-#   - perimetro eseguibile vuoto  -> exit 1 (niente da eseguire non e' un
-#     successo silenzioso)
+# HARD ERRORS, never a best effort: a run-task that works on a different set from the one it declared cannot be told
+# from a correct one afterwards. The script stops on
+#   - an open deliverable without an id, an id used twice or also listed in `Retired:`, a malformed `req`
+#   - an id named alone that does not exist or is retired, a range that ends after the highest id
+#   - a deliverable already [x] in the spec: whoever wants to execute it again removes the mark by hand, which is a
+#     deliberate change and is visible in the diff
+#   - a deliverable that requires an open one, when the scope does not execute that one before it
+#   - an empty scope
 #
-# Output (modo perimetro eseguibile), il testo SEMPRE ultimo campo perche' puo' contenere `|`:
+# Output of the scope mode. The text is always the last field, because it can contain `|`, and it begins with the `req`
+# of the deliverable when there is one. A closed deliverable without an id has `-` as its number.
 #   TASK=T125
 #   TASK_FILE=/abs/path/T125-slug.md
-#   SCOPE_SPEC=3,5-6
+#   SCOPE_SPEC=3-6
 #   DLV|1|done|out|**Referto sul regime attuale** — ...
-#   DLV|3|open|in|**Modello del regime** — ...
-#   SCOPE_RESOLVED=3,5,6
+#   DLV|3|open|in|req DLV1 · **Modello del regime** — ...
+#   SCOPE_SKIPPED=5          (only when a range contains ids that do not exist)
+#   SCOPE_RESOLVED=3,6,4     (the order of execution)
 #   SCOPE_COUNT=3
 #
-# Exit: 0 = ok · 1 = perimetro eseguibile o sezione non risolvibili · 2 = task non risolvibile
+# Exit: 0 = ok · 1 = scope or section not usable · 2 = task not found
 
 SCOPE_SPEC=""
-CHECK_N=""
+CHECK_NUMBER=""
 TASK_ID_ARG=""
+
+fail_with() {  # <message> [<detail line>...]
+    printf 'ERROR: %s\n' "$1" >&2
+    shift
+    (( $# == 0 )) || printf '       %s\n' "$@" >&2
+    exit 1
+}
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --scope) SCOPE_SPEC="$2"; shift 2 ;;
-        --check) CHECK_N="$2"; shift 2 ;;
-        -*) echo "ERROR: opzione sconosciuta: $1" >&2; exit 1 ;;
+        --check) CHECK_NUMBER="$2"; shift 2 ;;
+        -*) fail_with "unknown option: $1" ;;
         *) TASK_ID_ARG="$1"; shift ;;
     esac
 done
 
-MODES=0
-for m in "$SCOPE_SPEC" "$CHECK_N"; do [[ -n "$m" ]] && MODES=$((MODES + 1)); done
-if (( MODES > 1 )); then
-    echo "ERROR: --scope e --check sono modi diversi, non si combinano" >&2
-    exit 1
-fi
+[[ -z "$SCOPE_SPEC" || -z "$CHECK_NUMBER" ]] || fail_with "--scope and --check are two different modes"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../utils/lib.sh
@@ -69,112 +67,187 @@ source "${SCRIPT_DIR}/../utils/lib.sh"
 RESOLVED="$(lw_resolve_task "$TASK_ID_ARG")" || exit 2
 eval "$RESOLVED"
 
-mapfile -t RAW < <(awk '
+# One record per line: `item|<line>|<open|done>|<number or empty>|<required ids, or ? when malformed>|<text>`, or
+# `retired|<ids, or ? when malformed>`.
+mapfile -t CHECKLIST_RECORDS < <(awk '
+    { sub(/\r$/, "") }
     /^## / {
-        insec = ($0 ~ /^## Deliverables Checklist/)
+        inside = ($0 ~ /^## Deliverables Checklist/)
         next
     }
-    insec && /^- \[[ xX]\]/ {
+    inside && /^Retired:/ {
+        ids = substr($0, 9)
+        if (ids !~ /^ DLV[1-9][0-9]*(, DLV[1-9][0-9]*)*[ \t]*$/) ids = "?"
+        else gsub(/[^0-9,]/, "", ids)
+        print "retired|" ids
+    }
+    inside && /^- \[[ xX]\]/ {
         state = (substr($0, 4, 1) == " ") ? "open" : "done"
         text = substr($0, 7)
+        number = ""
+        required = ""
+        if (substr($0, 6) ~ /^ DLV[1-9][0-9]* · /) {
+            number = text
+            sub(/^DLV/, "", number)
+            sub(/ .*/, "", number)
+            sub(/^DLV[0-9]+ · /, "", text)
+            if (text ~ /^req /) {
+                required = "?"
+                if (text ~ /^req DLV[1-9][0-9]*(, DLV[1-9][0-9]*)* · /) {
+                    required = text
+                    sub(/ · .*/, "", required)
+                    gsub(/[^0-9,]/, "", required)
+                }
+            }
+        }
         sub(/^[ \t]+/, "", text)
-        printf "%d|%s|%s\n", NR, state, text
+        printf "item|%d|%s|%s|%s|%s\n", NR, state, number, required, text
     }
 ' "$TASK_FILE")
 
-if [[ ${#RAW[@]} -eq 0 ]]; then
-    echo "ERROR: nessun deliverable in '## Deliverables Checklist' di ${TASK_FILE}" >&2
-    echo "       Attese righe '- [ ] ...' a colonna zero sotto quell'header." >&2
-    exit 1
+declare -A STATE_OF=() LINE_OF=() REQUIRED_BY=() TEXT_OF=() IS_RETIRED=()
+FILE_ORDER=()
+ITEM_ROWS=()
+HIGHEST_ID=0
+PROBLEMS=()
+LINES_WITHOUT_ID=()
+
+for checklist_record in "${CHECKLIST_RECORDS[@]}"; do
+    IFS='|' read -r record_kind line_number item_state dlv_number required_ids item_text <<< "$checklist_record"
+    if [[ "$record_kind" == retired ]]; then
+        [[ "$line_number" != "?" ]] || { PROBLEMS+=("malformed line \`Retired:\` (expected \`Retired: DLV8, DLV9\`)"); continue; }
+        for retired_id in ${line_number//,/ }; do
+            IS_RETIRED["$retired_id"]=1
+            (( retired_id <= HIGHEST_ID )) || HIGHEST_ID=$retired_id
+        done
+        continue
+    fi
+    item_text="${checklist_record#*|*|*|*|*|}"
+    ITEM_ROWS+=("${dlv_number:--}|${item_state}|${item_text}")
+    if [[ -z "$dlv_number" ]]; then
+        [[ "$item_state" == done ]] || LINES_WITHOUT_ID+=("$line_number")
+        continue
+    fi
+    if [[ -n "${STATE_OF[$dlv_number]:-}" ]]; then
+        PROBLEMS+=("DLV${dlv_number} is the id of two deliverables, at lines ${LINE_OF[$dlv_number]} and ${line_number}")
+        continue
+    fi
+    STATE_OF["$dlv_number"]="$item_state"
+    LINE_OF["$dlv_number"]="$line_number"
+    REQUIRED_BY["$dlv_number"]="$required_ids"
+    TEXT_OF["$dlv_number"]="$item_text"
+    FILE_ORDER+=("$dlv_number")
+    (( dlv_number <= HIGHEST_ID )) || HIGHEST_ID=$dlv_number
+done
+
+if (( ${#ITEM_ROWS[@]} == 0 )); then
+    fail_with "no deliverable in '## Deliverables Checklist' of ${TASK_FILE}" \
+        "Expected lines '- [ ] DLV<n> · ...' at column zero under that heading."
 fi
 
-TOTAL=${#RAW[@]}
+if (( ${#LINES_WITHOUT_ID[@]} > 0 )); then
+    fail_with "open deliverables without an id in ${TASK_FILE}, at lines $(IFS=','; echo "${LINES_WITHOUT_ID[*]}")" \
+        "Expected '- [ ] DLV<n> · <text>'. In a project written before the ids, this command adds them to every task:" \
+        "${SCRIPT_DIR}/migrate-deliverable-ids.sh $(lw_find_project_root)"
+fi
 
-dlv_field() {  # <indice 1-based> <1=lineno|2=state|3=text>
-    local i="$1" f="$2" row="${RAW[$(($1 - 1))]}"
-    case "$f" in
-        1) printf '%s' "${row%%|*}" ;;
-        2) row="${row#*|}"; printf '%s' "${row%%|*}" ;;
-        3) row="${row#*|}"; printf '%s' "${row#*|}" ;;
-    esac
+for dlv_number in "${FILE_ORDER[@]}"; do
+    [[ -z "${IS_RETIRED[$dlv_number]:-}" ]] || PROBLEMS+=("DLV${dlv_number} is in the list and also in \`Retired:\`")
+    [[ "${STATE_OF[$dlv_number]}" == open ]] || continue
+    if [[ "${REQUIRED_BY[$dlv_number]}" == "?" ]]; then
+        PROBLEMS+=("malformed \`req\` of DLV${dlv_number} (expected \`DLV4 · req DLV2, DLV3 · <text>\`)")
+        continue
+    fi
+    for required_id in ${REQUIRED_BY[$dlv_number]//,/ }; do
+        [[ -n "${STATE_OF[$required_id]:-}" ]] \
+            || PROBLEMS+=("DLV${dlv_number} requires DLV${required_id}, which is not in the list")
+    done
+done
+(( ${#PROBLEMS[@]} == 0 )) || fail_with "'## Deliverables Checklist' of ${TASK_FILE} is not usable:" "${PROBLEMS[@]}"
+
+# An id named alone, by --check or by the spec, that the list does not contain.
+fail_unknown_id() {  # <number>
+    [[ -z "${IS_RETIRED[$1]:-}" ]] || fail_with "DLV$1 of ${TASK_ID} is retired"
+    fail_with "${TASK_ID} has no DLV$1" "Its ids: $(IFS=','; echo "${FILE_ORDER[*]}")"
 }
 
-if [[ -n "$CHECK_N" ]]; then
-    if [[ ! "$CHECK_N" =~ ^[0-9]+$ ]] || (( CHECK_N < 1 || CHECK_N > TOTAL )); then
-        echo "ERROR: --check ${CHECK_N} fuori range: ${TASK_ID} ha ${TOTAL} deliverable (1-${TOTAL})" >&2
-        exit 1
-    fi
-    if [[ "$(dlv_field "$CHECK_N" 2)" == "done" ]]; then
-        echo "-> DLV${CHECK_N} gia' spuntato, nessuna modifica"
+if [[ -n "$CHECK_NUMBER" ]]; then
+    [[ "$CHECK_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail_with "--check expects the number of an id, not '${CHECK_NUMBER}'"
+    [[ -n "${STATE_OF[$CHECK_NUMBER]:-}" ]] || fail_unknown_id "$CHECK_NUMBER"
+    if [[ "${STATE_OF[$CHECK_NUMBER]}" == done ]]; then
+        echo "-> DLV${CHECK_NUMBER} already checked, nothing changed"
         exit 0
     fi
-    # Sostituzione ancorata al NUMERO DI RIGA, mai al testo: due DLV che iniziano
-    # con le stesse parole sono normali in un task file, e un sed sul pattern
-    # spunterebbe il primo dei due senza che nulla lo segnali.
-    LINENO_DLV="$(dlv_field "$CHECK_N" 1)"
-    sed -i "${LINENO_DLV}s/^- \[ \]/- [x]/" "$TASK_FILE"
-    echo "-> DLV${CHECK_N} spuntato: $(dlv_field "$CHECK_N" 3)"
+    sed -i "${LINE_OF[$CHECK_NUMBER]}s/^- \[ \]/- [x]/" "$TASK_FILE"
+    echo "-> DLV${CHECK_NUMBER} checked: ${TEXT_OF[$CHECK_NUMBER]}"
     exit 0
 fi
 
 declare -A IN_SCOPE=()
-SCOPE_LIST=()
+SCOPE_ORDER=()
+SKIPPED_IDS=()
 
 if [[ -n "$SCOPE_SPEC" ]]; then
-    NORM="${SCOPE_SPEC// /}"
-    if [[ ! "$NORM" =~ ^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$ ]]; then
-        echo "ERROR: perimetro eseguibile malformato: '${SCOPE_SPEC}'" >&2
-        echo "       Attesa una lista di indici e range: 1,2,6 · 3-8 · 1,3-5,9" >&2
-        exit 1
-    fi
-    IFS=',' read -ra PARTS <<< "$NORM"
-    for part in "${PARTS[@]}"; do
-        if [[ "$part" == *-* ]]; then
-            from="${part%%-*}"; to="${part##*-}"
-            if (( from > to )); then
-                echo "ERROR: range invertito nel perimetro eseguibile: '${part}'" >&2
-                exit 1
-            fi
-        else
-            from="$part"; to="$part"
+    COMPACT_SPEC="${SCOPE_SPEC// /}"
+    [[ "$COMPACT_SPEC" =~ ^[1-9][0-9]*(-[1-9][0-9]*)?(,[1-9][0-9]*(-[1-9][0-9]*)?)*$ ]] \
+        || fail_with "malformed scope: '${SCOPE_SPEC}'" "Expected a list of ids and ranges: 1,2,6 · 3-8 · 1,3-5,9"
+    IFS=',' read -ra SPEC_PARTS <<< "$COMPACT_SPEC"
+    for spec_part in "${SPEC_PARTS[@]}"; do
+        if [[ "$spec_part" != *-* ]]; then
+            [[ -n "${STATE_OF[$spec_part]:-}" ]] || fail_unknown_id "$spec_part"
+            IN_SCOPE["$spec_part"]=1
+            continue
         fi
-        for (( n = from; n <= to; n++ )); do
-            if (( n < 1 || n > TOTAL )); then
-                echo "ERROR: DLV${n} fuori range: ${TASK_ID} ha ${TOTAL} deliverable (1-${TOTAL})" >&2
-                exit 1
-            fi
-            IN_SCOPE["$n"]=1
+        first_id="${spec_part%%-*}"; last_id="${spec_part##*-}"
+        (( first_id <= last_id )) || fail_with "reversed range in the scope: '${spec_part}'"
+        (( last_id <= HIGHEST_ID )) \
+            || fail_with "the range '${spec_part}' ends after DLV${HIGHEST_ID}, the highest id of ${TASK_ID}"
+        for (( dlv_number = first_id; dlv_number <= last_id; dlv_number++ )); do
+            if [[ -n "${STATE_OF[$dlv_number]:-}" ]]; then IN_SCOPE["$dlv_number"]=1; else SKIPPED_IDS+=("$dlv_number"); fi
         done
     done
-    for (( n = 1; n <= TOTAL; n++ )); do
-        [[ -n "${IN_SCOPE[$n]:-}" ]] || continue
-        if [[ "$(dlv_field "$n" 2)" == "done" ]]; then
-            echo "ERROR: DLV${n} e' gia' [x] e il perimetro eseguibile lo include: $(dlv_field "$n" 3)" >&2
-            echo "       Un deliverable fatto non si ri-esegue. Per rifarlo davvero, togli la spunta nel task file e rilancia." >&2
-            exit 1
-        fi
-        SCOPE_LIST+=("$n")
-    done
-else
-    for (( n = 1; n <= TOTAL; n++ )); do
-        [[ "$(dlv_field "$n" 2)" == "open" ]] || continue
-        IN_SCOPE["$n"]=1
-        SCOPE_LIST+=("$n")
-    done
-    if [[ ${#SCOPE_LIST[@]} -eq 0 ]]; then
-        echo "ERROR: ${TASK_ID} non ha deliverable aperti — tutti e ${TOTAL} sono gia' [x]" >&2
-        echo "       Niente da eseguire. Se la task va riaperta, togli le spunte nel task file." >&2
-        exit 1
-    fi
 fi
+
+for dlv_number in "${FILE_ORDER[@]}"; do
+    if [[ -z "$SCOPE_SPEC" ]]; then
+        [[ "${STATE_OF[$dlv_number]}" == open ]] || continue
+        IN_SCOPE["$dlv_number"]=1
+    fi
+    [[ -n "${IN_SCOPE[$dlv_number]:-}" ]] || continue
+    [[ "${STATE_OF[$dlv_number]}" == open ]] \
+        || fail_with "DLV${dlv_number} is already [x] and the scope contains it: ${TEXT_OF[$dlv_number]}" \
+            "A closed deliverable is not executed again. To do it anyway, remove its mark in the task file."
+    SCOPE_ORDER+=("$dlv_number")
+done
+
+if (( ${#SCOPE_ORDER[@]} == 0 )); then
+    [[ -z "$SCOPE_SPEC" ]] || fail_with "the scope '${SCOPE_SPEC}' contains no deliverable of ${TASK_ID}"
+    fail_with "${TASK_ID} has no open deliverable: all ${#ITEM_ROWS[@]} are already [x]" \
+        "Nothing to execute. To reopen the task, remove the marks in the task file."
+fi
+
+declare -A DONE_BEFORE=()
+for dlv_number in "${SCOPE_ORDER[@]}"; do
+    for required_id in ${REQUIRED_BY[$dlv_number]//,/ }; do
+        [[ "${STATE_OF[$required_id]}" == open && -z "${DONE_BEFORE[$required_id]:-}" ]] || continue
+        [[ -z "${IN_SCOPE[$required_id]:-}" ]] \
+            || fail_with "DLV${dlv_number} requires DLV${required_id}, which the file lists after it" \
+                "The deliverables are executed in the order of the file: move DLV${required_id} above DLV${dlv_number}."
+        fail_with "DLV${dlv_number} requires DLV${required_id}, which is open and out of the scope" \
+            "Add DLV${required_id} to the scope, or execute it first."
+    done
+    DONE_BEFORE["$dlv_number"]=1
+done
 
 echo "TASK=${TASK_ID}"
 echo "TASK_FILE=${TASK_FILE}"
-echo "SCOPE_SPEC=${SCOPE_SPEC:-(nudo: tutti gli aperti)}"
-for (( n = 1; n <= TOTAL; n++ )); do
-    membership="out"
-    [[ -n "${IN_SCOPE[$n]:-}" ]] && membership="in"
-    printf 'DLV|%d|%s|%s|%s\n' "$n" "$(dlv_field "$n" 2)" "$membership" "$(dlv_field "$n" 3)"
+echo "SCOPE_SPEC=${SCOPE_SPEC:-(none: every open deliverable)}"
+for item_row in "${ITEM_ROWS[@]}"; do
+    IFS='|' read -r dlv_number item_state _ <<< "$item_row"
+    scope_side=out
+    [[ "$dlv_number" == - || -z "${IN_SCOPE[$dlv_number]:-}" ]] || scope_side=in
+    printf 'DLV|%s|%s|%s|%s\n' "$dlv_number" "$item_state" "$scope_side" "${item_row#*|*|}"
 done
-printf 'SCOPE_RESOLVED=%s\n' "$(IFS=','; echo "${SCOPE_LIST[*]}")"
-echo "SCOPE_COUNT=${#SCOPE_LIST[@]}"
+(( ${#SKIPPED_IDS[@]} == 0 )) || printf 'SCOPE_SKIPPED=%s\n' "$(IFS=','; echo "${SKIPPED_IDS[*]}")"
+printf 'SCOPE_RESOLVED=%s\n' "$(IFS=','; echo "${SCOPE_ORDER[*]}")"
+echo "SCOPE_COUNT=${#SCOPE_ORDER[@]}"

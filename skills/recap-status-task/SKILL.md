@@ -72,7 +72,7 @@ Segnala le **incongruenze** dove le trovi: una voce spuntata il cui file è asse
 
 **4c. Materiale**, dallo step 3.
 
-**4d. Interdipendenze interne.** In questo blocco il grafo collega **le voci della stessa task**, non task diverse: «l'AC sul guard non è verificabile finché il DLV del bump non è fatto». Le interdipendenze non sono dichiarate in nessun campo e si ricavano dalla lettura del testo delle voci; sono precisamente ciò che rende la proposta finale una scelta motivata invece della prima casella non spuntata.
+**4d. Interdipendenze interne.** In questo blocco il grafo collega **le voci della stessa task**, non task diverse: «l'AC sul guard non è verificabile finché il DLV del bump non è fatto». Le dipendenze fra DLV sono dichiarate con `req`, per esempio `DLV4 · req DLV2`, mentre le altre interdipendenze si ricavano dalla lettura del testo delle voci; sono precisamente ciò che rende la proposta finale una scelta motivata invece della prima casella non spuntata.
 
 **4e. La proposta — blocco terminale, singola e nominata.** Chiudi nominando **un** DLV o **un** AC da affrontare adesso, con la ragione in una riga. A questo livello di zoom il file contiene tutta l'informazione necessaria per sceglierlo: lasciare la scelta al lettore significa non aver svolto il lavoro. Una lista di opzioni equivalenti non è una proposta.
 

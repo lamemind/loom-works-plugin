@@ -42,7 +42,7 @@ Una task si basa su affermazioni di meccanismo: «il canale che consegna l'envel
 
 1. **Elenca** le affermazioni di meccanismo su cui si basa **più di un DLV, o un AC**, cercandole in Description, Dependencies e Implementation Notes. Un'affermazione su cui si basa un solo DLV viene verificata quando quel DLV viene eseguito, non qui.
 2. **Marca** ogni affermazione come `misurata`, se il task file o il materiale ne riporta la misura (una cifra contata, l'output di un comando, un transcript nominato), oppure come `asserita`, se è presentata come un fatto senza una misura accanto.
-3. **Misura tu, adesso, le affermazioni asserite, quando la misura consiste in una lettura**: `Read`, `Grep`, `git log`, un conteggio, l'apertura di un transcript. È analisi, non implementazione: questa skill vieta di scrivere codice, non di leggerlo. Quando la misura richiede di **eseguire codice o intervenire su un sistema vivo** (lanciare un job, chiamare un servizio, costruire un banco di prova), non eseguirla: la misura diventa una proposta `P{N}` di primo deliverable, «DLV0: misurare X prima di tutto», che l'utente vede nel turno accanto alle altre (§2).
+3. **Misura tu, adesso, le affermazioni asserite, quando la misura consiste in una lettura**: `Read`, `Grep`, `git log`, un conteggio, l'apertura di un transcript. È analisi, non implementazione: questa skill vieta di scrivere codice, non di leggerlo. Quando la misura richiede di **eseguire codice o intervenire su un sistema vivo** (lanciare un job, chiamare un servizio, costruire un banco di prova), non eseguirla: la misura diventa una proposta `P{N}` di un DLV nuovo in testa alla lista, «misurare X prima di tutto», con il primo id libero, che l'utente vede nel turno accanto alle altre (§2).
 4. **Assegna a ogni premessa un esito**, scelto fra tre: `✅ misurata`, con la cifra o il comando · `⏸ da misurare`, con la `P{N}` che la trasforma in un DLV · `❌ decaduta`. Il blocco delle premesse **apre il turno** dello step 2, prima delle voci generali, sotto forma di lista compatta, con una riga per premessa e con l'esito e la prova accanto. Se la task non contiene affermazioni su cui si basa più di un DLV, la lista lo dichiara in una riga e non si scrive altro.
 
 ### Premessa decaduta — decade tutto
@@ -246,7 +246,7 @@ Passa poi al sottosistema successivo. Il giro copre **tutti** i sottosistemi reg
 
 ### 2e. Copertura per DLV, poi il blocco finale
 
-Prima del blocco finale, scrivi una riga per ogni deliverable ancora aperto. `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId}` numera gli stessi DLV che `run-task --scope` userà, e produce la lista da cui partire; i DLV già `[x]` restano esclusi. Per ciascun DLV, la riga riporta le voci (`D{N}`, `P{N}`) che lo toccano, o dichiara esplicitamente che nessuna voce lo tocca:
+Prima del blocco finale, scrivi una riga per ogni deliverable ancora aperto. `${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId}` elenca gli stessi DLV che `run-task --scope` userà, con il loro id, e produce la lista da cui partire; i DLV già `[x]` restano esclusi. Per ciascun DLV, la riga riporta le voci (`D{N}`, `P{N}`) che lo toccano, o dichiara esplicitamente che nessuna voce lo tocca:
 
 ```markdown
 - DLV3 — sfoltimento della prosa: `D2`, `P6`

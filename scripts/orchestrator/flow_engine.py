@@ -38,6 +38,7 @@ import os
 import time
 import types
 
+import deliverables
 import flow_deck
 import flow_log
 import flow_turns
@@ -454,7 +455,7 @@ class Engine:
     def facts(self, step):
         member = step["membro"]
         task = self.task(member) or {}
-        marks = flow_deck.dlv_marks(self.repos, member) or {}
+        marks = flow_deck.read_checklist(self.repos, member).marks
         scope = step.get("dlv") or []
         return {
             "preflight": task.get("preflight"),
@@ -527,8 +528,7 @@ class Engine:
             self.hold(member.id, "premessa decaduta")
             return None
         if not self.round.has_stepped(member.id) and member.step:
-            marks = flow_deck.dlv_marks(self.repos, member.id) or {}
-            open_dlv = [number for number, done in marks.items() if not done]
+            open_dlv = flow_deck.read_checklist(self.repos, member.id).open_numbers
             if member.step == "preflight" and task["preflight"] != "ok":
                 return "preflight"
             if member.step == "run" and open_dlv and not (
@@ -566,8 +566,7 @@ class Engine:
                 if not self.is_closed(dependency.target):
                     return False
                 continue
-            marks = flow_deck.dlv_marks(self.repos, dependency.target) or {}
-            if not all(marks.get(number) for number in dependency.dlv):
+            if not dependency.dlv.is_checked_in(flow_deck.read_checklist(self.repos, dependency.target)):
                 return False
             if dependency.target in self.plan.by_id and self.cycle_open(dependency.target):
                 return False
@@ -629,11 +628,11 @@ class Engine:
         dlv = None
         spec = None
         if kind == "run":
-            marks = flow_deck.dlv_marks(self.repos, member.id) or {}
-            open_dlv = sorted(number for number, done in marks.items() if not done)
-            chosen = [number for number in (member.dlv or []) if number in open_dlv]
+            checklist = flow_deck.read_checklist(self.repos, member.id)
+            open_dlv = checklist.open_numbers
+            chosen = [number for number in member.dlv.numbers_in(checklist) if number in open_dlv] if member.dlv else []
             dlv = chosen or open_dlv
-            spec = orchestration_schedule.format_dlv(chosen) if chosen else None
+            spec = deliverables.format_numbers(chosen) if chosen else None
         step = self.write("passo", membro=member.id, passo=kind, fase="in apertura", dlv=dlv,
                           avanzamenti=flow_deck.progress_entries(self.repos, member.id))
         return self.launch(step, spec)

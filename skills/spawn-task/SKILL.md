@@ -56,7 +56,7 @@ Riporta l'esito secondo l'uscita del comando, senza ritentare:
 | Uscita | Esito | Cosa scrivi |
 |---|---|---|
 | `0` | tab aperta | le righe di stdout così come sono: `sessionId`, task, kind e modello, prompt, titolo, comando in-tab, la riga `orchestrator:` quando l'orchestrator è impostato, la riga `consegne:` con il kind `orchestrator`, e le righe `⚠` quando sono presenti |
-| `1` | il deck ha rifiutato o non ha risposto | il motivo da stderr così com'è (task assente, DLV chiusi o fuori range, spawn disattivato sulla piattaforma, finestra del progetto non in focus con un compass senza la coda) |
+| `1` | il deck ha rifiutato o non ha risposto | il motivo da stderr così com'è (task assente, DLV chiusi, inesistenti o senza id, spawn disattivato sulla piattaforma, finestra del progetto non in focus con un compass senza la coda) |
 | `2` | errore d'uso | il messaggio da stderr: la riga composta al passo 1 era sbagliata |
 | `3` | nessun deck in ascolto sul progetto | che il deck deve essere acceso sul progetto, o aggiornato: l'endpoint esiste da `loom-deck` 0.87.0 |
 | `4` | in coda: la tab non esiste ancora | le righe di stdout così come sono: `⏳ in coda`, `sessionId`, task, kind e modello, prompt, la riga `orchestrator:` quando l'orchestrator è impostato, `scade:`. La conversazione verrà avviata con quel `sessionId`; con il kind `orchestrator` la marca `origin: orchestrator` viene scritta in quel momento, allo spawn vero |
