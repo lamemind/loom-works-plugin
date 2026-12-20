@@ -1,18 +1,18 @@
 # Tetti di parole delle skill e dei testi iniettati, letti da check-word-budget.sh.
 # testo<TAB>parole all'ultimo rilascio (LC_ALL=C wc -w)<TAB>tetto, o - senza tetto
 skills/checkpoint-perimeter/SKILL.md	4991	-
-skills/checkpoint-task/SKILL.md	1753	2500
+skills/checkpoint-task/SKILL.md	1741	2500
 skills/clean-tasks/SKILL.md	2489	-
 skills/close-session/SKILL.md	699	-
-skills/create-task/SKILL.md	951	1500
-skills/drive-task/SKILL.md	5048	-
+skills/create-task/SKILL.md	1025	1500
+skills/drive-task/SKILL.md	5065	-
 skills/init/SKILL.md	2197	-
 skills/orchestrate-perimeter/SKILL.md	10195	-
-skills/preflight-task/SKILL.md	7698	-
+skills/preflight-task/SKILL.md	7711	-
 skills/prepare-perimeter/SKILL.md	4793	-
 skills/recap-status-epic/SKILL.md	1863	-
-skills/recap-status-task/SKILL.md	1001	-
-skills/run-task/SKILL.md	1627	2500
-skills/spawn-task/SKILL.md	1781	-
-docs/task-management.md	992	1000
+skills/recap-status-task/SKILL.md	1010	-
+skills/run-task/SKILL.md	1672	2500
+skills/spawn-task/SKILL.md	1782	-
+docs/task-management.md	1000	1000
 docs/restamp.md	166	169
