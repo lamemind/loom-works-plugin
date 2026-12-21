@@ -2,9 +2,10 @@
 
 # Usage: task-deliverables.sh <task-id> [--scope <spec>]
 #        task-deliverables.sh <task-id> --check <n>
+#        task-deliverables.sh <task-id> --status
 # Env:   PROJECT_ROOT (default: $PWD)
 #
-# The two modes share one parser, because two readings of the checklist diverge at the first task file with an
+# The three modes share one parser, because two readings of the checklist diverge at the first task file with an
 # unexpected form. The orchestrator has the same rules in scripts/orchestrator/deliverables.py, and the deck in its own
 # deliverables.ts. The format is in docs/task-management-technical.md §Il formato di un DLV.
 #
@@ -25,6 +26,10 @@
 #   - a deliverable that requires an open one, when the scope does not execute that one before it
 #   - an empty scope
 #
+# STATUS: the read-only mode, for whoever checks how a run ended. The scope mode cannot do it, because it refuses a
+# deliverable already [x]. After TASK= and TASK_FILE= it prints one line per deliverable, `DLV|<n>|<open|done>|<text>`,
+# and exits 0 also when every deliverable is checked.
+#
 # Output of the scope mode. The text is always the last field, because it can contain `|`, and it begins with the `req`
 # of the deliverable when there is one. A closed deliverable without an id has `-` as its number.
 #   TASK=T125
@@ -40,6 +45,7 @@
 
 SCOPE_SPEC=""
 CHECK_NUMBER=""
+STATUS_REQUESTED=""
 TASK_ID_ARG=""
 
 fail_with() {  # <message> [<detail line>...]
@@ -53,12 +59,14 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --scope) SCOPE_SPEC="$2"; shift 2 ;;
         --check) CHECK_NUMBER="$2"; shift 2 ;;
+        --status) STATUS_REQUESTED=1; shift ;;
         -*) fail_with "unknown option: $1" ;;
         *) TASK_ID_ARG="$1"; shift ;;
     esac
 done
 
 [[ -z "$SCOPE_SPEC" || -z "$CHECK_NUMBER" ]] || fail_with "--scope and --check are two different modes"
+[[ -z "$STATUS_REQUESTED" || -z "${SCOPE_SPEC}${CHECK_NUMBER}" ]] || fail_with "--status takes neither --scope nor --check"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../utils/lib.sh
@@ -164,6 +172,13 @@ for dlv_number in "${FILE_ORDER[@]}"; do
     done
 done
 (( ${#PROBLEMS[@]} == 0 )) || fail_with "'## Deliverables Checklist' of ${TASK_FILE} is not usable:" "${PROBLEMS[@]}"
+
+if [[ -n "$STATUS_REQUESTED" ]]; then
+    echo "TASK=${TASK_ID}"
+    echo "TASK_FILE=${TASK_FILE}"
+    printf 'DLV|%s\n' "${ITEM_ROWS[@]}"
+    exit 0
+fi
 
 # An id named alone, by --check or by the spec, that the list does not contain.
 fail_unknown_id() {  # <number>
