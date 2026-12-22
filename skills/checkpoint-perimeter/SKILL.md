@@ -11,7 +11,7 @@ allowed-tools: Bash(*), Read, Edit, Grep, Glob, Skill
 "${CLAUDE_PLUGIN_ROOT}/scripts/utils/tasks-paths.sh"
 ```
 
-Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto in cui sotto compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
+Lo script stampa la lista delle task di **questo** progetto (`TASKS_LIST`, cioè `tasks/0-tasks.md` oppure `docs/tasks.md`) e la cartella dei task file (`TASKS_DIR`). Usa i due valori in ogni punto delle istruzioni seguenti in cui compaiono `{tasks_list}` e `{tasks_dir}`. Lo stato della shell non viene conservato fra un'invocazione Bash e la successiva, quindi ricava i valori una volta sola e riusali in forma letterale.
 
 ## Note utente
 ~~~human
@@ -22,9 +22,9 @@ Dalle note la skill legge due valori: l'**id del perimetro orchestrabile** (`T<n
 
 ## Il ruolo
 
-Un **perimetro orchestrabile** è il task file di un'epica, i cui membri sono le sue task child, oppure di una lista custom, che elenca i propri membri in `## Membri` (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md`). Il perimetro orchestrabile non contiene lavoro proprio: il lavoro e le scoperte sono registrati nei membri. La sua prosa, però, descrive i membri — chi blocca chi, quali task fuori dal perimetro orchestrabile contano, quali decisioni restano aperte — e si disallinea non appena il lavoro sui membri procede.
+Un **perimetro orchestrabile** è il task file di un'epica, i cui membri sono le sue task child, oppure di una lista custom, che elenca i propri membri in `## Membri` (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md`). Il perimetro orchestrabile non contiene lavoro proprio: il lavoro e le scoperte sono registrati nei membri. La sua prosa, però, descrive i membri — chi blocca chi, quali task fuori dal perimetro orchestrabile contano, quali decisioni restano aperte — e smette di essere allineata non appena il lavoro sui membri procede.
 
-**Questa skill è l'unica proprietaria di quella prosa.** Nessun altro attore la scrive: per contratto l'orchestrator non scrive task file; il checkpoint di un membro aggiorna il task file del membro, la sua riga in `tasks.md` e la sua checkbox nell'Acceptance del parent, e lascia di proposito invariato il resto del cappello; la prosa del cappello verrebbe scritta solo da una sessione aperta sul cappello, e mentre un orchestrator è in esecuzione nessuna sessione di questo tipo è attiva.
+**Questa skill è l'unica a scrivere quella prosa.** Nessun altro attore la scrive: per contratto l'orchestrator non scrive task file; il checkpoint di un membro aggiorna il task file del membro, la sua riga in `tasks.md` e la sua checkbox nell'Acceptance del parent, e lascia di proposito invariato il resto del cappello; la prosa del cappello verrebbe scritta solo da una sessione aperta sul cappello, e mentre un orchestrator è in esecuzione nessuna sessione di questo tipo è attiva.
 
 Confini:
 
@@ -40,14 +40,14 @@ Confini:
 for candidate in python3 python; do "$candidate" -c 'import sys; sys.exit(sys.version_info[0] != 3)' 2>/dev/null && { command -v "$candidate"; break; }; done
 ```
 
-`${taskId}` è l'id letto dalle Note utente; quando le note non contengono un id, lo script risolve la task da solo con la cascata `$LOOM_TASK → symlink`. Un exit code non-zero indica che nessun perimetro orchestrabile è stato risolto: comunicalo e fermati.
+`${taskId}` è l'id letto dalle Note utente; quando le note non contengono un id, lo script risolve la task da solo con la cascata `$LOOM_TASK → symlink`. Un exit code diverso da zero indica che nessun perimetro orchestrabile è stato risolto: comunicalo e fermati.
 
 Leggi `TASK_FILE` per intero con `Read`. Il campo `Size` dell'header determina il passo successivo:
 
 - `Epic`, `Custom` o `Mandate` (il nome precedente di `Custom`) → prosegui.
-- qualunque altro valore → stampa `T<id> non è un perimetro orchestrabile: il checkpoint lo fa /loom-works:checkpoint-task T<id>` e fermati. Non invocare `checkpoint-task` da qui: `checkpoint-task` passa i perimetri orchestrabili a questa skill, e un rinvio automatico all'indietro genera un ciclo al primo `Size` letto in modo errato.
+- qualunque altro valore → stampa `T<id> non è un perimetro orchestrabile: il checkpoint lo fa /loom-works:checkpoint-task T<id>` e fermati. Non invocare `checkpoint-task` da qui: `checkpoint-task` inoltra i perimetri orchestrabili a questa skill, e un rinvio automatico all'indietro genera un ciclo al primo `Size` letto in modo errato.
 
-L'interprete è il primo fra `python3` e `python` che risponde con Python 3: su Windows `python3` può essere l'alias del Microsoft Store, che esiste ma non risponde. Se nessuno dei due risponde, comunicalo e fermati: senza Python `perimeter.py tree` e `orchestration_schedule.py verify` non possono essere eseguiti, e lo stato dei membri e il piano non possono essere letti. Lo stato della shell non passa da una chiamata Bash all'altra: d'ora in poi scrivi per esteso il path dell'interprete (`PY`) e la cartella `R` = `${CLAUDE_PLUGIN_ROOT}/scripts/orchestrator`, e lancia ogni script Python con `"PY" -B -I "R/<script>"`.
+L'interprete è il primo fra `python3` e `python` che risponde con Python 3: su Windows `python3` può essere l'alias del Microsoft Store, che esiste ma non risponde. Se nessuno dei due risponde, comunicalo e fermati: senza Python `perimeter.py tree` e `orchestration_schedule.py verify` non possono essere eseguiti, e lo stato dei membri e il piano non possono essere letti. Lo stato della shell non viene conservato fra una chiamata Bash e la successiva: d'ora in poi scrivi per esteso il path dell'interprete (`PY`) e la cartella `R` = `${CLAUDE_PLUGIN_ROOT}/scripts/orchestrator`, e lancia ogni script Python con `"PY" -B -I "R/<script>"`.
 
 **Il file del perimetro orchestrabile è pulito:**
 
@@ -57,7 +57,7 @@ git status --short -- "<TASK_FILE>"
 
 Se l'output è vuoto, prosegui. Altrimenti fermati e comunica che il file contiene modifiche non committate, che il commit del giro includerebbe. Chi ha scritto le modifiche le committa o le scarta, e poi rilancia la skill.
 
-Il valore di `TASK_SRC` non cambia il comportamento: sia in linked sia in detached il giro esegue il commit con una pathspec esplicita, perché scrive due file e ne conosce i path.
+Il valore di `TASK_SRC` non cambia il comportamento della skill: sia in linked sia in detached il giro esegue il commit con una pathspec esplicita, perché scrive due file e ne conosce i path.
 
 ## 1. I membri e il loro stato
 
@@ -68,11 +68,11 @@ Il valore di `TASK_SRC` non cambia il comportamento: sia in linked sia in detach
 
 I membri vengono ricavati dal lettore — le task child di un'epica, i membri elencati da una lista custom —, mai da una lettura manuale. Passa a `tree` anche i membri delle righe `TASK_MEMBER_UNRESOLVED`. `TASK_MEMBER_MISSING=<id>` indica un membro dichiarato senza task file, e `TASK_MEMBER_UNRESOLVED=<id>·T<n>` un membro di un progetto che il registro dei progetti non risolve: entrambi vengono riportati nel report come tali, e la lista non viene corretta da qui (in una lista custom la lista è competenza di `prepare-perimeter`, in un'epica del campo `Parent Task` della task child).
 
-**Un membro di un altro repo** (`antfarm·T15`, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §Task di un altro repo) viene letto nel suo repo: `tree` ricava la sua Prog dal `tasks.md` di quel repo, e il suo task file si trova nel path della riga `TASK_MEMBER`. Questa skill legge i file e il git di quel repo (rapporto `read`) e non vi scrive niente.
+**Un membro di un altro repo** (`antfarm·T15`, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §Task di un altro repo) viene letto nel suo repo: `tree` ricava la sua Prog dal `tasks.md` di quel repo, e il suo task file si trova nel path della riga `TASK_MEMBER`. Questa skill legge i file e il git di quel repo (rapporto `read`) e non vi scrive nulla.
 
 Dall'output di `tree` leggi per ogni membro la Prog (`prog=`), il passo successivo (`next=`), le dipendenze aperte (`blocked=`), le righe `DEPS` e le righe `CONFLICT`. Lo stato viene letto dalla cella Prog della tabella Tasks Overview, che `tree` legge, **mai dai glifi del grafo**: `promote-ready`, `promote-wip` e `checkpoint-task` riscrivono il glifo del grafo insieme alla cella, ma il grafo resta una copia, che manca per una task assente dal grafo e non viene aggiornata su un nodo scritto in una forma che `lw_tasks_md_graph_set` non riconosce.
 
-Un membro che è a sua volta un'epica o una lista custom occupa una riga sola: i suoi membri non vengono letti qui, ed è un perimetro orchestrabile a sé, con il proprio checkpoint.
+Un membro che è a sua volta un'epica o una lista custom occupa una riga sola: i suoi membri non vengono letti qui, e il membro è un perimetro orchestrabile a sé, con il proprio checkpoint.
 
 Con `TASK_MEMBERS_COUNT=0` il giro prosegue: una lista custom appena creata o un'epica senza task child hanno comunque una prosa e una Prog, e il report riporta il caso.
 
@@ -87,7 +87,7 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
   && git diff --stat "${partenza}..HEAD" -- <file dei membri>
 ```
 
-`lw_task_baseline_sha` restituisce il commit che ha introdotto l'ultimo `### Avanzamento N` del Progress Log del perimetro orchestrabile — l'avanzamento che questa skill scrive (§8) — e, al primo giro, il commit che ha creato il file. Lo stesso meccanismo fa da riferimento per ogni task: nel file non viene scritto nessuno sha, e nessun marcatore deve essere tenuto allineato. Un exit code non-zero (file mai committato) → comunicalo e fermati: committa il file del perimetro orchestrabile e poi rilancia la skill.
+`lw_task_baseline_sha` restituisce il commit che ha introdotto l'ultimo `### Avanzamento N` del Progress Log del perimetro orchestrabile — l'avanzamento che questa skill scrive (§8) — e, al primo giro, il commit che ha creato il file. Lo stesso meccanismo fornisce il riferimento per ogni task: nel file non viene scritto nessuno sha, e nessun marcatore deve essere tenuto allineato. Un exit code diverso da zero (file mai committato) → comunicalo e fermati: committa il file del perimetro orchestrabile e poi rilancia la skill.
 
 Per ogni membro elencato da `--stat` leggi il suo diff (`git diff <partenza>..HEAD -- <file>`), oppure il file intero quando il file è stato creato dentro la finestra. La storia di un membro di un altro repo è registrata nel git del suo repo, dove `partenza` non esiste: la finestra inizia dall'ora del commit di partenza (`git show -s --format=%cI <partenza>`), e il diff si ottiene con `git -C <root del membro> log --since=<ora> -p -- <file>`. **Tutto il diff, non solo il Progress Log**: un blocco o una decisione aperta compaiono anche in `## Decisions`, nella Description, in `## Dependencies` e nei DLV. Il diff si ferma a `HEAD`: le modifiche non committate di un membro sono il lavoro in corso di un'altra sessione, e non sono ancora un fatto.
 
@@ -95,7 +95,7 @@ Per ogni membro elencato da `--stat` leggi il suo diff (`git diff <partenza>..HE
 
 - un **blocco** — il membro non può proseguire finché una task, dentro o fuori dal perimetro orchestrabile, non viene chiusa; una task che blocca i deploy o un rilascio;
 - una **collegata** — una task fuori dal perimetro orchestrabile da cui i membri dipendono, o che dipende dai membri;
-- una **decisione aperta** che riguarda più membri, o che va presa prima di un passo del perimetro orchestrabile (un'accensione, un rilascio); e la decisione presa che chiude una decisione aperta già scritta nella prosa del perimetro orchestrabile;
+- una **decisione aperta** che riguarda più membri, o che deve essere presa prima di un passo del perimetro orchestrabile (un'accensione, un rilascio); e la decisione presa che chiude una decisione aperta già scritta nella prosa del perimetro orchestrabile;
 - una **regola cambiata** — chi può essere eseguito in parallelo, in che ordine;
 - un **cambio in un membro che contraddice la frase del perimetro orchestrabile che descrive il membro**: un DLV rimosso, una dipendenza nuova, uno scopo spostato.
 
@@ -103,7 +103,7 @@ Il lavoro interno di un membro — DLV spuntati, misure, file modificati — non
 
 ### I fatti dallo stato dell'orchestrator
 
-Un orchestrator raccoglie fatti del perimetro orchestrabile dai report dei turni dei membri e dai loro messaggi, e alcuni di questi fatti non vengono scritti nel task file di nessun membro. L'orchestrator conserva i fatti nella sua memoria su disco, in `.claude/loom/orchestrator/T<id>.md` del progetto, fuori da git:
+Un orchestrator raccoglie fatti del perimetro orchestrabile dai report dei turni dei membri e dai loro messaggi, e alcuni di questi fatti non vengono scritti nel task file di nessun membro. L'orchestrator salva i fatti nella sua memoria su disco, in `.claude/loom/orchestrator/T<id>.md` del progetto, fuori da git:
 
 ```bash
 "PY" -B -I "R/orchestrator_state.py" facts <id>
@@ -116,7 +116,7 @@ Il path viene ricavato dall'id del perimetro orchestrabile, non dalla voce 🎬 
 | `presente` | lo stato di questo perimetro orchestrabile: una riga `FATTO\|<fatto>` per fatto, poi `FATTI=<n>` | usi i fatti nel riallineamento (§3) |
 | `assente` | nessun orchestrator ha lavorato su questo perimetro orchestrabile, su questa macchina | niente: il giro legge solo i membri |
 | `altro` | lo stato di un perimetro orchestrabile passato con lo stesso id: il `Created on` è diverso | niente, e una riga nel report |
-| `illeggibile` | il file esiste, la testa non è leggibile | niente, e una riga nel report |
+| `illeggibile` | il file esiste, ma la testa non è leggibile | niente, e una riga nel report |
 
 Un fatto ha la forma `T<n> · <il fatto> · <dove l'ha detto> [· superato: <cosa lo chiude>]`: il membro da cui proviene, il fatto, la fonte — report di un run, messaggio, preflight — e, per un fatto chiuso, la parola che lo chiude. I fatti dello stato non hanno una finestra: a ogni giro vengono letti tutti, aperti e superati, e un fatto già riportato nella prosa viene riconosciuto dal contenuto della prosa (§3).
 
@@ -207,9 +207,9 @@ La cella Prog viene letta e scritta con le primitive di `lib.sh`, che individuan
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_tasks_md_prog_get "{tasks_list}" <id>
 ```
 
-`lw_tasks_md_prog_get` vuoto → la riga del perimetro orchestrabile manca: `tasks.md` non viene modificato, e il report segnala l'assenza.
+`lw_tasks_md_prog_get` vuoto → la riga del perimetro orchestrabile manca: `tasks.md` non viene modificato, e l'assenza viene segnalata nel report.
 
-La cella Prog e il glifo dei nodi nel grafo dell'Execution Plan vengono scritti dalle stesse due funzioni che usa `checkpoint-task`, e mai da te a mano. `G` contiene il glifo di arrivo: `✔️` alla chiusura e `🟡` quando il lavoro comincia:
+La cella Prog e il glifo dei nodi nel grafo dell'Execution Plan vengono scritti dalle stesse due funzioni che `checkpoint-task` usa, e mai a mano da te. `G` contiene il glifo di arrivo: `✔️` alla chiusura e `🟡` quando il lavoro comincia:
 
 ```bash
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh"
@@ -222,16 +222,16 @@ fi
 lw_tasks_md_graph_set "{tasks_list}" "<id>" "$G"
 ```
 
-`lw_tasks_md_graph_set` stampa da sé i nodi riscritti. Un exit 1 senza nessuna riga indica che il perimetro orchestrabile è assente dal grafo, e questo è il caso normale. Il `WARN` della cella Prog va riportato nel report. Non correggere il grafo a mano.
+`lw_tasks_md_graph_set` stampa i nodi che riscrive. Un exit 1 senza righe stampate indica che il perimetro orchestrabile manca dal grafo, ed è il caso normale. Il `WARN` della cella Prog va riportato nel report. Non correggere il grafo a mano.
 
 **Alla chiusura**, in quest'ordine:
 
-0. Materiale 💎: `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "<TASK_FILE>" "$(lw_task_folder "<TASK_FILE>")"` stampa gli oggetti che `## Materiale` marca con 💎 e che si trovano ancora nella task folder del perimetro orchestrabile. Se il comando stampa almeno una riga, il perimetro orchestrabile non viene chiuso: valgono le regole «Senza chiusura» riportate sotto, e ogni oggetto va elencato nel report. Questa skill non sposta file: 💎 significa «portalo fuori prima di chiudere», e l'oggetto viene spostato da chi sa a che cosa serve.
+0. Materiale 💎: `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "<TASK_FILE>" "$(lw_task_folder "<TASK_FILE>")"` stampa gli oggetti marcati con 💎 in `## Materiale` che si trovano ancora nella task folder del perimetro orchestrabile. Se il comando stampa almeno una riga, il perimetro orchestrabile non viene chiuso: valgono le regole «Senza chiusura» riportate sotto, e ogni oggetto va elencato nel report. Questa skill non sposta file: 💎 significa «portalo fuori prima di chiudere», e l'oggetto viene spostato da chi sa a che cosa serve.
 1. Header del file: `- **Progress**: ✔️ Done`. La data viene aggiunta dallo script del commit (§9), che riscrive la riga in `✔️ Done at <data>`.
 2. Prog ✔️ in `tasks.md` e nel grafo dell'Execution Plan: lo snippet sopra con `G="✔️"`.
-3. Se l'header contiene `**Parent Task**: T<n>`, anche nella forma `<id>·T<n>` con l'`id` di questo progetto, spunta in `[x]` la checkbox della riga che contiene l'id del perimetro orchestrabile nel file del parent — individua la riga dall'id e riscrivi solo la casella — e aggiungi il file del parent alla pathspec del §9. È la stessa regola di `checkpoint-task`: alla chiusura di una task, il suo checkpoint spunta la riga nel file del parent. Nessuna riga con l'id → un avviso nel report, nessun blocco.
+3. Se l'header contiene `**Parent Task**: T<n>`, anche nella forma `<id>·T<n>` con l'`id` di questo progetto, imposta a `[x]` la checkbox della riga che contiene l'id del perimetro orchestrabile nel file del parent — individua la riga in base all'id e riscrivi solo la casella — e aggiungi il file del parent alla pathspec del §9. È la stessa regola di `checkpoint-task`: alla chiusura di una task, il suo checkpoint spunta la riga nel file del parent. Nessuna riga con l'id → un avviso nel report, nessun blocco.
 
-   **Con un `Parent Task` di un altro repo** (`<id>·T<n>` con l'`id` di un altro progetto, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La parentela fra repo) non scrivere nel repo del parent né nella `T<n>` di questo repo, che è un'altra task: la pathspec del §9 non contiene nessun file del parent. Uno script cerca la casella nel repo del parent in sola lettura e stampa la frase per il report:
+   **Con un `Parent Task` di un altro repo** (`<id>·T<n>` con l'`id` di un altro progetto, `${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md` §La parentela fra repo) non scrivere nel repo del parent né nella `T<n>` di questo repo, che è un'altra task: la pathspec del §9 non contiene nessun file del parent. Uno script legge il repo del parent in sola lettura, cerca la casella e stampa la frase per il report:
 
    ```bash
    "${CLAUDE_PLUGIN_ROOT}/scripts/task/parent-checkbox.sh" <id>
@@ -239,47 +239,47 @@ lw_tasks_md_graph_set "{tasks_list}" "<id>" "$G"
 
    La frase è il testo della riga `REPORT|` senza il prefisso, e va copiata senza modifiche in una riga del report.
 
-   Se lo script esce con un exit diverso da zero, il report riporta la riga `⚠ Casella del parent non cercata: <messaggio dello script>`, e la chiusura prosegue.
+   Se lo script termina con un exit diverso da zero, nel report va scritta la riga `⚠ Casella del parent non cercata: <messaggio dello script>`, e la chiusura prosegue.
 
 **Senza chiusura**, la Prog indica se il lavoro del perimetro orchestrabile è cominciato:
 
 - Prog 🔵 o 🟢 e almeno un membro 🟡 o ✔️ → 🟡 in `tasks.md` e nel grafo con lo snippet sopra (`G="🟡"`), `- **Progress**: 🟡 In Progress` nell'header.
 - Prog 🔵 o 🟢 e nessun membro avviato → la Prog resta invariata.
 - Prog 🟡 → la Prog resta invariata.
-- Prog ✔️ → la Prog resta invariata. Un perimetro orchestrabile chiuso non viene riaperto dal checkpoint: se la condizione di chiusura non vale più — un'epica con una task child nuova e la sua checkbox `[ ]` — il report lo segnala, e la riapertura viene decisa dall'umano.
+- Prog ✔️ → la Prog resta invariata. Il checkpoint non riapre un perimetro orchestrabile chiuso: se la condizione di chiusura non vale più — un'epica con una task child nuova e la sua checkbox `[ ]` — il caso viene segnalato nel report, e la riapertura viene decisa dall'umano.
 
 ## 8. L'avanzamento
 
-Se il giro ha modificato il file del perimetro orchestrabile **o** la finestra del §2 non era vuota, aggiungi una voce al suo Progress Log (se `## Progress Log` manca, crealo in coda al file):
+Se il giro ha modificato il file del perimetro orchestrabile **o** la finestra del §2 non era vuota, aggiungi una voce al suo Progress Log (se `## Progress Log` manca, crea la sezione in coda al file):
 
 ```markdown
 ### Avanzamento <N>
 - Descrizione: <cosa il giro ha portato nel file — fatti nuovi col membro da cui vengono e la fonte (diff del membro o memoria dell'orchestrator), frasi riscritte, copie tolte, checkbox spuntate, Prog — oppure «nessun fatto del perimetro orchestrabile» sulla finestra letta>
 ```
 
-`<N>` = il massimo dei `### Avanzamento` esistenti più uno. L'header non è decorativo: fa da ancora per la finestra del giro successivo (§2), e se viene scritto in un'altra forma la finestra riparte dalla creazione del file.
+`<N>` = il massimo dei `### Avanzamento` esistenti più uno. L'header non è decorativo: serve da ancora per la finestra del giro successivo (§2), e se viene scritto in un'altra forma la finestra riparte dalla creazione del file.
 
-L'avanzamento va scritto anche quando la finestra non contiene fatti del perimetro orchestrabile: sposta in avanti il punto di partenza, così il giro successivo non rilegge lo stesso diff.
+L'avanzamento va scritto anche quando la finestra non contiene fatti del perimetro orchestrabile, perché sposta in avanti il punto di partenza e così il giro successivo non rilegge lo stesso diff.
 
-**Finestra vuota e file intatto → nessun avanzamento e nessun commit.** Il giro non ha letto niente di nuovo e non ha modificato niente: è il secondo giro sullo stesso perimetro orchestrabile senza lavoro dei membri nel frattempo, e deve restare un no-op, chiunque lo lanci. I fatti dello stato dell'orchestrator che la prosa contiene già non modificano il file; un fatto nuovo dello stato lo modifica anche con la finestra vuota, e in quel caso l'avanzamento va scritto.
+**Finestra vuota e file intatto → nessun avanzamento e nessun commit.** Il giro non ha letto niente di nuovo e non ha modificato niente: è il secondo giro sullo stesso perimetro orchestrabile senza lavoro dei membri nel frattempo, e deve restare un no-op, chiunque lo avvii. I fatti dello stato dell'orchestrator che la prosa contiene già non modificano il file; un fatto nuovo dello stato modifica il file anche con la finestra vuota, e in quel caso l'avanzamento va scritto.
 
 ## 9. Commit e push
 
-Il commit viene eseguito se il giro ha modificato il file del perimetro orchestrabile. Componi tu la pathspec, che nomina **sempre** quel file:
+Il commit viene eseguito se il giro ha modificato il file del perimetro orchestrabile. Componi tu la pathspec, che contiene **sempre** quel file:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/checkpoint-task-commit.sh" --task <id> "checkpoint(<id>): <sintesi del giro>" \
   -- "<TASK_FILE>" ["{tasks_list}"] [<file del padre>]
 ```
 
-- **Il file del perimetro orchestrabile va indicato dopo `--` anche se `--task` lo aggiunge da sé.** Con una pathspec vuota lo script passa al regime linked ed esegue `git add -A`, che includerebbe nel commit tutto il worktree (in detached lo script esce con un errore).
-- **`tasks.md` viene aggiunto alla pathspec solo se il giro ne ha riscritto la cella** (§7). È un file condiviso: se venisse nominato senza che il giro l'abbia modificato, porterebbe nel commit le modifiche non committate di un'altra sessione.
+- **Il file del perimetro orchestrabile va indicato dopo `--`, anche se lo script lo aggiunge già quando riceve `--task`.** Con una pathspec vuota lo script passa al regime linked ed esegue `git add -A`, che aggiungerebbe al commit tutto il worktree (in detached lo script termina con un errore).
+- **`tasks.md` viene aggiunto alla pathspec solo se il giro ne ha riscritto la cella** (§7). È un file condiviso: se entrasse nella pathspec senza modifiche del giro, il commit includerebbe le modifiche non committate di un'altra sessione.
 - **Il file del parent** viene aggiunto alla pathspec solo alla chiusura di un perimetro orchestrabile con un `Parent Task` di questo repo (§7).
 - **`--task`** è obbligatorio anche in linked: alla chiusura il symlink può non esistere più.
 
-Lo script esegue il commit e il push, e stampa `-> commit (…): <sha>`. Exit non-zero → commit o push falliti: ping `failed`, e il report segnala l'errore.
+Lo script esegue il commit e il push, e stampa `-> commit (…): <sha>`. Exit non-zero → commit o push falliti: ping `failed` ed errore segnalato nel report.
 
-Exit 3 indica la chiusura rifiutata: un oggetto 💎 si trova ancora nella task folder, ed è lo stesso controllo del punto 0 del §7. Lo script non esegue nessun commit e ripristina il campo Progress dell'header al valore di HEAD; tu ripristini la cella e il grafo di `tasks.md` al glifo letto al §7 con lo stesso snippet, togli la spunta dal file del parent e riporti l'oggetto nel report.
+Exit 3 indica che lo script ha rifiutato la chiusura perché un oggetto 💎 si trova ancora nella task folder; il controllo è lo stesso del punto 0 del §7. Lo script non esegue nessun commit e riporta il campo Progress dell'header al valore di HEAD; tu riporti la cella e il grafo di `tasks.md` al glifo letto al §7 con lo stesso snippet, togli la spunta nel file del parent e segnali l'oggetto nel report.
 
 ## Il report
 
@@ -295,13 +295,13 @@ Poi scrivi il report, in quest'ordine:
 
 - `🧭 Perimetro orchestrabile: <id> — epica|lista custom, <n> membri`, gli eventuali membri senza task file, la finestra (`<partenza corta>..HEAD`) e i membri modificati al suo interno;
 - lo **stato dell'orchestrator**: `presente, <n> fatti` · `assente` · `altro (Created on <data>)` · `illeggibile`;
-- i **fatti riportati nel file**, uno per riga: il fatto, il membro da cui proviene, la fonte (diff del membro o stato dell'orchestrator), la sezione in cui è stato inserito;
+- i **fatti riportati nel file**, uno per riga: il fatto, il membro da cui proviene, la fonte (diff del membro o stato dell'orchestrator) e la sezione in cui è stato inserito;
 - le **frasi riscritte** e le **copie tolte**;
-- il **piano**: il verdetto del §4, con le righe che lo motivano e il rimedio; le eventuali sezioni fuori formato;
+- il **piano**: il verdetto del §4, con le righe che lo motivano e il rimedio, e le eventuali sezioni fuori formato;
 - le **checkbox** spuntate, in un'epica;
 - la **Prog**, da → a, e se il perimetro orchestrabile è stato chiuso;
 - la **casella nel repo del parent**, alla chiusura con un parent di un altro repo: la frase del §7;
 - il **commit**, o `nessun commit: niente di nuovo dall'avanzamento <N>`;
-- i **casi che il giro lascia aperti**, uno per riga: un fatto che non sai dove scrivere, o una frase che non sai se il diff smentisce; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro; una copia o una checkbox in una sezione che il giro non scrive (§5, §6).
+- i **casi che il giro lascia aperti**, uno per riga: un fatto che non sai in quale sezione scrivere, o una frase che il diff forse smentisce; una regola d'ordine cambiata che il piano non riporta (§3); un difetto nel task file di un membro; una copia o una checkbox in una sezione che il giro non scrive (§5, §6).
 
-**La riga di chiusura.** Quando il commit e il push del §9 sono riusciti, o quando il giro non ha niente da committare, scrivi in fondo al report la riga `✅ Checkpoint completato`, da sola, e dopo la riga non invocare altri strumenti. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator legge solo il testo scritto dopo l'ultimo strumento invocato, e conta il checkpoint del perimetro orchestrabile come completo solo con la riga e con un `### Avanzamento` in più nel task file del perimetro orchestrabile (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
+**La riga di chiusura.** Quando il commit e il push del §9 sono riusciti, o quando il giro non ha niente da committare, scrivi in fondo al report la riga `✅ Checkpoint completato`, da sola, e dopo la riga non invocare altri strumenti. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator legge solo il testo scritto dopo l'ultimo strumento invocato, e considera completo il checkpoint del perimetro orchestrabile solo se il testo contiene la riga e il task file del perimetro orchestrabile contiene un `### Avanzamento` in più (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
