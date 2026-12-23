@@ -33,7 +33,7 @@ La skill esegue i **deliverable** di una task, uno alla volta, e può essere lan
 **Fasi**:
 
 1. **Gate `Epic` / `Custom`** — un cappello o una lista custom non viene eseguito: la skill elenca i membri (`resolve-task.sh --members`) e si ferma
-2. **Perimetro eseguibile** — `task-deliverables.sh` risolve `--scope "1,3-5"` sui numeri degli id; senza `--scope` il perimetro comprende tutti i DLV aperti. I DLV vengono eseguiti nell'ordine del file. Un DLV aperto senza id, un id inesistente o ritirato, una spec malformata, un perimetro eseguibile vuoto, un DLV con una dipendenza aperta non eseguita prima o un DLV già `[x]` nominato nello scope causano un errore secco
+2. **Perimetro eseguibile** — `task-deliverables.sh` risolve `--scope "1,3-5"` sui numeri degli id; senza `--scope` il perimetro comprende i DLV aperti del run successivo del Run Plan, oppure tutti i DLV aperti quando il piano manca. I DLV vengono eseguiti nell'ordine del Run Plan, o del file. Un DLV aperto senza id, un id inesistente o ritirato, una spec malformata, un perimetro eseguibile vuoto, un Run Plan non valido, un DLV con una dipendenza aperta non eseguita prima o un DLV già `[x]` nominato nello scope causano un errore secco
 3. **Gate preflight** — nessun dubbio architetturale deve essere aperto: la sezione `## Decisions` è obbligatoria per `L`, e per `S`/`M` lo è quando il dubbio emerge. La skill non pone domande inline. Un blocco `### Preflight` con l'heading `— premessa decaduta` non vale come preflight eseguito, a nessun Size: il preflight si è interrotto davanti a una premessa smentita dalla misura senza porre domande, e i DLV si basano su un meccanismo che la misura ha già smentito
 4. **Rito** — `Size` determina quanta validazione e quanta pianificazione precedono il codice (`S` nessuna · `M` leggera · `L` profonda + piano top-down)
 5. **Promozione 🟡** — `promote-wip.sh` aggiorna tre posti insieme e crea un commit dedicato, solo da 🔵 o 🟢
@@ -67,6 +67,22 @@ Il formato viene letto da `task-deliverables.sh`, da `scripts/orchestrator/deliv
 
 Lo script assegna a ogni DLV la sua posizione nella lista, cioè il numero con cui i commit e i Progress Log già lo nominano. I task file con modifiche non committate vengono elencati e non modificati.
 
+### Il Run Plan
+
+La sezione `## Run Plan`, subito sopra `## Deliverables Checklist`, divide i DLV in run. Un run è una conversazione nuova, che esegue i DLV nell'ordine della riga e termina con il checkpoint. Le righe vengono scritte da `preflight-task`, secondo `run-directives.md`.
+
+```
+Run       | <n> | DLV<a>[, DLV<b>…] | <id completo>|<alias>|<vuoto> | low|medium|high|xhigh|max|<vuoto> |
+```
+
+- **numero**: non cambia e non viene riusato. I run vengono eseguiti nell'ordine delle righe, e un run inserito a metà riceve il numero più alto più uno
+- **stato**: la sezione non lo contiene. Un run è chiuso quando tutti i suoi DLV sono spuntati, e il run successivo è il primo che non lo è
+- **cella vuota**: il lancio usa il valore che userebbe senza Run Plan (`activity-models.md` §La precedenza)
+- **tabella senza righe**: la task non ha un Run Plan
+- **DLV nuovo**: chi aggiunge un DLV a una task con un Run Plan lo inserisce anche in un run
+
+`task-deliverables.sh <id> --plan` controlla il piano, e `run-task` rifiuta una task il cui piano non supera il controllo: una riga malformata, un numero di run ripetuto, un id inesistente, ritirato o presente due volte, un DLV aperto in nessun run, un DLV che dipende da un DLV aperto eseguito dopo.
+
 ### checkpoint-task (Checkpoint)
 
 La skill salva il progresso ed esegue il commit delle modifiche.
@@ -82,8 +98,8 @@ La skill salva il progresso ed esegue il commit delle modifiche.
 ### Pattern di Iterazione
 
 ```
-# Task
-create → preflight → run → checkpoint
+# Task: un run → checkpoint per ogni riga del Run Plan, ciascuno in una conversazione nuova
+create → preflight → run → checkpoint → (run → checkpoint)…
 
 # Checkpoint intermedio (fine giornata)
 run → checkpoint → (pausa) → run → checkpoint

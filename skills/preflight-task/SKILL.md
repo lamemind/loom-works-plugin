@@ -105,7 +105,6 @@ Allo step 1 vengono formulate **candidate**, non domande. Un elenco di classi di
 **Una decisione spetta all'utente quando la risposta dipende da un dato assente dal repo.** Non spetta all'utente perché «è importante», né perché «è architetturale», né perché «ha più strade»: chi formula la candidata ha già letto il codice, e tutto ciò che si ricava dal codice, dai contratti, dai precedenti già in uso e dai principi già scritti compete a chi l'ha appena letto. I dati assenti dal repo hanno un nome, e sono questi:
 
 - **tolleranza di spesa** — quante invocazioni a pagamento, quanto diff su quanti file, quanto tempo: per esempio, rigenerare 55 file con ~110 chiamate haiku (T144 `D3`)
-- **roadmap e sequenza fra task aperte** — quale delle due va eseguita prima, quale si fa carico di un disallineamento: T140 modifica le stesse tre skill che T139 riscriverà per un motivo proprio (T144 `D2`, T139 `D2`)
 - **perimetro della task** — se un difetto trovato durante il lavoro vi rientra, se la task viene divisa in task child, quanto può crescere oltre i DLV dichiarati (T138 `D13` `D14`, T141 `D3`)
 - **intento dietro un criterio ambiguo** — un AC che riporta «ogni script del sistema doc» senza definirlo: solo chi l'ha scritto sa che cosa intendeva (T139 `D1`)
 - **abitudini di lavoro e lettori** — chi legge la doc, come vengono usati i log oggi, quanti turni l'utente vuole spendere adesso (T141 `D1` `D2`)
@@ -115,7 +114,7 @@ Se la risposta dipende da uno di questi dati, la candidata è una **domanda** �
 
 ### Il pavimento — nessuna istruzione lo abbassa
 
-Le sei classi sopra dichiarano un dato assente dal repo, non una soglia di importanza: se la risposta dipende da uno di quei dati, la candidata resta una **domanda** qualunque istruzione porti l'invocazione — una nota che chiede sintesi, fretta, meno volume, o perfino un'istruzione che nomina esplicitamente «le domande» («fai solo quelle che davvero non puoi decidere da solo»). Quell'istruzione non sospende il discriminante: lo riformula con altre parole, e la candidata che ci cade resta `D{N}` a prescindere da come viene chiesto di limitarla.
+Le cinque classi sopra dichiarano un dato assente dal repo, non una soglia di importanza: se la risposta dipende da uno di quei dati, la candidata resta una **domanda** qualunque istruzione porti l'invocazione — una nota che chiede sintesi, fretta, meno volume, o perfino un'istruzione che nomina esplicitamente «le domande» («fai solo quelle che davvero non puoi decidere da solo»). Quell'istruzione non sospende il discriminante: lo riformula con altre parole, e la candidata che ci cade resta `D{N}` a prescindere da come viene chiesto di limitarla.
 
 Un'istruzione del genere governa la **forma** del turno — corpi più corti, strade viste tagliate, recap compresso (§2b) — e mai la sua **esistenza**: non sopprime una voce, e non la retrocede a `P{N}` scavalcando il discriminante. Vale per le domande quanto per le proposte non ancora chiuse: una `P{N}` soppressa per abbreviare il turno è non smentita per assenza, non per silenzio dell'utente, ed è il fallimento che §2f esiste per prevenire. Vale anche per l'**esplicitezza**: una domanda non evapora nel corpo di un recap o di una proposta senza il suo id — in quella forma non passa da nessun controllo, compreso quello che dovrebbe accorgersi che è sparita.
 
@@ -139,7 +138,7 @@ Il test è una frase: «se l'utente la smentisse, cosa direbbe?». Se non c'è u
 
 - **Il caso misto si spacca, ma non in due domande.** Una candidata con una metà di preferenza e una metà tecnica pone la sola metà dell'utente; la metà del modello **non diventa una `D{N}` a parte** — va sotto la domanda come conseguenza già derivata per ciascuna risposta possibile («se A, l'operazione si ripete a ogni checkpoint; se B, solo al rilascio»), o come proposta. Su T138 la scelta fra un'operazione eseguita a ogni checkpoint e la stessa operazione eseguita al rilascio (`D1`, dell'utente) ha generato `D6` e `D7` come domande separate, ed erano le sue conseguenze tecniche: due domande in più per una decisione sola.
 - **L'incertezza del modello non è un dato assente dal repo.** Una candidata su cui sei incerto fra due strade resta del modello: l'incertezza è lettura non finita, non una preferenza dell'utente. Si legge ancora finché una strada vince, e si propone con la ragione; se dopo aver letto le due strade sono davvero pari, la proposta lo dice e sceglie — l'utente smentisce con una parola.
-- **Il coordinamento con un'altra task aperta è sempre dell'utente**, anche quando il modello vede benissimo qual è l'ordine migliore: la sequenza è roadmap, e la roadmap non sta nel repo. La proposta di ordine può accompagnare la domanda, non sostituirla.
+- **L'ordine fra questa task e le altre task aperte non è una candidata.** L'ordine viene deciso da chi avvia la task: un prerequisito viene dichiarato in `## Dependencies`, senza una domanda e senza una proposta.
 - **Una premessa non è una candidata.** Un'affermazione di meccanismo su cui la task poggia si verifica **prima** dello step 1 (§0b): arrivata qui, una premessa falsa si presenta come fatto stabilito e passa il test senza essere guardata. Su T143 sette domande su sette taravano il rimedio a un canale che nessuno aveva misurato.
 
 ### Una uscita per candidata, e il conto si fa per voce
@@ -147,6 +146,19 @@ Il test è una frase: «se l'utente la smentisse, cosa direbbe?». Se non c'è u
 Ogni candidata esce dal test una volta: `D{N}`, `P{N}`, o chiusa da una misura. **Una proposta copre una candidata**; se ne copre due, le nomina entrambe. Niente «il resto lo decido io»: la copertura si verifica voce per voce, non per differenza.
 
 Il numero di domande che ne esce **non è un obiettivo in nessuna direzione**: una domanda dell'utente in meno è una decisione presa al posto suo, una del modello in più è il costo che il test esiste per togliere. Il test non accorcia il turno — sposta le decisioni dove il dato sta.
+
+## 1c. Il Run Plan — quali DLV per conversazione, con quale modello
+
+Il preflight divide i DLV aperti in **run**, e ogni run viene eseguito da `run-task` in una conversazione propria, con il proprio modello ed effort. Leggi `${CLAUDE_PLUGIN_ROOT}/docs/run-directives.md`, che stabilisce come dividere i DLV e quali valori assegnare, e prepara la tabella:
+
+```markdown
+| Run | DLV | Model | Effort |
+| --- | --- | --- | --- |
+| 1 | DLV1, DLV2 | claude-opus-5-6 | high |
+| 2 | DLV3 | claude-sonnet-5-6 | medium |
+```
+
+**La tabella è una proposta `P{N}` generale (§2c)**: il corpo contiene la tabella e, per ogni run, il motivo della divisione e dell'attività assegnata. Se la task contiene già un Run Plan, i run chiusi restano come sono, e un run nuovo riceve il numero più alto più uno. Una task senza DLV aperti non riceve un Run Plan.
 
 ## 2. Il turno — premesse, recap, domande e proposte intrecciati, blocco unico in coda
 
@@ -345,6 +357,18 @@ La scrittura del blocco segue quattro regole:
 
 `run-task` interpreta l'assenza di bullet `**D{N}**` sotto il blocco come "preflight verificata, nessuna decisione", un caso distinto da "preflight mai eseguita", segnalato dall'assenza del blocco, e da «premessa decaduta», segnalato dall'heading con la dicitura (§0b). Un giro con zero domande e una o più proposte **non rientra** in questo caso: le proposte sono decisioni, vengono mostrate nel turno (§2) e vengono scritte nel blocco come indicato sopra.
 
+### Il Run Plan nel task file
+
+Scrivi le righe della tabella in `## Run Plan`, la sezione che precede `## Deliverables Checklist`. Crea la sezione, con l'intestazione della tabella, se il task file non la contiene. Le risposte dell'utente possono avere aggiunto, tolto o cambiato un DLV: aggiorna prima la checklist, poi i run, e ripresenta il piano come `P{N}` nuova quando la divisione è cambiata (§2g). Nel caso «nessuna ambiguità» scrivi il piano e mostralo nel messaggio finale (§4).
+
+Poi controlla il piano, prima del commit:
+
+```bash
+${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} --plan
+```
+
+Con un exit diverso da zero correggi il piano secondo l'errore stampato: `run-task` rifiuta una task con un Run Plan non valido.
+
 ## 3c. Promozione a 🟢 Ready
 
 Dopo aver scritto le decisioni, promuovi la task allo stato **🟢 Ready**, cioè «preflight fatto, zero codice», il gradino fra `🔵` e `🟡`. Lo stato esiste perché il preflight è un investimento già pagato e, senza un glifo proprio, lo si riconoscerebbe solo aprendo il task file e controllando se `## Decisions` contiene voci.
@@ -378,6 +402,7 @@ Dopo il commit e il push, mostra all'utente:
 ```
 ✅ Preflight completato: ${N} decisioni congelate in ${task_file} — ${D} domande, ${P} proposte non smentite
    📌 Committate e pushate: task(${taskId}): preflight - ${N} decisioni congelate
+   ▶ run 1: DLV1, DLV2 — claude-opus-5-6 high      (una riga per run aperto)
    Pronta per /loom-works:run-task
 ```
 
@@ -385,7 +410,7 @@ Dopo il commit e il push, mostra all'utente:
 
 - **Non esegue codice**: il preflight fissa le decisioni, e l'implementazione resta affidata a `run-task`.
 - **Idempotenza parziale**: una nuova esecuzione del preflight su una task aggiunge un nuovo blocco datato e lascia intatto lo storico delle decisioni. Ogni esecuzione crea il proprio commit dedicato.
-- **Task piccole / nessuna ambiguità**: se l'analisi (step 1) non rileva ambiguità reali, salta l'intero step 2, **recap compreso**, ma **scrivi comunque il marker** in `## Decisions` (step 3, caso nessuna ambiguità) e committalo (step 4, messaggio `nessuna ambiguità`). Con il marker `run-task` distingue "preflight già passata, niente da decidere" da "preflight mai eseguita". Mostra: `🛫 Nessuna ambiguità rilevata — marker registrato. Task pronta per run-task.`
+- **Task piccole / nessuna ambiguità**: se l'analisi (step 1) non rileva ambiguità reali, salta l'intero step 2, **recap compreso**, ma **scrivi comunque il Run Plan e il marker** in `## Decisions` (step 3, caso nessuna ambiguità) e committalo (step 4, messaggio `nessuna ambiguità`). Con il marker `run-task` distingue "preflight già passata, niente da decidere" da "preflight mai eseguita". Mostra: `🛫 Nessuna ambiguità rilevata — marker registrato. Task pronta per run-task.`
   Il recap serve a mettere l'utente in condizione di prendere una decisione: senza domande non ha scopo, e nel caso più frequente aggiungerebbe solo testo superfluo. Chi vuole il quadro di una task senza decidere nulla può già usare `recap-status-task`.
 - **Lo stato che la sessione annuncia durante l'attesa è `done`, non `ask`**: è una conseguenza nota della scelta di porre le domande in chat, non un difetto da correggere qui. I due hook che aggiornano il badge di compass sono configurati sulla macchina personale (`~/.claude/settings.json`): `Notification` esegue `compass ask` e `Stop` esegue `compass done`. `AskUserQuestion` attivava il primo hook perché sospendeva l'esecuzione, mentre un blocco scritto di domande chiude il turno e attiva il secondo. Nel rollup `error > ask > done > running > idle` un preflight in attesa ha quindi la stessa priorità di una sessione finita, e una priorità inferiore a quella di qualunque altra tab che stia chiedendo un permesso. Questo comportamento non può essere corretto dentro il plugin, perché quegli hook si trovano fuori dal perimetro di famiglia, e per questa ragione il ping TTS dello step 2 resta obbligatorio.
 - **Commit + push automatici**: lo step 4 committa **solo** il task file in un commit dedicato ed esegue il push, come le altre skill task-level. Le decisioni vengono tracciate separatamente dall'implementazione.

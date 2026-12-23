@@ -3,9 +3,10 @@
 # Usage: task-deliverables.sh <task-id> [--scope <spec>]
 #        task-deliverables.sh <task-id> --check <n>
 #        task-deliverables.sh <task-id> --status
+#        task-deliverables.sh <task-id> --plan
 # Env:   PROJECT_ROOT (default: $PWD)
 #
-# The three modes share one parser, because two readings of the checklist diverge at the first task file with an
+# The four modes share one parser, because two readings of the checklist diverge at the first task file with an
 # unexpected form. The orchestrator has the same rules in scripts/orchestrator/deliverables.py, and the deck in its own
 # deliverables.ts. The format is in docs/task-management-technical.md §Il formato di un DLV.
 #
@@ -15,7 +16,12 @@
 #
 # SCOPE: the set of deliverables that a run-task executes, `1,2,6` (list), `3-8` (range) or both, `1,3-5,9`. The numbers
 # are ids. A range selects the ids that exist between its ends, and SCOPE_SKIPPED names the others. Without a spec the
-# scope is every open deliverable. The order of execution is the order of the file, not the order of the spec.
+# scope is every open deliverable of the next run, or of the whole task without a Run Plan. The order of execution is the
+# one of the Run Plan, or of the file without one, and never the order of the spec.
+#
+# RUN PLAN: the rows of `## Run Plan`, `| <n> | DLV<a>, DLV<b> | <model> | <effort> |`. A run is a session with a model
+# and an effort, and it is closed when all its deliverables are checked: the next run is the first one that is not. A
+# section without rows is no plan.
 #
 # HARD ERRORS, never a best effort: a run-task that works on a different set from the one it declared cannot be told
 # from a correct one afterwards. The script stops on
@@ -25,16 +31,25 @@
 #     deliberate change and is visible in the diff
 #   - a deliverable that requires an open one, when the scope does not execute that one before it
 #   - an empty scope
+#   - a Run Plan that is not usable, in the scope mode and in --plan: a malformed row, the number of a run or a
+#     deliverable there twice, an id that does not exist or is retired, an open deliverable in no run, a deliverable
+#     that requires an open one of a later run or of a later place in its run
 #
 # STATUS: the read-only mode, for whoever checks how a run ended. The scope mode cannot do it, because it refuses a
 # deliverable already [x]. After TASK= and TASK_FILE= it prints one line per deliverable, `DLV|<n>|<open|done>|<text>`,
 # and exits 0 also when every deliverable is checked.
+#
+# PLAN: the read-only check of the Run Plan, for whoever has just written it. It prints the rows RUN|… and RUN_NEXT, and
+# RUN_PLAN=none for a task without a plan.
 #
 # Output of the scope mode. The text is always the last field, because it can contain `|`, and it begins with the `req`
 # of the deliverable when there is one. A closed deliverable without an id has `-` as its number.
 #   TASK=T125
 #   TASK_FILE=/abs/path/T125-slug.md
 #   SCOPE_SPEC=3-6
+#   RUN|2|open|4,3|claude-opus-5-6|high     (one per run, only with a Run Plan; an empty cell is empty)
+#   RUN_NEXT=2                              (only with a Run Plan; empty when every run is closed)
+#   SCOPE_RUNS=2                            (only with a Run Plan: the runs that the scope touches)
 #   DLV|1|done|out|**Referto sul regime attuale** — ...
 #   DLV|3|open|in|req DLV1 · **Modello del regime** — ...
 #   SCOPE_SKIPPED=5          (only when a range contains ids that do not exist)
@@ -46,6 +61,7 @@
 SCOPE_SPEC=""
 CHECK_NUMBER=""
 STATUS_REQUESTED=""
+PLAN_REQUESTED=""
 TASK_ID_ARG=""
 
 fail_with() {  # <message> [<detail line>...]
@@ -60,6 +76,7 @@ while [[ $# -gt 0 ]]; do
         --scope) SCOPE_SPEC="$2"; shift 2 ;;
         --check) CHECK_NUMBER="$2"; shift 2 ;;
         --status) STATUS_REQUESTED=1; shift ;;
+        --plan) PLAN_REQUESTED=1; shift ;;
         -*) fail_with "unknown option: $1" ;;
         *) TASK_ID_ARG="$1"; shift ;;
     esac
@@ -67,6 +84,7 @@ done
 
 [[ -z "$SCOPE_SPEC" || -z "$CHECK_NUMBER" ]] || fail_with "--scope and --check are two different modes"
 [[ -z "$STATUS_REQUESTED" || -z "${SCOPE_SPEC}${CHECK_NUMBER}" ]] || fail_with "--status takes neither --scope nor --check"
+[[ -z "$PLAN_REQUESTED" || -z "${SCOPE_SPEC}${CHECK_NUMBER}${STATUS_REQUESTED}" ]] || fail_with "--plan takes no other mode"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../utils/lib.sh
@@ -76,12 +94,27 @@ RESOLVED="$(lw_resolve_task "$TASK_ID_ARG")" || exit 2
 eval "$RESOLVED"
 
 # One record per line: `item|<line>|<open|done>|<number or empty>|<required ids, or ? when malformed>|<text>`, or
-# `retired|<ids, or ? when malformed>`.
+# `retired|<ids, or ? when malformed>`, or `run|<line>|<n>|<ids>|<model>|<effort>`, with `run|<line>|?` when malformed.
 mapfile -t CHECKLIST_RECORDS < <(awk '
     { sub(/\r$/, "") }
     /^## / {
         inside = ($0 ~ /^## Deliverables Checklist/)
+        inside_plan = ($0 ~ /^## Run Plan/)
         next
+    }
+    inside_plan && /^[ \t]*\|/ {
+        row = $0
+        sub(/^[ \t]*\|/, "", row)
+        sub(/\|[ \t]*$/, "", row)
+        cell_count = split(row, cells, "|")
+        for (i = 1; i <= cell_count; i++) gsub(/^[ \t]+|[ \t]+$/, "", cells[i])
+        if (cells[1] == "Run" || cells[1] ~ /^:?-+:?$/) next
+        is_valid = (cell_count == 4 && cells[1] ~ /^[1-9][0-9]*$/ && cells[2] ~ /^DLV[1-9][0-9]*(, *DLV[1-9][0-9]*)*$/)
+        is_valid = is_valid && (cells[3] == "" || cells[3] ~ /^[A-Za-z0-9][][A-Za-z0-9._:\/@-]*$/)
+        is_valid = is_valid && cells[4] ~ /^(low|medium|high|xhigh|max)?$/
+        if (!is_valid) { print "run|" NR "|?"; next }
+        gsub(/[^0-9,]/, "", cells[2])
+        printf "run|%d|%s|%s|%s|%s\n", NR, cells[1], cells[2], cells[3], cells[4]
     }
     inside && /^Retired:/ {
         ids = substr($0, 9)
@@ -119,9 +152,11 @@ ITEM_ROWS=()
 HIGHEST_ID=0
 PROBLEMS=()
 LINES_WITHOUT_ID=()
+RUN_RECORDS=()
 
 for checklist_record in "${CHECKLIST_RECORDS[@]}"; do
     IFS='|' read -r record_kind line_number item_state dlv_number required_ids item_text <<< "$checklist_record"
+    if [[ "$record_kind" == run ]]; then RUN_RECORDS+=("$checklist_record"); continue; fi
     if [[ "$record_kind" == retired ]]; then
         [[ "$line_number" != "?" ]] || { PROBLEMS+=("malformed line \`Retired:\` (expected \`Retired: DLV8, DLV9\`)"); continue; }
         for retired_id in ${line_number//,/ }; do
@@ -180,6 +215,62 @@ if [[ -n "$STATUS_REQUESTED" ]]; then
     exit 0
 fi
 
+# The Run Plan. PLAN_ORDER has its deliverables in the order of execution, and RUN_OF the run of each one.
+declare -A RUN_OF=() RUN_LINE_OF=()
+PLAN_ORDER=()
+RUN_ROWS=()
+NEXT_RUN=""
+
+read_run_plan() {
+    local plan_problems=() run_record line_number run_number run_ids run_model run_effort dlv_number run_state required_id
+    for run_record in "${RUN_RECORDS[@]}"; do
+        IFS='|' read -r _ line_number run_number run_ids run_model run_effort <<< "$run_record"
+        if [[ "$run_number" == "?" ]]; then
+            plan_problems+=("malformed row at line ${line_number} (expected \`| 2 | DLV3, DLV4 | claude-opus-5-6 | high |\`)")
+            continue
+        fi
+        [[ -z "${RUN_LINE_OF[$run_number]:-}" ]] \
+            || plan_problems+=("run ${run_number} is there twice, at lines ${RUN_LINE_OF[$run_number]} and ${line_number}")
+        RUN_LINE_OF["$run_number"]="$line_number"
+        run_state=done
+        for dlv_number in ${run_ids//,/ }; do
+            if [[ -n "${IS_RETIRED[$dlv_number]:-}" ]]; then
+                plan_problems+=("run ${run_number} contains DLV${dlv_number}, which is retired")
+            elif [[ -z "${STATE_OF[$dlv_number]:-}" ]]; then
+                plan_problems+=("run ${run_number} contains DLV${dlv_number}, which is not in the list")
+            elif [[ -n "${RUN_OF[$dlv_number]:-}" ]]; then
+                plan_problems+=("DLV${dlv_number} is in the runs ${RUN_OF[$dlv_number]} and ${run_number}")
+            else
+                RUN_OF["$dlv_number"]="$run_number"
+                PLAN_ORDER+=("$dlv_number")
+                [[ "${STATE_OF[$dlv_number]}" == done ]] || run_state=open
+            fi
+        done
+        [[ "$run_state" == done || -n "$NEXT_RUN" ]] || NEXT_RUN="$run_number"
+        RUN_ROWS+=("${run_number}|${run_state}|${run_ids}|${run_model}|${run_effort}")
+    done
+    local -A placed_before=()
+    for dlv_number in "${PLAN_ORDER[@]}"; do
+        if [[ "${STATE_OF[$dlv_number]}" == open ]]; then
+            for required_id in ${REQUIRED_BY[$dlv_number]//,/ }; do
+                [[ "${STATE_OF[$required_id]}" == done || -n "${placed_before[$required_id]:-}" ]] \
+                    || plan_problems+=("DLV${dlv_number} requires DLV${required_id}, which the plan executes later")
+            done
+        fi
+        placed_before["$dlv_number"]=1
+    done
+    for dlv_number in "${FILE_ORDER[@]}"; do
+        [[ "${STATE_OF[$dlv_number]}" == done || -n "${RUN_OF[$dlv_number]:-}" ]] \
+            || plan_problems+=("DLV${dlv_number} is open and in no run")
+    done
+    (( ${#plan_problems[@]} == 0 )) || fail_with "'## Run Plan' of ${TASK_FILE} is not usable:" "${plan_problems[@]}"
+}
+
+print_run_plan() {
+    printf 'RUN|%s\n' "${RUN_ROWS[@]}"
+    echo "RUN_NEXT=${NEXT_RUN}"
+}
+
 # An id named alone, by --check or by the spec, that the list does not contain.
 fail_unknown_id() {  # <number>
     [[ -z "${IS_RETIRED[$1]:-}" ]] || fail_with "DLV$1 of ${TASK_ID} is retired"
@@ -197,6 +288,22 @@ if [[ -n "$CHECK_NUMBER" ]]; then
     echo "-> DLV${CHECK_NUMBER} checked: ${TEXT_OF[$CHECK_NUMBER]}"
     exit 0
 fi
+
+(( ${#RUN_RECORDS[@]} == 0 )) || read_run_plan
+
+if [[ -n "$PLAN_REQUESTED" ]]; then
+    echo "TASK=${TASK_ID}"
+    echo "TASK_FILE=${TASK_FILE}"
+    if (( ${#RUN_RECORDS[@]} == 0 )); then echo "RUN_PLAN=none"; else print_run_plan; fi
+    exit 0
+fi
+
+# A deliverable closed before the plan was written is in no run: it comes first, and only a spec can name it.
+EXECUTION_ORDER=()
+for dlv_number in "${FILE_ORDER[@]}"; do
+    [[ -n "${RUN_OF[$dlv_number]:-}" ]] || EXECUTION_ORDER+=("$dlv_number")
+done
+EXECUTION_ORDER+=("${PLAN_ORDER[@]}")
 
 declare -A IN_SCOPE=()
 SCOPE_ORDER=()
@@ -223,9 +330,9 @@ if [[ -n "$SCOPE_SPEC" ]]; then
     done
 fi
 
-for dlv_number in "${FILE_ORDER[@]}"; do
+for dlv_number in "${EXECUTION_ORDER[@]}"; do
     if [[ -z "$SCOPE_SPEC" ]]; then
-        [[ "${STATE_OF[$dlv_number]}" == open ]] || continue
+        [[ "${STATE_OF[$dlv_number]}" == open && "${RUN_OF[$dlv_number]:-}" == "$NEXT_RUN" ]] || continue
         IN_SCOPE["$dlv_number"]=1
     fi
     [[ -n "${IN_SCOPE[$dlv_number]:-}" ]] || continue
@@ -247,7 +354,7 @@ for dlv_number in "${SCOPE_ORDER[@]}"; do
         [[ "${STATE_OF[$required_id]}" == open && -z "${DONE_BEFORE[$required_id]:-}" ]] || continue
         [[ -z "${IN_SCOPE[$required_id]:-}" ]] \
             || fail_with "DLV${dlv_number} requires DLV${required_id}, which the file lists after it" \
-                "The deliverables are executed in the order of the file: move DLV${required_id} above DLV${dlv_number}."
+                "Without a Run Plan the deliverables are executed in the order of the file: move DLV${required_id} above DLV${dlv_number}."
         fail_with "DLV${dlv_number} requires DLV${required_id}, which is open and out of the scope" \
             "Add DLV${required_id} to the scope, or execute it first."
     done
@@ -256,7 +363,13 @@ done
 
 echo "TASK=${TASK_ID}"
 echo "TASK_FILE=${TASK_FILE}"
-echo "SCOPE_SPEC=${SCOPE_SPEC:-(none: every open deliverable)}"
+if [[ -z "$NEXT_RUN" ]]; then
+    echo "SCOPE_SPEC=${SCOPE_SPEC:-(none: every open deliverable)}"
+else
+    echo "SCOPE_SPEC=${SCOPE_SPEC:-(none: the open deliverables of run ${NEXT_RUN})}"
+    print_run_plan
+    printf 'SCOPE_RUNS=%s\n' "$(for dlv_number in "${SCOPE_ORDER[@]}"; do echo "${RUN_OF[$dlv_number]}"; done | uniq | paste -sd,)"
+fi
 for item_row in "${ITEM_ROWS[@]}"; do
     IFS='|' read -r dlv_number item_state _ <<< "$item_row"
     scope_side=out

@@ -61,8 +61,8 @@ Ogni componente legge da sé la propria dichiarazione e il file utente, e non im
 | --- | --- |
 | `chat` | la sessione senza task, e la task aperta senza un prompt |
 | `preflight` | `preflight` |
-| `run-judgment` | `run` senza un Run Plan, perché il deck non conosce le caratteristiche dei DLV e applica la riga più esigente |
-| `run-code`, `run-mechanical` | nessuna: le assegna il Run Plan |
+| `run-judgment` | `run` senza un Run Plan, o con una cella vuota: il deck non conosce le caratteristiche dei DLV e applica la riga più esigente |
+| `run-code`, `run-mechanical` | nessuna: il preflight ne scrive i valori nel Run Plan, secondo `run-directives.md` |
 | `recap-checkpoint` | `recap`, `recap-task`, `recap-epic` e `checkpoint` |
 | `orchestrator` | `orchestrator` |
 | `create-task` | la task creata dal deck |

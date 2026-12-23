@@ -46,6 +46,7 @@ if [ -n "$f" ] && [ -f "$f" ]; then
     sub(/^[ \t]+/, "", n)
     if (n ~ /^description/)         return "Description"
     if (n ~ /^acceptance/)          return "Acceptance Criteria"
+    if (n ~ /^run plan/)            return "Run Plan"
     if (n ~ /^deliverables/)        return "Deliverables Checklist"
     if (n ~ /^materiale/)           return "Materiale"
     if (n ~ /^decision/)            return "Decisions"
@@ -63,7 +64,7 @@ if [ -n "$f" ] && [ -f "$f" ]; then
   }
   BEGIN {
     nsec = 0
-    nprio = split("Acceptance Criteria|Deliverables Checklist|Materiale|Decisions|Dependencies|Implementation Notes|Testing Notes|Prod Validation|Progress Log", prio, "|")
+    nprio = split("Acceptance Criteria|Run Plan|Deliverables Checklist|Materiale|Decisions|Dependencies|Implementation Notes|Testing Notes|Prod Validation|Progress Log", prio, "|")
   }
   /^## / {
     nsec++

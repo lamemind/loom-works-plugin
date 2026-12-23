@@ -43,17 +43,17 @@ Ogni deliverable ha un **id**, `DLV<n>`, scritto dopo la checkbox, e i numeri de
 ${CLAUDE_PLUGIN_ROOT}/scripts/task/task-deliverables.sh ${taskId} [--scope "1,3-5"]
 ```
 
-- **Nessun perimetro eseguibile nelle Note utente** → invoca lo script senza `--scope`: il perimetro eseguibile comprende **tutti i DLV ancora `[ ]`**, nell'ordine del file.
+- **Nessun perimetro eseguibile nelle Note utente** → invoca lo script senza `--scope`: il perimetro eseguibile comprende i DLV aperti del **run successivo** del `## Run Plan`, cioè del primo run che ne ha, e il run si ferma dopo il suo ultimo DLV, anche quando nella task restano altri DLV aperti. Senza Run Plan comprende **tutti i DLV ancora `[ ]`**, nell'ordine del file.
 - **Perimetro eseguibile dichiarato** → convertilo in una spec: una lista `1,2,6`, un range `3-8` o una combinazione dei due, `1,3-5,9`. «Fermati al 4» su una task ai primi DLV diventa `1-4`.
 
-Lo script stampa una riga per ogni deliverable, `DLV|<n>|open⎪done|in⎪out|<testo>`, più `SCOPE_RESOLVED`, cioè i DLV nell'ordine di esecuzione, e `SCOPE_COUNT`. Il testo è l'ultimo campo perché può contenere `|`, e comincia con `req DLV<n>` quando il DLV dipende da altri DLV. La riga `SCOPE_SKIPPED` elenca gli id ritirati compresi in un range: riportali nella dichiarazione di apertura.
+Lo script stampa una riga per ogni deliverable, `DLV|<n>|open⎪done|in⎪out|<testo>`, più `SCOPE_RESOLVED`, cioè i DLV nell'ordine di esecuzione, e `SCOPE_COUNT`. Con un Run Plan l'ordine è quello del piano, e lo script stampa anche `SCOPE_RUNS`, cioè i run a cui appartengono i DLV, e una riga `RUN|…` per ogni run. Il testo è l'ultimo campo perché può contenere `|`, e comincia con `req DLV<n>` quando il DLV dipende da altri DLV. La riga `SCOPE_SKIPPED` elenca gli id ritirati compresi in un range: riportali nella dichiarazione di apertura.
 
-**Con un exit non-zero fermati e riporta l'errore all'utente.** Lo script rifiuta un DLV aperto senza id, un id inesistente o ritirato, una spec malformata, un perimetro eseguibile vuoto, un DLV che dipende da un DLV aperto non eseguito prima, e un DLV già `[x]` nominato esplicitamente: un deliverable completato non viene mai rieseguito, nemmeno quando è l'unico richiesto, e per rifarlo davvero l'utente toglie la spunta a mano. Non ripiegare su «eseguo quello che ho capito»: un run-task che lavora su un insieme diverso da quello annunciato è indistinguibile a valle da uno corretto.
+**Con un exit non-zero fermati e riporta l'errore all'utente.** Lo script rifiuta un DLV aperto senza id, un id inesistente o ritirato, una spec malformata, un perimetro eseguibile vuoto, un DLV che dipende da un DLV aperto non eseguito prima, un Run Plan non valido, e un DLV già `[x]` nominato esplicitamente: un deliverable completato non viene mai rieseguito, nemmeno quando è l'unico richiesto, e per rifarlo davvero l'utente toglie la spunta a mano. Non ripiegare su «eseguo quello che ho capito»: un run-task che lavora su un insieme diverso da quello annunciato è indistinguibile a valle da uno corretto.
 
 **Dichiara il perimetro eseguibile in apertura**, prima di aprire qualunque file di lavoro; la dichiarazione è il contratto con chi ti ha invocato:
 
 ```
-🎯 Perimetro eseguibile: DLV 3, 5, 6 di 8
+🎯 Perimetro eseguibile: run 2 — DLV 3, 5, 6 di 8
    ▶ DLV3 <maniglia>
    ▶ DLV5 <maniglia>
    ▶ DLV6 <maniglia>
@@ -126,7 +126,7 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "$(say_id ${task
 
 In caso di blocco reale: `say_auto "$(say_id ${taskId}) blocked"`.
 
-Poi riporta quali DLV sono chiusi e quali restano aperti nel task file, e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log).
+Poi riporta quali DLV sono chiusi e quali restano aperti nel task file, e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log). Quando il Run Plan contiene un altro run aperto, indica il suo numero e i suoi DLV: viene eseguito in una conversazione nuova, dopo il checkpoint, e mai in questa.
 
 **La riga di chiusura.** Quando ogni DLV del perimetro eseguibile è stato spuntato e committato, scrivi in fondo al report la riga `✅ Run completato`, da sola, e dopo la riga non invocare altri strumenti. Quando il run si ferma prima, su un DLV non chiuso o su un commit non riuscito, non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il run come completo solo con la riga e con i DLV del perimetro eseguibile spuntati nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
 

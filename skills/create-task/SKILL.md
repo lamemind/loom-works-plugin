@@ -82,7 +82,7 @@ Output: l'ID completo, pronto all'uso (es: T319, T320). Il prefisso `T` è hardc
 ### 3. Creazione file task
 Crea `{tasks_dir}/${TASK_ID}-${taskName}.md` usando il template `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`.
 
-Ogni deliverable riceve un id, da `DLV1` in avanti: `- [ ] DLV1 · <testo>`. Una dipendenza da altri DLV della task viene scritta fra l'id e il testo, `- [ ] DLV4 · req DLV2, DLV3 · <testo>`, e nel file un DLV segue sempre quelli da cui dipende, perché `run-task` li esegue nell'ordine del file.
+Ogni deliverable riceve un id, da `DLV1` in avanti: `- [ ] DLV1 · <testo>`. Una dipendenza da altri DLV della task viene scritta fra l'id e il testo, `- [ ] DLV4 · req DLV2, DLV3 · <testo>`, e nel file un DLV segue sempre quelli da cui dipende, perché senza un Run Plan `run-task` li esegue nell'ordine del file. La tabella di `## Run Plan` resta senza righe: le scrive il preflight.
 
 Scrivi `**Parent Task**` e `**Work Package**` solo quando il contesto li nomina, anche in YOLO, e altrimenti lascia vuoti i due campi. `Work Package` contiene il puntatore al work package da cui nasce la task, nella forma `<path>#<anchor>`: il path di un file, relativo alla root del progetto, e un'anchor interna al file. loom-works non risolve il puntatore.
 

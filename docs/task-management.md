@@ -49,7 +49,7 @@ Ciclo di vita: `🔵 → 🟢 preflight fatto → 🟡 → ✔️`. Tabella e gr
 ## Task
 
 - `/loom-works:create-task {id} {name}` — crea la task
-- `/loom-works:run-task [{id}] [perimetro eseguibile]` — esegue i DLV aperti, tutti o quelli del perimetro eseguibile (`1,3-5`), con un commit per ogni DLV chiuso
+- `/loom-works:run-task [{id}] [perimetro eseguibile]` — esegue il run successivo del Run Plan, i DLV indicati (`1,3-5`) o tutti quelli aperti, con un commit per DLV chiuso
 - `/loom-works:checkpoint-task [{id}]` — esegue il checkpoint e il commit (task file e lista)
 
 Flusso: `create-task → preflight-task → run-task ⇄ checkpoint-task`. Il preflight è obbligatorio a Size L; alle altre Size si esegue quando emergono dubbi di design.
@@ -62,7 +62,7 @@ Flusso: `create-task → preflight-task → run-task ⇄ checkpoint-task`. Il pr
 
 ### Detached (più task in parallelo, stesso worktree)
 
-Il worktree ospita N task in parallelo, una per sessione, e ne derivano due regole:
+Il worktree ospita N task in parallelo, una per sessione, con due regole:
 
 - **Nessuna analisi del diff** al checkpoint: il diff del worktree includerebbe anche il lavoro delle altre task. I deliverable chiusi si ricavano dal contesto della conversazione.
 - **Ogni commit dichiara la propria pathspec**: la lista dei file viene passata allo script, e lo stage altrui resta intatto. Un `git add -A` includerebbe il lavoro delle altre sessioni, e la contaminazione emergerebbe solo dopo il push.
@@ -71,7 +71,7 @@ Ogni sessione lavora su una sola task. Due task che modificano gli stessi file, 
 
 ## Task Folder
 
-La task folder contiene il materiale di una task, e il suo nome segue lo schema `.YY-MM-DD-{slug}`. **La folder sta sempre nella project root**, mai nella cartella dei task file, che contiene solo file `.md`.
+La task folder contiene il materiale di una task, e il suo nome segue lo schema `.YY-MM-DD-{slug}`. **La folder sta sempre nella project root**, mai nella cartella dei task file, riservata ai file `.md`.
 
 - **Assegnata, non creata**: `create-task` e lo script `set-task-folder.sh` scrivono il campo `**Folder**:` senza creare la directory, che nasce con il primo file scritto.
 - **Temporanea, come il task file**: la prune delle task chiuse elimina task file, folder e riga della lista. Un oggetto utile anche dopo la task va spostato fuori dalla folder prima della chiusura, e nessun file durevole punta dentro una task folder o a un task file. 💎 su una voce di `## Materiale` marca un oggetto ancora da spostare: `checkpoint-task` non chiude la task finché l'oggetto resta nella folder.
