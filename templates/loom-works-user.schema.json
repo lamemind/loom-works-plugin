@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lamemind.dev/loom-works-user.schema.json",
+  "title": "loom-works user choices",
+  "description": "The choices of the user for every project of this machine, in ~/.claude/loom-works/loom-works-user.json. The page of cockpit writes it. Format and precedence: docs/activity-models.md of the loom-works plugin.",
+  "type": "object",
+  "properties": {
+    "activities": {
+      "type": "object",
+      "description": "Id of the component, then id of the activity, then the values that replace its defaults.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "model": { "$ref": "loom-activities.schema.json#/definitions/model" },
+            "effort": { "$ref": "loom-activities.schema.json#/definitions/effort" }
+          }
+        }
+      }
+    }
+  }
+}
