@@ -521,6 +521,8 @@ def check_steps(plan, state, result):
         if task["checklist"].missing_ids and is_open(state, member.id):
             result.diffs.append(("dlv", member.id, f"{task['checklist'].missing_ids} DLV aperti senza id: run-task "
                                                    "rifiuta la task finché migrate-deliverable-ids.sh non li scrive"))
+        elif is_open(state, member.id):
+            check_run_scope(member, task, result)
         if member.step is None or not is_open(state, member.id):
             continue
         if member.step == "preflight" and task["preflight"] == "ok":
@@ -532,6 +534,27 @@ def check_steps(plan, state, result):
             result.diffs.append(("passo", member.id, "run-task rifiuta il run senza un preflight valido"))
         elif member.step == "checkpoint" and task["next"] == "preflight":
             result.diffs.append(("passo", member.id, "checkpoint su un membro senza preflight valido"))
+
+
+def check_run_scope(member, task, result):
+    """The Run Plan of an open member, which `run-task` refuses when it is not valid, and the field `dlv`: a run of the
+    orchestrator can be narrower than a run of the plan, and never wider."""
+    checklist, run_plan = task["checklist"], task["run_plan"]
+    if run_plan.problems:
+        result.diffs.append(("dlv", member.id, f"Run Plan non valido, run-task rifiuta la task: {'; '.join(run_plan.problems)}"))
+        return
+    if member.dlv is None:
+        return
+    open_numbers = [number for number in member.dlv.numbers_in(checklist) if not checklist.marks[number]]
+    touched_runs = run_plan.runs_of(open_numbers)
+    if len(touched_runs) > 1:
+        result.diffs.append(("dlv", member.id, f"{member.dlv.text}: contiene DLV dei run "
+                                               f"{', '.join(map(str, touched_runs))} del Run Plan, e un run solo è ammesso"))
+        return
+    execution_order = [number for planned in run_plan.runs.values() for number in planned]
+    for number, required in member.dlv.blocked_ids(checklist, execution_order):
+        result.diffs.append(("dlv", member.id, f"{member.dlv.text}: DLV{number} dipende da DLV{required}, che è aperto e "
+                                               "non viene eseguito prima"))
 
 
 def plan_commit(project_root, path, result):

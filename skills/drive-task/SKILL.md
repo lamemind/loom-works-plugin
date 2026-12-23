@@ -131,7 +131,7 @@ loom-deck-headless open <TaskID> <passo> [<spec>] --context - --root "<PROJECT_R
 CONTESTO
 ```
 
-`<spec>` va solo su un run, e solo quando l'utente ha dichiarato un perimetro eseguibile: è la spec tradotta in §0, che `open` passa a `run-task` come il tasto del deck. Senza, il run esegue tutti i DLV aperti. L'heredoc fra apici tiene backtick, apici e `$` come testo. `open` compone titolo, modello e binding come il tasto del deck, scrive il binding nel sidecar prima del processo — la conversazione compare nel deck sotto la sua task — e toglie da sé l'ambiente di questa conversazione.
+`<spec>` viene aggiunta solo a un run, e solo quando l'utente ha dichiarato un perimetro eseguibile: è la spec tradotta in §0, che `open` inoltra a `run-task` come il tasto del deck. Senza, il run esegue il run successivo del Run Plan, con il suo modello e il suo effort, oppure tutti i DLV aperti quando la task non ha un Run Plan. L'heredoc fra apici conserva backtick, apici e `$` come testo. `open` compone titolo, modello e binding come il tasto del deck, scrive il binding nel sidecar prima del processo — la conversazione compare nel deck sotto la sua task — e rimuove da sé l'ambiente di questa conversazione.
 
 - **Uscita `0`** → le righe portano `sessionId:` e `titolo:`. Scrivi subito lo stato (§Lo stato su disco), con la testa `Stato: aperto · SID`, poi aspetta la fine del turno (§4).
 - **Uscita `1`** → rifiuto, col motivo su stderr: riportalo e fermati, senza ritentare.

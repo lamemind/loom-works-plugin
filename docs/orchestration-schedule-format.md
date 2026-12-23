@@ -62,7 +62,7 @@ Una voce di `membri`:
 | `passo` | `preflight` · `run` · `checkpoint` | il passo indicato dai file | il passo da cui il membro parte in questo giro |
 | `dopo` | lista di stringhe | `[]` | le task che il membro aspetta, per ogni suo passo |
 | `risorse` | lista di stringhe | `[]` | ciò che il ciclo di lavoro del membro occupa |
-| `dlv` | `"1,3-5"` | tutti i DLV aperti | i DLV del prossimo run del membro, indicati con il numero del loro id |
+| `dlv` | `"1,3-5"` | il run successivo del Run Plan, o tutti i DLV aperti | i DLV del prossimo run del membro, indicati con il numero del loro id |
 | `umano` | `true` · `false` | `false` | l'umano segue il membro |
 
 ### `passo`
@@ -93,7 +93,9 @@ Una collisione descritta nella prosa diventa una risorsa in comune o un `dopo` f
 
 Il campo indica il perimetro eseguibile del prossimo run del membro, con la grammatica di `run-task`: una lista come `1,2,6` e un intervallo come `3-8`, combinabili fra loro. I numeri sono quelli degli id, e un intervallo comprende gli id esistenti fra i suoi estremi. Il campo viene usato quando un altro membro aspetta un DLV preciso (`"dopo": ["T21:2"]`): il primo ciclo esegue solo quel DLV, e il membro dipendente parte prima che il membro finisca.
 
-Lo script esegue il run sui DLV del campo ancora aperti. Quando sono tutti chiusi, il campo è consumato e i run successivi eseguono tutti i DLV aperti, finché l'orchestrator non scrive un nuovo perimetro eseguibile.
+Lo script esegue il run sui DLV del campo ancora aperti. Quando sono tutti chiusi, il campo è consumato e i run successivi seguono il Run Plan del membro, o eseguono tutti i DLV aperti se il membro non ne ha uno, finché l'orchestrator non scrive un nuovo perimetro eseguibile.
+
+**Il campo può restringere un run del Run Plan, e mai allargarlo**: i suoi DLV aperti appartengono a un solo run. Il campo non contiene un DLV che dipende da un DLV aperto, quando il run non esegue quella dipendenza prima.
 
 ### `umano`
 
@@ -118,7 +120,7 @@ L'umano segue il membro: lo script non apre passi sul membro, gli eventi del mem
 3. **I membri**: le voci del piano corrispondono ai membri restituiti dal lettore, senza un membro in più o in meno. Un membro dichiarato senza task file (`TASK_MEMBER_MISSING`) conta fra i membri, e così un membro di un repo che il registro dei progetti non risolve (`TASK_MEMBER_UNRESOLVED`); quest'ultimo produce anche un avviso, perché non parte, chi lo aspetta resta fermo e gli altri membri partono.
 4. **Il `dopo`**: ogni task nominata esiste, nel suo repo quando è preceduta dall'`id` di un altro progetto, e una task di un repo che il registro non risolve produce un avviso; un perimetro eseguibile nomina solo DLV che la task contiene; ogni dipendenza dichiarata da un membro aperto verso un altro membro aperto — in `## Dependencies` o nel grafo di `tasks.md`, cioè nelle righe `DEPS` di `perimeter.py tree` — compare nel suo `dopo`, con la task o con `*`. Lo script legge l'ordine solo dal piano: una dipendenza aggiunta a un task file dopo la stesura del piano farebbe partire il membro troppo presto.
 5. **Le risorse**: due membri aperti con un path in comune che almeno uno dei due scrive — le righe `CONFLICT … materiale` di `perimeter.py tree` — condividono una risorsa o hanno un `dopo` fra loro.
-6. **Il `dlv`** di un membro nomina solo DLV che il membro contiene, e un id ritirato non è valido. Un membro aperto non contiene DLV aperti senza id, perché `run-task` li rifiuta: gli id vengono scritti da `scripts/task/migrate-deliverable-ids.sh`.
+6. **Il `dlv`** di un membro nomina solo DLV che il membro contiene, e un id ritirato non è valido. I suoi DLV aperti appartengono a un solo run del Run Plan, e nessuno dipende da un DLV aperto che il run non esegue prima. Il Run Plan di un membro aperto supera il controllo di `run-task`. Un membro aperto non contiene DLV aperti senza id, perché `run-task` li rifiuta: gli id vengono scritti da `scripts/task/migrate-deliverable-ids.sh`.
 7. **Il `passo`**: un `run` che `run-task` rifiuterebbe, o un `checkpoint` su un membro senza preflight valido, sono bloccanti; un passo che i file hanno superato produce un avviso.
 8. **I cicli**: non esiste un gruppo di membri aperti che si aspettano a vicenda, direttamente o attraverso altri membri. Gli archi provengono da `## Dependencies` e dal grafo di `tasks.md` — gli stessi delle righe `CYCLE` di `perimeter.py tree` — e dal `dopo` del piano, dove `*` è un arco verso ogni altro membro aperto e una voce `T<n>:<dlv>` conta finché quei DLV restano aperti. In presenza di un ciclo lo script non lancia nessun membro e il giro non finisce; un membro chiuso rompe il ciclo. `verify` stampa un `DIFF` per gruppo, con le fonti degli archi.
 9. **Le dipendenze che non si risolvono**: una dipendenza di un membro aperto verso un id senza riga nel `tasks.md` del suo repo, verso un `<id>·T<n>` di un progetto che il registro non conosce, o scritta nella forma con lo spazio — le righe `WARN` di `perimeter.py tree` — produce un avviso. La dipendenza resta aperta e il membro non parte; lo script avvia il giro sugli altri membri e, quando non resta altro da lanciare, sveglia l'orchestrator con `fermo`, che nomina l'id.

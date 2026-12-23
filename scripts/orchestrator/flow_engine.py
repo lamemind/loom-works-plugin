@@ -631,7 +631,8 @@ class Engine:
             checklist = flow_deck.read_checklist(self.repos, member.id)
             open_dlv = checklist.open_numbers
             chosen = [number for number in member.dlv.numbers_in(checklist) if number in open_dlv] if member.dlv else []
-            dlv = chosen or open_dlv
+            # the numbers that `run-task` executes without a scope: the next run of the plan, or every open deliverable
+            dlv = chosen or flow_deck.read_run_plan(self.repos, member.id, checklist).next_numbers() or open_dlv
             spec = deliverables.format_numbers(chosen) if chosen else None
         step = self.write("passo", membro=member.id, passo=kind, fase="in apertura", dlv=dlv,
                           avanzamenti=flow_deck.progress_entries(self.repos, member.id))

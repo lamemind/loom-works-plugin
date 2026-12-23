@@ -196,6 +196,10 @@ def read_checklist(repos, task_id):
     return deliverables.Checklist(perimeter.section_lines(task_lines(repos, task_id) or [], "Deliverables Checklist"))
 
 
+def read_run_plan(repos, task_id, checklist):
+    return deliverables.RunPlan(perimeter.section_lines(task_lines(repos, task_id) or [], "Run Plan"), checklist)
+
+
 def progress_entries(repos, task_id):
     """Quanti `### Avanzamento N` porta il task file: la prova su disco che un
     checkpoint ha registrato il suo giro."""

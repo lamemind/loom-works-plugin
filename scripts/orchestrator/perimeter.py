@@ -389,7 +389,7 @@ def read_task(repos, reference, overviews):
     progress, title = overview.get(task_refs.task_number(reference), ("?", ""))
     task = {"id": reference, "prog": normalize_glyph(progress) or "?", "title": title,
             "file": None, "size": "?", "preflight": "none", "unresolved": root is None,
-            "dlv": [0, 0], "checklist": deliverables.Checklist(), "ac": [0, 0], "deps": [], "spaced": [],
+            "dlv": [0, 0], "checklist": deliverables.Checklist(), "run_plan": None, "ac": [0, 0], "deps": [], "spaced": [],
             "materiale": [], "read_only": set()}
     path = repos.find_task_file(reference)
     if path is None:
@@ -404,6 +404,7 @@ def read_task(repos, reference, overviews):
     checklist = deliverables.Checklist(section_lines(lines, "Deliverables Checklist"))
     criteria = deliverables.Checklist(section_lines(lines, "Acceptance Criteria"))
     task["checklist"] = checklist
+    task["run_plan"] = deliverables.RunPlan(section_lines(lines, "Run Plan"), checklist)
     task["dlv"] = [checklist.checked_count, checklist.total_count]
     task["ac"] = [criteria.checked_count, criteria.total_count]
     task["deps"], task["spaced"] = declared_dependencies(lines, repos, task_refs.project_of(reference))
