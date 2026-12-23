@@ -2,7 +2,6 @@
 name: create-task
 description: Create a new task in the project task list with automation-ready metadata.
 allowed-tools: Bash(*), Read, Write, Edit, AskUserQuestion
-model: opus
 ---
 **Lista delle task** — primo passo, prima di ogni altra cosa:
 

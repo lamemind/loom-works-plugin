@@ -2,7 +2,6 @@
 name: init
 description: Minimal bootstrap of the loom-works structure on the current project.
 allowed-tools: Bash(*), Read, Write, Edit, AskUserQuestion
-model: sonnet
 ---
 
 Inizializza un progetto vergine (o verifica/ripara un progetto esistente) creando la struttura minima che le altre skill loom-works richiedono.

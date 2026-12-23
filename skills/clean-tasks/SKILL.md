@@ -2,7 +2,6 @@
 name: clean-tasks
 description: Clean tasks on demand — by ID (T15), range (T15-T20 / T15-20), or age ("older than N days"). Removes task file, dot-prefixed folder, and tasks.md row, one commit per task. A task whose folder holds material marked 💎 in ## Materiale is refused and stays whole; with --ignored-files skip, so does a task whose folder holds ignored or untracked files.
 allowed-tools: Bash(*), Read, AskUserQuestion
-model: sonnet
 ---
 
 La skill esegue la prune di task su indicazione diretta. L'operazione è distruttiva ma recuperabile tramite la git history.
