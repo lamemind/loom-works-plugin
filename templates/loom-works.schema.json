@@ -137,8 +137,13 @@
           },
           "model": {
             "type": "string",
-            "enum": ["fable", "opus", "sonnet", "haiku"],
-            "description": "Modello con cui parte la sessione dell'azione."
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@\\[\\]-]*$",
+            "description": "Modello con cui parte la sessione dell'azione: un id completo, per esempio claude-opus-5-6, o un alias. Assente = il valore dell'attività (docs/activity-models.md)."
+          },
+          "effort": {
+            "type": "string",
+            "enum": ["low", "medium", "high", "xhigh", "max"],
+            "description": "Effort con cui parte la sessione dell'azione. Assente = il valore dell'attività (docs/activity-models.md)."
           },
           "prompt": {
             "type": "string",
