@@ -4,7 +4,7 @@ description: Interactive Q&A to freeze design decisions on a task before executi
 allowed-tools: Bash(*), Read, Edit, Glob, AskUserQuestion
 ---
 
-Questa skill è la fase di preparazione che precede `run-task`. Verifica le premesse della task, individua le ambiguità e le sottopone al test di appartenenza: **pone all'utente solo le decisioni che gli spettano** e presenta come **proposte smentibili** quelle che prende da sé. Domande e proposte vengono presentate **in chat, in un turno solo, ognuna sotto il recap del sottosistema che riguarda e di nuovo tutte insieme in un blocco finale**. La skill scrive poi nel task file le risposte e le proposte non smentite come decisioni congelate ed **esegue immediatamente il commit** del task file, così le decisioni restano registrate separatamente dall'implementazione.
+Questa skill è la fase di preparazione che precede `run-task`. Verifica le premesse della task, individua le ambiguità e le sottopone al test di appartenenza: **pone all'utente solo le decisioni che gli spettano** e presenta come **proposte smentibili** quelle che prende da sé. Domande e proposte vengono presentate **in chat, in un turno solo, ognuna sotto il recap del sottosistema che riguarda e di nuovo tutte insieme in un blocco finale**. Prima di fermarsi la skill scrive nel task file, in `## Awaiting Answer`, ciò che aspetta l'umano (§2). Dopo la risposta scrive nel task file le risposte e le proposte non smentite come decisioni congelate ed **esegue immediatamente il commit** del task file, così le decisioni restano registrate separatamente dall'implementazione.
 
 ## Note utente
 ~~~human
@@ -61,6 +61,16 @@ Se la misura smentisce una premessa su cui si basa più di un DLV, **il prefligh
   - _Nessuna domanda posta. Ricostruire le premesse nel task file, poi rilanciare il preflight._
   ```
 
+- **anche questo turno aspetta l'umano**: aggiungi una voce `W1` in `## Awaiting Answer`, e lascia la modifica al commit del punto seguente:
+
+  ```bash
+  "${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --ask --close-earlier-preflights --no-commit <<'QUESTIONS'
+  - **W1** — ${la premessa smentita, in una frase}
+    - **Recommendation**: ${come ricostruire la premessa, e perché}
+    - **Blocks**: preflight · ${DLV che si basano sulla premessa}
+  QUESTIONS
+  ```
+
 - esegui il **commit del solo task file** (§4, messaggio `task(${taskId}): preflight - premessa decaduta`), **senza alcuna promozione** (§3c non viene eseguito, perché la task non è pronta), poi **termina**.
 
 La ricostruzione delle premesse spetta all'utente, in questa conversazione o in un'altra: per questo lo stato viene scritto nel file e non solo in chat, e un preflight rilanciato in seguito legge il blocco e riparte da qui, non dallo step 1. L'heading contiene `— premessa decaduta` perché in base a questa dicitura `run-task` distingue il blocco, per costruzione, dal marker «nessuna ambiguità», che è anch'esso un blocco datato senza `D{N}`: senza la dicitura, una task fermata davanti a una premessa falsa risulterebbe pronta per `run-task`.
@@ -79,7 +89,7 @@ Leggi tutto il task file e individua i punti in cui l'esecuzione richiederebbe s
 
 Per ogni punto formula una **candidata** concreta e decidibile: la candidata deve nominare la scelta che andrà comunque compiuta durante l'esecuzione, non chiedere un parere generico ("come faresti X?"). Sottoponi poi la candidata al test di appartenenza (§1b), che prevede tre uscite, e a ogni voce ne viene assegnata una sola: **domanda** `D{N}`, quando la risposta dipende da un dato assente dal repo; **proposta** `P{N}`, quando il dato è presente nel repo e la decisione spetta a te, che la dichiari con la sua ragione; **chiusa da una misura**, quando la risposta si ottiene con un conteggio. Nessuna candidata diventa `D{N}` senza aver superato il test: è in base al test, non all'elenco qui sopra, che si stabilisce che cosa viene posto all'utente come domanda. L'elenco indica dove guardare, non che cosa chiedere.
 
-Le domande restano **aperte**: le strade individuate vengono riportate accanto alle domande come materiale citabile per id (§2a), mai come il dominio chiuso delle risposte possibili. Chiudere adesso il dominio obbligherebbe a ricavare tre alternative da una questione che al momento della domanda è ancora aperta, e chi legge tre alternative tende a sceglierne una invece di formularne una quarta. Le proposte, invece, contengono una **scelta**: indicano una strada e la sua ragione, e sono smentibili con una parola.
+Le domande restano **aperte**: le strade individuate vengono riportate accanto alle domande come materiale citabile per id (§2a), mai come il dominio chiuso delle risposte possibili. Ogni domanda riporta anche la strada che consigli e il motivo: l'utente può accettarla con una parola, ma la decisione resta sua. Chiudere adesso il dominio obbligherebbe a ricavare tre alternative da una questione che al momento della domanda è ancora aperta, e chi legge tre alternative tende a sceglierne una invece di formularne una quarta. Le proposte, invece, contengono una **scelta**: indicano una strada e la sua ragione, e sono smentibili con una parola.
 
 Per ogni voce, domanda o proposta, annota internamente due dati che verranno usati allo step 2:
 
@@ -196,6 +206,23 @@ source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "domanda su <top
 
 Il topic è l'argomento concreto del turno, in 3-7 parole. NO topic generici. **Uno solo, non uno per domanda**: il ping è l'unico segnale che avvisa l'utente che la sessione ha interrotto il lavoro, perché il badge di stato non mostra più `ask` (§Note).
 
+**Prima di scrivere il turno, scrivi nel task file ciò che aspetta l'umano.** L'umano legge da lì che la task è ferma, e la chat resta il posto delle spiegazioni: il turno in chat non cambia. Lo script va lanciato prima del testo, insieme al ping, perché dopo il testo del turno non va invocato nessuno strumento:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --ask --close-earlier-preflights <<'QUESTIONS'
+- **D1** — ${la domanda in una frase, comprensibile senza la chat}
+  - **Recommendation**: ${la strada consigliata e il motivo, come in chat}
+  - **Blocks**: preflight · ${i DLV che la domanda riguarda}
+- **D2** — …
+QUESTIONS
+```
+
+- **Con almeno una `D{N}`** scrivi una voce per ogni domanda, con lo stesso id della chat, e nessuna voce per le proposte, che si chiudono con la stessa risposta.
+- **Con sole proposte** scrivi una sola voce `W1`: la frase dice che il preflight aspetta il via sulle proposte e nomina le più importanti, e la raccomandazione dice perché accettarle.
+- **Ogni campo occupa una riga sola.** Lo script aggiunge la data e l'id della chat, committa il solo task file ed esegue il push.
+- **`--close-earlier-preflights` rimuove le voci dei preflight di altre chat**, che questo preflight supera: riproponi fra le tue voci ciò che è ancora da decidere. Una voce lasciata in questa stessa chat da un preflight precedente va invece nominata in `--close`.
+- **Con un exit diverso da zero il task file resta com'era.** Correggi il testo se l'errore riguarda il formato o un hook, e rilancia lo script. Se il commit continua a fallire, scrivi il turno lo stesso e riporta nel testo che le domande non si trovano nel task file, con il motivo.
+
 ### 2a. La forma di una voce — `D{N}` e `P{N}`
 
 Una voce ha due forme, e ciascuna resta identica in tutte le sue occorrenze: sotto le generali, sotto il sottosistema e nel blocco finale.
@@ -210,6 +237,8 @@ La domanda:
   - **D3.A** — dentro `view.ts`
   - **D3.B** — modulo nuovo `glyphs.ts`
   - **D3.C** — inline nel renderer
+
+  *Consigliata*: D3.B — <il motivo, in una frase>
 ```
 
 La proposta:
@@ -220,10 +249,11 @@ La proposta:
   *Smentibile con una parola.*
 ```
 
-- **Le due occorrenze di una domanda contengono lo stesso testo, parola per parola.** Non basta «la stessa forma» in senso lato: la label, il corpo e le strade viste sono **identici** nelle due posizioni, e la seconda occorrenza viene ottenuta ricopiando la prima, non riscrivendola. L'occorrenza che si impoverisce non è mai la prima, perché chi riscrive un testo già scritto tende naturalmente a comprimerlo: la seconda stesura risulta più corta, con le strade viste ridotte a due parole ciascuna, e chi risponde decide sulla versione povera invece che su quella mostrata dieci righe prima.
+- **Le due occorrenze di una domanda contengono lo stesso testo, parola per parola.** Non basta «la stessa forma» in senso lato: la label, il corpo, le strade viste e la strada consigliata sono **identici** nelle due posizioni, e la seconda occorrenza viene ottenuta ricopiando la prima, non riscrivendola. L'occorrenza che si impoverisce non è mai la prima, perché chi riscrive un testo già scritto tende naturalmente a comprimerlo: la seconda stesura risulta più corta, con le strade viste ridotte a due parole ciascuna, e chi risponde decide sulla versione povera invece che su quella mostrata dieci righe prima.
 - **Una proposta non viene ricopiata: nella sua seconda occorrenza, nel blocco finale (§2e), compare la sola label, con il rimando al punto che contiene il corpo** — `- **P7** — exit code del gate → ③ Guardie deterministiche`. Il corpo di una proposta viene letto una volta sola, sotto il sottosistema (§2d) o sotto le generali (§2c), accanto al recap che la motiva: chi vuole smentire la proposta risale a quel punto, e chi tace lascia la label così com'è. La regola vale solo per il primo turno: dal secondo giro in poi (§2g) una proposta nuova non ha nessun sottosistema sotto cui comparire, e viene scritta di nuovo con il corpo intero.
 - **Ogni voce riporta una label verbo+oggetto**, anche alla prima citazione. `D3` da solo è una coordinata opaca: non ha un contenuto proprio, e un blocco di sette righe con i soli id `D1`…`D7` costringe il lettore a rileggere per capire di che cosa si parla, cioè impone proprio il costo che questo formato serve a eliminare.
 - **Le strade candidate di una domanda compaiono sotto il corpo, una per riga, ognuna con il suo id `D{N}.<lettera>`** (`D3.A`, `D3.B`, …), mai dentro il corpo, e sono dichiarate non esaustive. Dentro la prosa le strade verrebbero lette come il ventaglio delle possibilità; in una lista a parte vengono lette come materiale. Ogni strada occupa una riga perché spesso è una frase intera, e le strade accodate con `·` formano un paragrafo che nessuno rilegge. L'id permette all'utente di rispondere con `D3.B` quando una strada vista basta; la risposta in prosa con una strada nuova resta la forma piena, come dichiara la riga d'intestazione. Le lettere seguono l'ordine di presentazione e non vengono mai riassegnate, come gli id delle voci. Ometti la lista quando non hai candidati: nominare candidati finti è peggio che tacere.
+- **Ogni domanda termina con la strada consigliata e il motivo**, gli stessi della `Recommendation` nel task file. La raccomandazione può nominare una strada vista con il suo id, oppure una risposta in prosa quando la lista delle strade manca. Il motivo dichiara che cosa non sai: la risposta dipende da un dato assente dal repo (§1b), e una raccomandazione non trasforma la domanda in una proposta.
 - **La ragione di una proposta è scritta nel corpo, ed è un dato del repo.** «Mi sembra più pulito» non è una ragione: sono ragioni la regola che fissa la scelta (`plugin-dev.md` fissa il discriminante sul consumo), il precedente già in uso (`checkpoint-perimeter` esegue già un solo commit con `tasks.md`) e la cifra contata (62 span, non «qualche centinaio»). Una proposta senza il dato che la giustifica è una domanda travestita, e va sottoposta di nuovo al test (§1b).
 - **Una proposta copre una candidata** (§1b); se ne copre due, il corpo le nomina entrambe.
 - **Le numerazioni sono due e indipendenti, entrambe nell'ordine di presentazione**: prima le generali, poi un sottosistema dopo l'altro, nell'ordine in cui il giro li percorre; dentro un sottosistema, prima le domande e poi le proposte. La numerazione non segue l'ordine in cui le candidate sono state individuate durante l'analisi: chi legge incontra `D1`, `D2`, `D3` in fila, e interpreta un salto negli id come una voce persa.
@@ -275,7 +305,7 @@ Chiuso il giro, scrivi il **blocco finale**: prima tutte le domande nell'ordine 
 
 ### 2f. Il turno finisce qui
 
-Dopo aver scritto il blocco, **fermati**. Non rispondere da solo alle domande, non chiudere da solo le proposte, non scrivere `## Decisions` e non eseguire commit: lo step 3 inizia solo dopo che l'utente ha risposto in un turno successivo.
+Dopo aver scritto il blocco, **fermati**. Non rispondere da solo alle domande, non chiudere da solo le proposte, non scrivere `## Decisions` e non eseguire altri commit oltre a quello delle domande in attesa (§2): lo step 3 inizia solo dopo che l'utente ha risposto in un turno successivo.
 
 Questo vincolo è un'istruzione, non un meccanismo. `AskUserQuestion` sospendeva l'esecuzione per costruzione: finché la risposta non arrivava, la sessione non poteva proseguire. Un blocco di domande in markdown è testo come il resto del turno, e nulla ti impedisce di proseguire fino al commit con decisioni che nessun umano ha preso. Il fallimento è silenzioso: produce un `## Decisions` pieno e ben formato, non un errore. Con le proposte il rischio raddoppia, perché una `P{N}` è già una decisione scritta e «non smentita» presuppone che chi poteva smentirla l'abbia **vista**. Se il turno non si ferma, la proposta risulta non smentita per assenza, non per silenzio.
 
@@ -294,6 +324,16 @@ Nel giro successivo, quindi, le voci aperte vengono **ricalcolate** invece di es
 Nessuna voce viene eliminata senza essere stata mostrata all'utente, e nessuna derivazione viene scritta nel file senza essere stata mostrata. Gli id restano gli stessi: `D6` resta `D6`, e una voce nuova riceve l'id successivo del suo contatore.
 
 **Dal secondo giro in poi il layout a tempi non si applica: il turno contiene solo il blocco delle domande aperte e delle proposte nuove.** Il turno non contiene il giro sui sottosistemi, né un recap riscritto, né la doppia occorrenza. La ripetizione accanto al contesto è utile la prima volta che quel contesto viene letto: al secondo giro il materiale è già stato letto una volta e le voci aperte ne sono un sottoinsieme, quindi il guadagno viene meno mentre il costo in volume resta. Se una voce ricalcolata richiede contesto nuovo, perché la risposta ne ha cambiato i presupposti, scrivi quel contesto accanto alla voce, senza ricostruire il recap del sottosistema. **Le proposte nuove vengono presentate con il corpo intero**, non ridotte alla label: la riduzione alla label (§2a, §2e) si applica solo quando il corpo compare altrove nello stesso turno, e dal secondo giro il turno non contiene nessun sottosistema in cui il corpo possa comparire. Se le proposte nuove fossero ridotte alla label, la loro ragione non comparirebbe da nessuna parte.
+
+**Anche le voci nel task file vengono aggiornate, con una sola chiamata, prima del testo del turno.** `--close` rimuove le domande a cui l'umano ha risposto e quelle superate, comprese quelle risolte per implicazione, e `--ask` aggiunge le domande nuove e riscrive quelle ristrette, che conservano la data della prima volta. Le domande intatte restano nella sezione senza essere nominate:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --close D1,D4 --ask <<'QUESTIONS'
+…
+QUESTIONS
+```
+
+Senza domande nuove né ristrette ometti `--ask`. Se restano soltanto proposte nuove, chiudi le domande e aggiungi una voce `W{N}` con il primo numero libero. Le righe `AWAITING|` stampate dallo script devono corrispondere a ciò che il turno chiede ancora.
 
 Il resto dello step 2 si applica a ogni giro: le forme di voce di §2a, un solo ping TTS e la fine del turno dopo il blocco.
 
@@ -383,6 +423,14 @@ La promozione avviene anche nel caso «nessuna ambiguità»: il marker in `## De
 
 ## 4. Commit del task file
 
+**Prima del commit rimuovi le voci di questo preflight da `## Awaiting Answer`**, così la rimozione entra nello stesso commit delle decisioni:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --close D1,D2 --close-earlier-preflights --no-commit
+```
+
+`--close` nomina le voci di questa chat ancora nella sezione, comprese le `W{N}`, e va omesso quando non ce ne sono. Il comando vale anche nel caso «nessuna ambiguità», in cui rimuove le voci dei preflight precedenti, e non viene lanciato davanti a una premessa decaduta, che aspetta ancora l'umano. Se l'umano risponde in una chat diversa da quella che ha posto la domanda, per esempio in un fork, la voce si nomina con la chat che la contiene: `D1@<primi caratteri dell'id>`.
+
 Appena la Prog è promossa, committa **subito** il task file e `tasks.md` in un commit dedicato, separato dall'implementazione, con gli helper di `lib.sh`:
 
 ```bash
@@ -413,4 +461,4 @@ Dopo il commit e il push, mostra all'utente:
 - **Task piccole / nessuna ambiguità**: se l'analisi (step 1) non rileva ambiguità reali, salta l'intero step 2, **recap compreso**, ma **scrivi comunque il Run Plan e il marker** in `## Decisions` (step 3, caso nessuna ambiguità) e committalo (step 4, messaggio `nessuna ambiguità`). Con il marker `run-task` distingue "preflight già passata, niente da decidere" da "preflight mai eseguita". Mostra: `🛫 Nessuna ambiguità rilevata — marker registrato. Task pronta per run-task.`
   Il recap serve a mettere l'utente in condizione di prendere una decisione: senza domande non ha scopo, e nel caso più frequente aggiungerebbe solo testo superfluo. Chi vuole il quadro di una task senza decidere nulla può già usare `recap-status-task`.
 - **Lo stato che la sessione annuncia durante l'attesa è `done`, non `ask`**: è una conseguenza nota della scelta di porre le domande in chat, non un difetto da correggere qui. I due hook che aggiornano il badge di compass sono configurati sulla macchina personale (`~/.claude/settings.json`): `Notification` esegue `compass ask` e `Stop` esegue `compass done`. `AskUserQuestion` attivava il primo hook perché sospendeva l'esecuzione, mentre un blocco scritto di domande chiude il turno e attiva il secondo. Nel rollup `error > ask > done > running > idle` un preflight in attesa ha quindi la stessa priorità di una sessione finita, e una priorità inferiore a quella di qualunque altra tab che stia chiedendo un permesso. Questo comportamento non può essere corretto dentro il plugin, perché quegli hook si trovano fuori dal perimetro di famiglia, e per questa ragione il ping TTS dello step 2 resta obbligatorio.
-- **Commit + push automatici**: lo step 4 committa **solo** il task file in un commit dedicato ed esegue il push, come le altre skill task-level. Le decisioni vengono tracciate separatamente dall'implementazione.
+- **Commit + push automatici**: lo step 4 committa **solo** il task file in un commit dedicato ed esegue il push, come le altre skill task-level. Prima della risposta l'unico commit è quello di `awaiting-answer.sh`, che contiene le sole domande in attesa. Le decisioni vengono tracciate separatamente dall'implementazione.
