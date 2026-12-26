@@ -282,7 +282,7 @@ Lo script scrive una riga `RISVEGLIO|<seq>|<motivo>|<membro>|<sessione>|<dettagl
 ```
 
 - **`prosegui`** — l'ultimo turno del passo viene considerato pulito: un run passa al checkpoint, che lo script richiede, e un preflight o un checkpoint vengono chiusi. Su un membro fermo, `prosegui` libera il membro, e il primo passo successivo non viene più bloccato dal motivo che aveva fermato il membro.
-- **`abbandona`** — lascia aperto il passo senza modificare la conversazione e libera il membro: il passo successivo parte in una conversazione nuova.
+- **`abbandona`** — abbandona il passo e libera il membro: il passo successivo parte in una conversazione nuova. La conversazione abbandonata non risulta più gestita da te, e un tuo `reply` viene rifiutato: non inviarle una risposta per dichiarare superata la sua domanda.
 - **`tieni`** — ferma il membro: nessun passo nuovo viene avviato finché un `prosegui` o un `abbandona` non lo liberano.
 
 Che cosa fai per ciascun motivo:

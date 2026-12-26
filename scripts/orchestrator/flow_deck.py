@@ -115,6 +115,19 @@ def reply(perimeter_root, member_root, head, session, message, orchestrator_sess
     return None if code == 0 else f"reply uscita {code}: {last_line(err) or last_line(out)}"
 
 
+def release_conversation(member_root, session):
+    """Takes the conversation from its orchestrator, in the sidecar of the member's repo.
+
+    An abandoned conversation can end with a question that nobody has to answer: as long as it
+    has a manager, cockpit shows that question as waiting for the human. An empty
+    `orchestratorSession` removes the manager. The sidecar is append-only, and the last record wins."""
+    record = {"sessionId": session, "orchestratorSession": "", "ts": flow_log.now_iso()}
+    sidecar = orchestrator_common.sidecar_path(member_root)
+    os.makedirs(os.path.dirname(sidecar), exist_ok=True)
+    with open(sidecar, "a", encoding="utf-8") as sidecar_handle:
+        sidecar_handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
 def turn_status(project_root, session):
     """`{state, outcome}` dell'ultimo turno headless della conversazione, da
     `status --json`; `None` se il deck non la conosce o non risponde."""

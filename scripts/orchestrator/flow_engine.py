@@ -379,6 +379,7 @@ class Engine:
             elif kind == "abbandona":
                 if step is not None:
                     self.write_step(step, fase="abbandonato", dettaglio=f"ordine {order['n']}")
+                    self.release_conversation(step)
                     outcome = "passo abbandonato"
                 if member in self.round.held:
                     self.write("libero", membro=member, forza=True)
@@ -392,6 +393,16 @@ class Engine:
                     done.append("liberato")
                 outcome = ", ".join(done) or outcome
             self.write("ordine", n=order["n"], ordine=kind, membro=member, esito=outcome)
+
+    def release_conversation(self, step):
+        """The conversation of an abandoned step no longer has a manager. A failed write does not stop the flow."""
+        member_root, session = self.member_root(step["membro"]), step.get("sessione")
+        if member_root is None or not session:
+            return
+        try:
+            flow_deck.release_conversation(member_root, session)
+        except OSError as error:
+            self.write("guasto", dove="release_conversation", errore=f"{type(error).__name__}: {error}")
 
     def go_on(self, step):
         """`prosegui` su un passo in attesa: l'ultimo turno vale come pulito."""

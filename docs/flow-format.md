@@ -139,7 +139,7 @@ Una riga `risveglio` contiene il motivo, il membro, la sessione e la prima riga 
 Quando la risposta a una conversazione non basta, l'orchestrator comanda lo script con un ordine per membro. Un membro di un altro repo viene nominato con l'id qualificato, `antfarm·T15`:
 
 - **`prosegui <membro>`** — lo script considera pulito l'ultimo turno del passo in attesa: un run passa al checkpoint, e un preflight o un checkpoint vengono chiusi. Su un membro fermo, l'ordine libera il membro, e il primo passo dopo l'ordine scavalca il motivo che aveva fermato il membro: per esempio un preflight su una premessa decaduta ricostruita, o il checkpoint in una conversazione nuova.
-- **`abbandona <membro>`** — abbandona il passo aperto senza modificare la conversazione e libera il membro, il cui passo successivo parte in una conversazione nuova.
+- **`abbandona <membro>`** — abbandona il passo aperto e libera il membro, il cui passo successivo parte in una conversazione nuova. Lo script non invia messaggi alla conversazione abbandonata e le toglie il gestore, con una riga che contiene `orchestratorSession` vuoto in `.claude/loom/session-tasks.jsonl` del repo del membro: una domanda rimasta senza risposta non risulta più in attesa dell'umano in cockpit, e `loom-deck-headless reply --orchestrator` su quella conversazione viene rifiutato.
 - **`tieni <membro>`** — ferma il membro, che non riceve passi nuovi finché un `prosegui` o un `abbandona` non lo libera. L'ordine serve prima di aprire una tab su un membro, perché lo script non vedrebbe la tab finché non viene creata.
 
 ## Il keep-alive
