@@ -3,7 +3,8 @@ perimeter — le letture dell'orchestrator sul perimetro orchestrabile: gate, al
 cifre prima → dopo.
 
   gate    se l'orchestrator può partire: il permission mode della sessione che lo
-          lancia, letto dal suo transcript, e quello del progetto, letto da
+          lancia, letto dal suo transcript o, se il transcript non lo contiene,
+          dall'argomento del suo processo, e quello del progetto, letto da
           `.claude/loom-works.json`, entrambi `auto`; e `loom-deck-headless`
           sul PATH, il comando con cui l'orchestrator apre e porta avanti i membri,
           in una versione che conosce `--orchestrator`. Dice anche, senza chiudere
@@ -145,11 +146,11 @@ def headless_knows_orchestrator(usage):
 
 
 def last_permission_mode(transcript):
-    """L'ultimo `permissionMode` scritto nel transcript, `None` se non c'è.
+    """The last `permissionMode` written in the transcript, `None` if there is none.
 
-    Claude Code lo scrive nei record di tipo utente: l'ultimo dice il modo in
-    vigore all'ultimo prompt, compreso quello che ha lanciato la skill. Il
-    registro dei processi vivi non porta il campo.
+    Claude Code may omit the field in a message that holds a slash command: a
+    conversation opened with one can have no mode in its transcript until a
+    later message (reported with 2.1.354 and 2.1.357).
     """
     found = None
     try:
@@ -160,6 +161,21 @@ def last_permission_mode(transcript):
     except OSError:
         return None
     return found
+
+
+def launch_permission_mode(session_id):
+    """The `--permission-mode` argument of the live process of a conversation.
+
+    This is the mode at launch: a later change is not visible here, so the
+    transcript comes first. `None` when no live process declares a mode, or when
+    two processes of the same conversation do not agree.
+    """
+    launch_modes = {
+        orchestrator_common.process_argument(live_session.pid, "--permission-mode")
+        for live_session in orchestrator_common.read_registry().sessions
+        if live_session.session_id == session_id
+    }
+    return launch_modes.pop() if len(launch_modes) == 1 else None
 
 
 def project_permission_mode(project_root):
@@ -175,13 +191,19 @@ def project_permission_mode(project_root):
 
 def command_gate(project_root, own_session):
     transcript = orchestrator_common.transcript_path(project_root, own_session)
-    own_mode = last_permission_mode(transcript) if os.path.exists(transcript) else None
+    transcript_exists = os.path.exists(transcript)
+    own_mode = last_permission_mode(transcript) if transcript_exists else None
+    mode_source = "transcript"
+    if transcript_exists and own_mode is None:
+        own_mode = launch_permission_mode(own_session)
+        mode_source = "process"
     project_mode = project_permission_mode(project_root)
     print(f"PROJECT_ROOT={project_root}")
     print(f"TASKS_LIST={orchestrator_common.tasks_list(project_root)}")
     print(f"OWN_SESSION={own_session}")
     print(f"OWN_TRANSCRIPT={transcript if os.path.exists(transcript) else '(non trovato)'}")
     print(f"OWN_MODE={own_mode or '?'}")
+    print(f"OWN_MODE_SOURCE={mode_source if own_mode else '-'}")
     print(f"PROJECT_MODE={project_mode}")
     # Senza il comando l'orchestrator scoprirebbe la mancanza al primo membro, a giro
     # avviato, come un'anomalia: il gate la scopre prima di aprire niente.

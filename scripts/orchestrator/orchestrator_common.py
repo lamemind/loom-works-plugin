@@ -463,6 +463,25 @@ def read_registry(project_root=None):
     return registry
 
 
+def process_argument(process_id, option_name):
+    """The value that follows `option_name` in the command line of a process.
+
+    `None` when the option is missing or the command line cannot be read, which
+    is always the case where `/proc` does not exist, such as on Windows.
+    """
+    try:
+        with open(f"/proc/{process_id}/cmdline", "rb") as cmdline_handle:
+            command_line = cmdline_handle.read().decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    arguments = command_line.split("\0")
+    option_value = None
+    for current_argument, next_argument in zip(arguments, arguments[1:]):
+        if current_argument == option_name:
+            option_value = next_argument
+    return option_value or None
+
+
 def encode_project_dir(cwd):
     """Il nome della cartella dei transcript di una sessione nata in `cwd`:
     ogni carattere non alfanumerico portato a `-`. Stessa regola di
