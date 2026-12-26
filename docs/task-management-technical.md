@@ -83,6 +83,33 @@ Run       | <n> | DLV<a>[, DLV<b>…] | <id completo>|<alias>|<vuoto> | low|medi
 
 `task-deliverables.sh <id> --plan` controlla il piano, e `run-task` rifiuta una task il cui piano non supera il controllo: una riga malformata, un numero di run ripetuto, un id inesistente, ritirato o presente due volte, un DLV aperto in nessun run, un DLV che dipende da un DLV aperto eseguito dopo.
 
+### Le domande in attesa
+
+La sezione `## Awaiting Answer` contiene ciò che un turno di preflight, run o checkpoint ha chiesto all'umano e a cui l'umano non ha ancora risposto. **Una task con la sezione aspetta l'umano.** La prima voce crea la sezione, sopra `## Description`, e l'ultima voce rimossa la elimina.
+
+```
+- **D<n>** — <la domanda in una frase>
+  - **Recommendation**: <la risposta consigliata, e il motivo>
+  - **Blocks**: preflight|run|checkpoint[ · <i DLV o il passo fermo>]
+  - **Asked**: AAAA-MM-GG HH:MM
+  - **Chat**: <id della chat>
+```
+
+- **id**: `D<n>` per una domanda e `W<n>` per un'attesa senza domanda, per esempio un preflight fermo sulle sole proposte. L'id è quello mostrato in chat, e due chat della stessa task possono usare lo stesso id: una voce viene identificata dall'id insieme alla chat
+- **una riga per campo**: la domanda e ogni campo occupano una riga sola. Le spiegazioni restano in chat
+- **`Blocks`**: comincia con il passo fermo, da cui un preflight nuovo riconosce le voci dei preflight precedenti
+- **`Asked`**: la data della prima volta. Una domanda riscritta in un turno successivo la conserva
+
+La sezione viene scritta soltanto da `awaiting-answer.sh`, lanciato dalle tre skill. Ogni chiamata modifica la sezione e committa il solo task file:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" <id> --ask <<'QUESTIONS'      # aggiunge o riscrive le voci
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" <id> --close D1,W2@<chat>     # rimuove le voci risolte o superate
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" <id>                          # stampa le voci
+```
+
+Le altre opzioni sono descritte in testa a `scripts/task/awaiting_answer.py`. Una domanda posta con `AskUserQuestion` non viene scritta, perché lo strumento sospende il turno senza chiuderlo.
+
 ### checkpoint-task (Checkpoint)
 
 La skill salva il progresso ed esegue il commit delle modifiche.

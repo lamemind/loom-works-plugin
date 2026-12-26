@@ -5,8 +5,8 @@
 # lasciato da un'altra sessione sta in stage quando la skill committa, e un
 # `git commit -m` senza pathspec lo rastrella sotto un messaggio che parla d'altro.
 # Questo gate sporca l'indice di un repo temporaneo con path estranei, poi esegue
-# ogni attore che committa (create-task, lo snippet di preflight, promote-wip,
-# checkpoint, clean-tasks, cleanup-done-tasks)
+# ogni attore che committa (create-task, awaiting-answer, lo snippet di preflight,
+# promote-wip, checkpoint, clean-tasks, cleanup-done-tasks)
 # e misura:
 #   - i file dentro ogni commit prodotto (solo quelli attesi)
 #   - cio' che resta in stage dopo (i path estranei, intatti)
@@ -157,6 +157,16 @@ task_file T01 foo "🔵 Backlog"
 "$TASK_SCRIPTS/create-task.sh" T01 foo "foo desc" Med >/dev/null 2>&1 || fail "create-task.sh exit $?"
 expect "commit = task file + tasks.md" "$(committed HEAD)" docs/tasks.md docs/tasks/T01-foo.md
 expect_foreign_staged "create-task"
+
+echo "2b. awaiting-answer.sh"
+"$TASK_SCRIPTS/awaiting-answer.sh" T01 --chat c1 --ask >/dev/null 2>&1 <<'MD' || fail "awaiting-answer.sh exit $?"
+- **D1** — x
+  - **Recommendation**: x
+  - **Blocks**: preflight
+MD
+expect "commit = task file" "$(committed HEAD)" docs/tasks/T01-foo.md
+expect_foreign_staged "awaiting-answer"
+"$TASK_SCRIPTS/awaiting-answer.sh" T01 --chat c1 --close D1 >/dev/null 2>&1 || fail "awaiting-answer.sh --close exit $?"
 
 echo "3. preflight-task (snippet lw_git_add_n_commit)"
 printf '\n### Preflight\n\n- **D1** — x\n' >> docs/tasks/T01-foo.md
