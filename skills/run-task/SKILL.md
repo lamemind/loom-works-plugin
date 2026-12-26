@@ -72,6 +72,12 @@ Il blocco `## Decisions` datato nel task file attesta lo stato «Preflight fatto
 
 **Non vale un blocco il cui heading contiene `— premessa decaduta`**: quel blocco registra un preflight che si è fermato davanti a una premessa smentita dalla misura, senza porre domande. Se è il blocco `### Preflight` più recente, fermati **qualunque sia la Size** e rimanda prima alla ricostruzione delle premesse nel task file, poi a `/loom-works:preflight-task ${taskId}`: i DLV poggiano su un meccanismo che la misura ha smentito, e la loro esecuzione produce lavoro ben formato su un terreno falso.
 
+**Domande in attesa.** Se il task file contiene `## Awaiting Answer`, confronta ogni voce con il perimetro eseguibile prima di promuovere la task:
+
+- **voce superata**, perché la risposta si trova già nel task file o nelle Note utente, oppure perché il lavoro che ferma è già chiuso: rimuovila con `"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --close D1@<chat>`, dove `<chat>` sono i primi caratteri dell'id scritto nella voce
+- **voce valida che ferma un DLV del perimetro eseguibile**, o che in `Blocks` non nomina nessun DLV: fermati e riporta la domanda, la raccomandazione e la chat che aspetta la risposta. Non rispondere al posto dell'umano, e non scrivere una voce nuova
+- **voce valida che ferma soltanto altri DLV**: riportala nella dichiarazione di apertura e prosegui
+
 ## 4. Rito di validazione — lo sceglie `Size`
 
 `Size` e perimetro eseguibile sono **ortogonali**: Size stabilisce quanta validazione e quanta pianificazione precedono il codice, il perimetro eseguibile stabilisce su quali DLV si lavora.
@@ -118,13 +124,32 @@ Il commit è **leggero**: contiene il codice e la spunta, e non modifica `Prog` 
 
 Se non riesci a chiudere un DLV, **non spuntarlo e non committarlo come fatto**: fermati, dichiara quale DLV è e perché, e lascia intatti quelli successivi.
 
+### Quando il run si ferma e aspetta l'umano
+
+**Un run già promosso che si ferma scrive nel task file ciò che aspetta dall'umano**, e la chat conserva le spiegazioni. La regola vale per una domanda, un dubbio architetturale, un DLV non chiuso, un commit o un push non riuscito, e per il segnale di blocco di un altro plugin, di cui la voce riporta il path del file. Non vale per un arresto dei §1-§3, per un'azione negata dal controllo dei permessi, né per una domanda posta con `AskUserQuestion`, che non chiude il turno.
+
+Lancia lo script prima del testo finale, insieme al ping di §7, perché dopo il testo finale non va invocato nessuno strumento:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --ask <<'QUESTIONS'
+- **D1** — ${la domanda in una frase, comprensibile senza la chat}
+  - **Recommendation**: ${la risposta che consigli, e il motivo}
+  - **Blocks**: run · ${i DLV fermi}
+QUESTIONS
+```
+
+- L'id è `D<n>` per una domanda e `W<n>` per un'attesa senza domanda, con il primo numero libero nella chat, e il testo finale riporta lo stesso id. Ogni campo occupa una riga sola.
+- Con un exit diverso da zero il task file resta com'era: correggi il testo se l'errore riguarda il formato o un hook, altrimenti riporta nel testo finale che la domanda non si trova nel task file, con il motivo.
+
+**Il turno che riceve la risposta rimuove la voce prima di riprendere il lavoro**, con `"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --close D1`, che ha un commit proprio. Le voci senza risposta restano nella sezione. Rimuovi allo stesso modo una voce che trovi superata, anche senza una risposta.
+
 ## 7. Chiusura
 
 ```bash
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "$(say_id ${taskId}) done"
 ```
 
-In caso di blocco reale: `say_auto "$(say_id ${taskId}) blocked"`.
+In caso di blocco reale: `say_auto "$(say_id ${taskId}) blocked"`, dopo la voce in `## Awaiting Answer` (§6).
 
 Poi riporta quali DLV sono chiusi e quali restano aperti nel task file, e suggerisci `/loom-works:checkpoint-task` per il checkpoint (Prog, Progress Log). Quando il Run Plan contiene un altro run aperto, indica il suo numero e i suoi DLV: viene eseguito in una conversazione nuova, dopo il checkpoint, e mai in questa.
 

@@ -75,8 +75,8 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
       ```bash
       source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_folder_protected "${TASK_FILE}" "$(lw_task_folder "${TASK_FILE}")"
       ```
-      Ogni riga stampata indica un oggetto marcato che si trova ancora nella folder; se il comando non stampa righe, la task viene chiusa. 💎 significa «portalo fuori prima di chiudere»: la task folder è temporanea e viene eliminata dalla prune, e questa è l'ultima sessione che conosce lo scopo dell'oggetto. Sposta l'oggetto fuori dalla folder, nel path durevole del progetto in cui servirà dopo la task; aggiorna il path della sua voce in `## Materiale`; aggiungi il path vecchio e quello nuovo alla pathspec dello step 6; poi ripeti il controllo. Se dal contesto non ricavi dove l'oggetto debba risiedere, non chiudere la task: lascia Progress invariato e riporta l'oggetto nel feedback (step 7).
-   2. Imposta Progress a `✔️ Done` nel task file
+      Ogni riga stampata indica un oggetto marcato che si trova ancora nella folder; se il comando non stampa righe, la task viene chiusa. 💎 significa «portalo fuori prima di chiudere»: la task folder è temporanea e viene eliminata dalla prune, e questa è l'ultima sessione che conosce lo scopo dell'oggetto. Sposta l'oggetto fuori dalla folder, nel path durevole del progetto in cui servirà dopo la task; aggiorna il path della sua voce in `## Materiale`; aggiungi il path vecchio e quello nuovo alla pathspec dello step 6; poi ripeti il controllo. Se dal contesto non ricavi dove l'oggetto debba risiedere, non chiudere la task: lascia Progress invariato, scrivi una voce in `## Awaiting Answer` e riporta l'oggetto nel feedback (step 7).
+   2. Rimuovi da `## Awaiting Answer` le voci superate (§Quando il checkpoint aspetta l'umano). Con una voce ancora valida non chiudere la task: lascia Progress invariato e riporta la voce nel feedback (step 7). Altrimenti imposta Progress a `✔️ Done` nel task file
    3. **Se nel task file esiste il campo `**Parent Task**: T{N}`**, anche nella forma `<id>·T{N}` con l'`id` di questo progetto:
       - Risolvi la task parent: `{tasks_dir}/T{N}-*.md`
       - Spunta la checkbox della riga corrispondente in `## Acceptance Criteria` del parent: `[ ]` → `[x]`. **Cerca la corrispondenza sull'id, non sulla frase intera**. Riscrivi solo la casella e lascia intatti la label e il testo.
@@ -132,6 +132,25 @@ La regola vale anche per un'epica con DLV propri ancora aperti: `run-task` rifiu
    Poi riporta l'avanzamento registrato. Se la task si è chiusa con un parent di un altro repo, riporta su una riga propria la frase dello step 4.3.
 
    **La riga di chiusura.** Quando il commit e il push dello step 6 sono riusciti, scrivi in fondo al feedback la riga `✅ Checkpoint completato`, da sola, e dopo la riga non invocare altri strumenti. Con un commit o un push non riusciti non scrivere la riga. Lo script del flusso dell'orchestrator e la conversazione che guida il passo con `drive-task` leggono solo il testo scritto dopo l'ultimo strumento invocato, e contano il checkpoint come completo solo con la riga e con un `### Avanzamento` in più nel task file (`${CLAUDE_PLUGIN_ROOT}/docs/flow-format.md` §La lettura di un turno).
+
+## Quando il checkpoint aspetta l'umano
+
+**Un checkpoint che si ferma scrive nel task file ciò che aspetta dall'umano**, e la chat conserva le spiegazioni. La regola vale per una domanda, un oggetto 💎 senza destinazione, un commit o un push non riuscito, e per il segnale di blocco di un altro plugin, di cui la voce riporta il path del file. Non vale per una task non risolta, per un'azione negata dal controllo dei permessi, né per una domanda posta con `AskUserQuestion`, che non chiude il turno.
+
+Lancia lo script dopo il commit dello step 6 e prima del feedback, insieme al ping:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --ask <<'QUESTIONS'
+- **D1** — ${la domanda in una frase, comprensibile senza la chat}
+  - **Recommendation**: ${la risposta che consigli, e il motivo}
+  - **Blocks**: checkpoint · ${che cosa resta fermo}
+QUESTIONS
+```
+
+- L'id è `D<n>` per una domanda e `W<n>` per un'attesa senza domanda, con il primo numero libero nella chat, e il feedback riporta lo stesso id. Ogni campo occupa una riga sola.
+- Con un exit diverso da zero il task file resta com'era: correggi il testo se l'errore riguarda il formato o un hook, altrimenti riporta nel feedback che la domanda non si trova nel task file, con il motivo.
+
+**Il turno che riceve la risposta rimuove la voce prima di riprendere il lavoro**, con `"${CLAUDE_PLUGIN_ROOT}/scripts/task/awaiting-answer.sh" ${taskId} --close D1`, che ha un commit proprio. Rimuovi allo stesso modo una voce che trovi superata, anche senza una risposta: la voce di un'altra chat si indica con `D1@<primi caratteri dell'id della chat>`. Le altre voci restano nella sezione.
 
 ## Convenzione TTS
 
