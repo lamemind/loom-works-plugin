@@ -74,6 +74,7 @@ A ogni giro, ripetuto ogni `--poll-seconds` (15 di default), lo script elabora:
 Nessun passo parte senza un piano valido e un orchestrator vivo. Un membro riceve un passo nuovo solo se valgono tutte le condizioni seguenti:
 
 - il membro non è seguito dall'umano, non è fermo, non ha un passo aperto e ha un repo che si risolve, e nessuna conversazione viva, tab o turno headless, è legata alla sua task;
+- nessuna chat sta guidando un passo della task con `drive-task`, cioè la registrazione `.claude/loom/drive/T<n>.md` nel repo del membro non è `aperto`. La registrazione vale anche quando la chat non ha un processo, e il membro torna disponibile quando la chat conclude o lascia il passo;
 - il suo `dopo` è soddisfatto e il membro non è fermato da nessuna sua dipendenza aperta verso una task esterna al perimetro orchestrabile;
 - per un ciclo di lavoro, nessuna delle sue risorse è occupata da un altro ciclo aperto;
 - per un checkpoint, nessun altro checkpoint è in corso nel perimetro orchestrabile.

@@ -152,6 +152,23 @@ def verdict_of(state, task_id, created_on, own_session, live_session_ids):
     return "morto"
 
 
+def open_step_holder(project_root, task_id):
+    """The session id of the chat that drives an open step of the task, or `None`.
+
+    The chat may have no process: cockpit ends an idle one, and the next message
+    resumes the chat, which still drives the step."""
+    try:
+        registered_state = read_state(state_path(project_root, task_id))
+        created_on = orchestrator_state.perimeter_created_on(project_root, task_id)
+    except OSError:
+        return None
+    if registered_state is None or registered_state["kind"] != "aperto":
+        return None
+    if registered_state["task"] != task_id or registered_state["created_on"] != created_on:
+        return None
+    return registered_state["holder"]
+
+
 def task_of_session(project_root, session, bindings):
     """La task di una sessione viva: il sidecar del deck, poi la frase del
     transcript. Stessa precedenza dell'etichetta di `sessions.py list`."""

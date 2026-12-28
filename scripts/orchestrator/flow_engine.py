@@ -16,8 +16,9 @@ A ogni giro di `--poll-seconds`, in quest'ordine:
      lista bianca (`flow_turns`), e il passo successivo dello stesso ciclo —
      la richiesta di checkpoint dopo un run pulito;
   6. i passi nuovi: i membri pronti secondo il piano — `dopo`, risorse, nessuna
-     conversazione viva sulla task, un checkpoint alla volta —, poi il
-     checkpoint del perimetro orchestrabile a fine giro;
+     conversazione viva sulla task, nessun passo guidato con `drive-task`, un
+     checkpoint alla volta —, poi il checkpoint del perimetro orchestrabile a
+     fine giro;
   7. il keep-alive della cache dell'orchestrator.
 
 Ogni decisione che chiede un giudizio diventa una riga `risveglio`: domande,
@@ -39,6 +40,7 @@ import time
 import types
 
 import deliverables
+import drive_state
 import flow_deck
 import flow_log
 import flow_turns
@@ -361,6 +363,13 @@ class Engine:
         task: lo stato degli scanner le tiene etichettate con la loro task."""
         return [process for label, process in self.processes() if label == task_id]
 
+    def driving_chat(self, task_id):
+        """The session id of the chat that drives a step of the task with `drive-task`, or `None`."""
+        member_root = self.member_root(task_id)
+        if member_root is None:
+            return None
+        return drive_state.open_step_holder(member_root, task_refs.task_number(task_id))
+
     def taken_in_tab(self, session):
         """La conversazione di un passo dello script ripresa in una tab
         dall'utente: un processo vivo non headless con quel sessionId."""
@@ -616,6 +625,8 @@ class Engine:
                 task = self.task(member.id)
                 if task is None or task.get("next") in NOT_RUNNABLE + (UNRESOLVED,) or self.live_sessions(member.id):
                     continue
+                if self.driving_chat(member.id):
+                    continue
                 if not self.after_ok(member) or not self.outside_ok(member, task):
                     continue
                 kind = self.step_kind(member, task)
@@ -694,6 +705,9 @@ class Engine:
             return self.round.held[task_id] or "fermo"
         if self.live_sessions(task_id):
             return "conversazione viva"
+        driving_chat = self.driving_chat(task_id)
+        if driving_chat:
+            return f"passo guidato con drive-task dalla chat {driving_chat[:8]}"
         if self.closing():
             return "giro in chiusura"
         if member is not None and not self.after_ok(member):
