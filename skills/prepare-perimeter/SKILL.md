@@ -55,7 +55,7 @@ Lo stato della shell non passa da una chiamata Bash all'altra: d'ora in poi scri
 "PY" -B -I "R/sessions.py" orchestrators
 ```
 
-Una riga `ORCHESTRATOR|<sessionId>|<id del perimetro orchestrabile>|…` con l'id di questa invocazione → fermati senza scrivere: quell'orchestrator riscrive il piano durante il giro, e due scrittori sullo stesso file si rubano le modifiche al commit. Di' all'utente quale sessione, e le due strade: fermare l'orchestrator nella sua chat e rilanciare la skill, o chiedere a lui la modifica.
+Il comando stampa una riga `ORCHESTRATOR|<sessionId>|<id del perimetro orchestrabile>|<etichetta>|<root del suo progetto>` per ogni orchestrator vivo, anche di un altro progetto. Una riga con l'id di questa invocazione e con la root di questo progetto → fermati senza scrivere: quell'orchestrator riscrive il piano durante il giro, e due scrittori sullo stesso file si rubano le modifiche al commit. Di' all'utente quale sessione, e le due strade: fermare l'orchestrator nella sua chat e rilanciare la skill, o chiedere a lui la modifica. Le altre righe non fermano la skill.
 
 ## 1. Il modo
 

@@ -9,8 +9,9 @@ sessions — legge le altre sessioni Claude Code di un progetto loom-works.
          prefisso fra le vive, poi fra i transcript del progetto: una sessione
          chiusa si rilegge anche dopo il suo ciclo
   orchestrators
-         gli altri orchestrator vivi sul progetto, su questa macchina, col perimetro orchestrabile
-         che ognuno porta avanti: la guardia al lancio di un orchestrator
+         gli altri orchestrator vivi di ogni progetto, su questa macchina, col perimetro
+         orchestrabile che ognuno porta avanti e la root del suo progetto: la guardia al
+         lancio di un orchestrator
   find   le sessioni vive il cui sessionId comincia col prefisso, col sessionId
          intero: l'orchestrator sa così se una sessione che aspetta — il
          successore di un passaggio di consegne — è nata
@@ -39,6 +40,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import orchestrator_common  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import task_refs  # noqa: E402
 
 
 def first_prompt(path):
@@ -241,31 +243,52 @@ def orchestrator_of_transcript(path):
     return head, stopped
 
 
-def command_orchestrators(project_root, own_session):
-    """Gli altri orchestrator vivi sul progetto, su questa macchina: una riga per
-    sessione viva il cui transcript lancia un orchestrator non ancora fermato.
+def session_project_root(session, project_root):
+    """The root of the project where a live session was born."""
+    if orchestrator_common.is_within(session.cwd, project_root):
+        return project_root
+    return orchestrator_common.find_project_root(orchestrator_common.native_path(session.cwd))
 
-    Il registro delle sessioni vive e i transcript sono locali alla macchina:
-    un orchestrator lanciato da un'altra macchina sullo stesso repo qui non c'è.
+
+def perimeter_reference(perimeter_id, perimeter_root, project_root):
+    """`T<n>` for a perimeter of `project_root`, `<id>·T<n>` for one of another project."""
+    perimeter_project = orchestrator_common.project_id(perimeter_root)
+    if perimeter_root == project_root or not perimeter_project:
+        return perimeter_id
+    return f"{perimeter_project}{task_refs.SEPARATOR}{perimeter_id}"
+
+
+def command_orchestrators(project_root, own_session):
+    """The other live orchestrators of every project on this machine: one line for
+    each live session whose transcript launches an orchestrator not yet stopped.
+
+    The search is not limited to `project_root`, because a perimeter can have
+    members in other projects: the caller compares the members.
+
+    The registry of the live sessions and the transcripts are local: an
+    orchestrator launched on another machine is not listed.
     """
-    registry = orchestrator_common.read_registry(project_root)
+    registry = orchestrator_common.read_registry()
     if not registry.readable:
         print("registro delle sessioni illeggibile: ~/.claude/sessions")
         sys.exit(1)
-    bindings = orchestrator_common.load_task_bindings(project_root)
-    found = 0
+    found_count = 0
     for session in sorted(registry.sessions, key=lambda live: live.session_id):
         if own_session and session.session_id.startswith(own_session):
             continue
-        path = orchestrator_common.transcript_path(session.cwd, session.session_id)
-        head, stopped = orchestrator_of_transcript(path)
-        if head is None or stopped:
+        transcript_file = orchestrator_common.transcript_path(session.cwd, session.session_id)
+        perimeter_id, is_stopped = orchestrator_of_transcript(transcript_file)
+        if perimeter_id is None or is_stopped:
             continue
-        label = orchestrator_common.session_label(
-            session.session_id, bindings.get(session.session_id), orchestrator_common.task_of_transcript(path))
-        print(f"ORCHESTRATOR|{session.session_id}|{head}|{label}")
-        found += 1
-    print(f"ORCHESTRATORS={found}")
+        perimeter_root = session_project_root(session, project_root)
+        task_bindings = orchestrator_common.load_task_bindings(perimeter_root)
+        session_label = orchestrator_common.session_label(
+            session.session_id, task_bindings.get(session.session_id),
+            orchestrator_common.task_of_transcript(transcript_file))
+        reference = perimeter_reference(perimeter_id, perimeter_root, project_root)
+        print(f"ORCHESTRATOR|{session.session_id}|{reference}|{session_label}|{perimeter_root}")
+        found_count += 1
+    print(f"ORCHESTRATORS={found_count}")
 
 
 def command_find(project_root, session_prefix):
