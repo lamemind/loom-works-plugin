@@ -4,7 +4,13 @@ dove sta, di chi è.
 
   check   al lancio dell'orchestrator: i path, la cartella creata, il controllo
           che git la ignori, e il verdetto su ciò che l'orchestrator trova — un giro
-          nuovo, una ripresa, o una ragione per fermarsi
+          nuovo, una ripresa, o una ragione per fermarsi. È l'ultimo controllo
+          d'ingresso: quando ogni verdetto è positivo, `check` confronta i
+          progetti del perimetro con quelli degli altri orchestrator di questa
+          macchina e registra l'ammissione (`orchestrator_admission.py`)
+  withdraw
+          toglie l'ammissione a un orchestrator che si ferma al lancio dopo
+          una registrazione: la sua chat aperta non occupa più i progetti
   facts   per `checkpoint-perimeter`: la sezione `## Fatti del perimetro` dello
           stato, se lo stato è di questo perimetro orchestrabile
 
@@ -65,11 +71,18 @@ Verdetti di `check` (riga `STATE=`):
                successore, delega compresa (`STATE_FROM` = l'orchestrator
                che ha passato le consegne)                             exit 0
   morta        `attiva`, `in passaggio` o `passata a` di una sessione
-               che non è più viva: ripresa, senza la delega            exit 0
+               che non è più viva, o che ha perso l'ammissione:
+               ripresa, senza la delega                                exit 0
   viva         `attiva` o `passata a` di un'altra sessione viva        exit 2
   in passaggio `in passaggio` di un'altra sessione viva, anche dopo
                l'attesa di --wait: l'orchestrator vecchio non ha finito      exit 2
   illeggibile  il file c'è, ma la testa non si legge                   exit 2
+
+Un verdetto con exit 0 vale solo se nessun progetto del perimetro è occupato da
+un altro orchestrator. Con un progetto occupato `check` esce 2 e stampa una riga
+`OCCUPATO|<progetti>|<perimetro>|<sessionId>|<root>` per ogni orchestrator che lo
+occupa, poi le righe `MESSAGGIO|` per l'utente. Le stesse righe accompagnano
+`viva` e `in passaggio`. Un rifiuto non modifica lo stato né `-watch.json`.
 
 Con --wait <secondi>, su `in passaggio` di un'altra sessione viva `check`
 rilegge lo stato ogni WAIT_POLL_S secondi, fino al tetto: è l'attesa del
@@ -81,11 +94,12 @@ ripresa lo tiene, e gli scanner ripartono dal punto in cui erano.
 
 Uso:
   python -I orchestrator_state.py [--project-root <radice>] check <id del perimetro orchestrabile> --own-session <session id> [--wait <secondi>]
+  python -I orchestrator_state.py [--project-root <radice>] withdraw <id del perimetro orchestrabile> --own-session <session id>
   python -I orchestrator_state.py [--project-root <radice>] facts <id del perimetro orchestrabile>
 
 Exit: 0 avanti · 1 id malformato, task file del perimetro orchestrabile mancante, registro
-delle sessioni illeggibile · 2 l'orchestrator si ferma: cartella non ignorata da git,
-o uno dei verdetti sopra.
+delle sessioni o delle ammissioni illeggibile · 2 l'orchestrator si ferma: cartella non
+ignorata da git, un progetto occupato, o uno dei verdetti sopra.
 """
 
 import argparse
@@ -221,6 +235,31 @@ def read_verdict(project_root, paths, perimeter, created_on, own_session):
 
 
 def command_check(project_root, perimeter, own_session, wait_seconds=0):
+    # Only here: `orchestrator_admission` imports this module.
+    import orchestrator_admission
+    try:
+        exit_code = run_entry_checks(project_root, perimeter, own_session, wait_seconds)
+        if exit_code == STOP:
+            orchestrator_admission.withdraw_admission(project_root, perimeter, own_session)
+    except orchestrator_admission.AdmissionError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    return exit_code
+
+
+def command_withdraw(project_root, perimeter, own_session):
+    import orchestrator_admission
+    try:
+        is_withdrawn = orchestrator_admission.withdraw_admission(project_root, perimeter, own_session)
+    except orchestrator_admission.AdmissionError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    print(f"AMMISSIONE={'tolta' if is_withdrawn else 'assente'}")
+    return 0
+
+
+def run_entry_checks(project_root, perimeter, own_session, wait_seconds):
+    import orchestrator_admission
     created_on = perimeter_created_on(project_root, perimeter)
     if created_on is None:
         print(f"ERROR: task file di {perimeter} non trovato", file=sys.stderr)
@@ -247,6 +286,10 @@ def command_check(project_root, perimeter, own_session, wait_seconds=0):
             print("ERROR: registro delle sessioni illeggibile: ~/.claude/sessions", file=sys.stderr)
             return 1
         verdict, head = found
+        # A live chat without its admission does not lead the perimeter any more.
+        if verdict in ("viva", "in passaggio") \
+                and orchestrator_admission.is_revoked(project_root, perimeter, head["holder"]):
+            verdict = "morta"
         if verdict != "in passaggio" or time.monotonic() >= deadline:
             break
         time.sleep(WAIT_POLL_S)
@@ -260,6 +303,16 @@ def command_check(project_root, perimeter, own_session, wait_seconds=0):
         if head.get("from"):
             print(f"STATE_FROM={head['from']}")
         print(f"STATE_CREATED_ON={head['created_on']}")
+
+    occupants = []
+    if verdict in ("viva", "in passaggio"):
+        occupants = [orchestrator_admission.holder_occupant(project_root, perimeter, head)]
+    elif VERDICT_EXIT[verdict] == GO:
+        occupants = orchestrator_admission.request_admission(project_root, perimeter, created_on, own_session)
+    if occupants:
+        print("\n".join(orchestrator_admission.refusal_lines(occupants)))
+        print("CHECK=stop")
+        return STOP
 
     if verdict in NEW_ROUND:
         if os.path.exists(paths["watch"]):
@@ -334,6 +387,9 @@ def parse_arguments():
     check_parser.add_argument("--own-session", required=True, help="session id dell'orchestrator che chiede")
     check_parser.add_argument("--wait", type=int, default=0,
                               help="secondi di attesa su `in passaggio` di un'altra sessione viva")
+    withdraw_parser = subcommands.add_parser("withdraw")
+    withdraw_parser.add_argument("perimeter", help="l'id del perimetro orchestrabile: un'epica o una lista custom")
+    withdraw_parser.add_argument("--own-session", required=True, help="session id dell'orchestrator che si ferma")
     facts_parser = subcommands.add_parser("facts")
     facts_parser.add_argument("perimeter", help="l'id del perimetro orchestrabile: un'epica o una lista custom")
     return parser.parse_args()
@@ -349,6 +405,8 @@ def main():
         else orchestrator_common.find_project_root(os.getcwd())
     if arguments.command == "check":
         return command_check(project_root, arguments.perimeter, arguments.own_session, arguments.wait)
+    if arguments.command == "withdraw":
+        return command_withdraw(project_root, arguments.perimeter, arguments.own_session)
     return command_facts(project_root, arguments.perimeter)
 
 

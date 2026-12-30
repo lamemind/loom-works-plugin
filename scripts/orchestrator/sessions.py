@@ -10,8 +10,9 @@ sessions — legge le altre sessioni Claude Code di un progetto loom-works.
          chiusa si rilegge anche dopo il suo ciclo
   orchestrators
          gli altri orchestrator vivi di ogni progetto, su questa macchina, col perimetro
-         orchestrabile che ognuno porta avanti e la root del suo progetto: la guardia al
-         lancio di un orchestrator
+         orchestrabile che ognuno porta avanti e la root del suo progetto: la guardia di
+         `prepare-perimeter`. Al lancio di un orchestrator il verdetto sui progetti occupati
+         è di `orchestrator_admission.py`
   find   le sessioni vive il cui sessionId comincia col prefisso, col sessionId
          intero: l'orchestrator sa così se una sessione che aspetta — il
          successore di un passaggio di consegne — è nata

@@ -61,7 +61,7 @@ La riga `MEMBRO` riporta il passo corrente di ogni membro, con passo e fase, e i
 
 A ogni giro, ripetuto ogni `--poll-seconds` (15 di default), lo script elabora:
 
-1. **L'orchestrator.** Lo script individua l'orchestrator dalla testa di `T<id>.md`, che riporta `Stato: attiva · <sid>`, `in passaggio · <sid>` o `passata a <sid>`, e verifica nel registro dei vivi se l'orchestrator è vivo. Con `Stato: ferma` lo script chiude il processo.
+1. **L'orchestrator.** Lo script individua l'orchestrator dalla testa di `T<id>.md`, che riporta `Stato: attiva · <sid>`, `in passaggio · <sid>` o `passata a <sid>`, e verifica nel registro dei vivi se l'orchestrator è vivo e nel registro delle ammissioni se è ancora ammesso (§Quando un passo parte). Con `Stato: ferma` lo script chiude il processo.
 2. **Il piano**, che lo script rilegge quando il file cambia e verifica come `orchestration_schedule.py verify`, senza la storia: con un `ERRORE` o un `DIFF` lo script sospende i passi nuovi e sveglia l'orchestrator. La verifica viene ripetuta anche quando cambia il task file del perimetro orchestrabile o di un membro.
 3. **Gli scanner del monitor** (`watch_sessions.py`): lo script registra ogni evento del perimetro orchestrabile e dei suoi membri in una riga `evento`. Gli scanner vengono eseguiti anche sul repo di ogni membro che appartiene a un altro repo, su sessioni, task file, `tasks.md` e git, salvano uno stato per repo nella chiave `altrove` di `T<id>-watch.json` e nominano le task dei loro eventi con l'id qualificato (`antfarm·T15`). Una tab aperta dall'utente su quel membro, nel suo repo, conta quindi come una conversazione viva sulla task. Nessun evento sveglia da solo l'orchestrator, tranne quelli elencati in §I risvegli.
 4. **Gli ordini** nuovi dell'orchestrator.
@@ -71,7 +71,7 @@ A ogni giro, ripetuto ogni `--poll-seconds` (15 di default), lo script elabora:
 
 ### Quando un passo parte
 
-Nessun passo parte senza un piano valido e un orchestrator vivo. Un membro riceve un passo nuovo solo se valgono tutte le condizioni seguenti:
+Nessun passo parte senza un piano valido e un orchestrator vivo e ammesso. L'**ammissione** viene registrata da `orchestrator_state.py check` al lancio della skill, in `~/.claude/loom-works/orchestrator-admissions.json`, quando nessun altro orchestrator occupa un progetto del perimetro (`scripts/orchestrator/orchestrator_admission.py`). L'ammissione successiva di un altro orchestrator su uno di quei progetti la revoca, e la revoca resta fino al rilancio della skill. Un membro riceve un passo nuovo solo se valgono tutte le condizioni seguenti:
 
 - il membro non è seguito dall'umano, non è fermo, non ha un passo aperto e ha un repo che si risolve, e nessuna conversazione viva, tab o turno headless, è legata alla sua task;
 - nessuna chat sta guidando un passo della task con `drive-task`, cioè la registrazione `.claude/loom/drive/T<n>.md` nel repo del membro non è `aperto`. La registrazione vale anche quando la chat non ha un processo, e il membro torna disponibile quando la chat conclude o lascia il passo;
@@ -94,6 +94,7 @@ Ogni passo viene eseguito in una conversazione headless (`loom-deck-headless ope
 ### Senza orchestrator, e col giro in chiusura
 
 - **Orchestrator non vivo**: lo script non avvia passi nuovi e non invia messaggi. I turni in corso arrivano alla fine e il loro esito viene scritto, e i risvegli restano in attesa che l'orchestrator si riattacchi: il successore di un passaggio di consegne riscrive la testa di `T<id>.md` e lo script segue il nuovo orchestrator.
+- **Orchestrator vivo ma non ammesso**: la sua conversazione è stata riaperta dopo la fine del processo, e intanto un altro orchestrator ha occupato un progetto del perimetro. Lo script si comporta come senza orchestrator: non avvia passi in nessun progetto, non chiede il checkpoint di un run già concluso e non invia keep-alive. Lo script sveglia l'orchestrator una volta sola, con `progetto occupato`. Un successore che sta ancora eseguendo i controlli d'ingresso non viene svegliato.
 - **Giro in chiusura**, quando il contesto dell'orchestrator corrente ha superato il 100% di `--context-threshold`: lo script non avvia passi nuovi, ma i cicli aperti arrivano al checkpoint e il checkpoint del perimetro orchestrabile parte a fine giro.
 
 ## La lettura di un turno
@@ -131,6 +132,7 @@ Una riga `risveglio` contiene il motivo, il membro, la sessione e la prima riga 
 | `stallo` | il turno headless di un passo è fermo da dieci minuti | passo aperto |
 | `piano` | il piano non è leggibile o non corrisponde ai file | i passi nuovi in pausa |
 | `tab` | fine turno, domanda, permesso, chiusura o stallo di una tab aperta dall'orchestrator | — |
+| `progetto occupato` | l'orchestrator, riaperto, ha perso l'ammissione: il dettaglio nomina il progetto, l'altro perimetro orchestrabile e la sua conversazione. Un ordine non la restituisce: serve il rilancio della skill | i passi nuovi e le richieste di checkpoint in pausa |
 | `contesto` | il contesto dell'orchestrator raggiunge il 100% o il 120% della soglia | il giro si chiude |
 | `fermo` · `fine giro` | nessun passo da lanciare (§Quando un passo parte) | — |
 | `keep-alive` | §Il keep-alive | — |

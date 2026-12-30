@@ -48,7 +48,8 @@ import time
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import flow_log  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import file_lock  # noqa: E402  (dopo l'aggiunta della cartella a sys.path)
+import flow_log  # noqa: E402
 import orchestrator_common  # noqa: E402
 import task_refs  # noqa: E402
 
@@ -86,33 +87,14 @@ def liveness(paths, head):
     return ("morto" if alive is False else "vivo"), start, state
 
 
-class Lock:
-    """Il lock del giro: un solo processo del flusso per perimetro orchestrabile, anche con
-    due `start` insieme. Tenuto aperto per la vita del processo."""
-
-    def __init__(self, path):
-        self.handle = open(path, "a+")
-
-    def acquire(self):
-        try:
-            if orchestrator_common.IS_WINDOWS:
-                import msvcrt
-                self.handle.seek(0)
-                msvcrt.locking(self.handle.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(self.handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            return False
-        return True
-
-
 def command_run(project_root, head, arguments):
     import flow_engine  # solo qui: gli altri comandi non caricano gli scanner
     paths = flow_log.paths(project_root, head)
     os.makedirs(paths["dir"], exist_ok=True)
-    lock = Lock(paths["lock"])
-    if not lock.acquire():
+    # One flow process per perimeter, also with two `start` at once: the lock
+    # stays held for the life of the process.
+    round_lock = file_lock.FileLock(paths["lock"])
+    if not round_lock.acquire_now():
         print(f"un altro processo del flusso tiene il giro di {head}", file=sys.stderr)
         return 2
     engine = flow_engine.Engine(project_root, head, threshold=arguments.context_threshold,

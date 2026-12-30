@@ -26,7 +26,8 @@ esiti non classificati, errori, permessi negati, un piano che non vale, un giro
 che non ha più niente da lanciare, la soglia di contesto, gli eventi di una tab
 dell'orchestrator. Il resto lo porta lo script, senza svegliare nessuno.
 
-Senza un orchestrator vivo lo script non apre passi e non manda messaggi: i
+Senza un orchestrator vivo, e ammesso ai progetti del perimetro
+(`orchestrator_admission.py`), lo script non apre passi e non manda messaggi: i
 turni in corso finiscono, il loro esito si scrive, e i risvegli aspettano chi si
 riattacca. Un membro di un altro repo si apre nel suo repo, con l'identità
 `<id>·T<n>` dell'orchestrator (`docs/perimeter-format.md` §L'esecuzione nel
@@ -45,6 +46,7 @@ import flow_deck
 import flow_log
 import flow_turns
 import perimeter
+import orchestrator_admission
 import orchestrator_common
 import orchestrator_state
 import orchestration_schedule
@@ -109,6 +111,8 @@ class Engine:
         self.snapshot = None
         self.orchestrator = None
         self.orchestrator_alive = False
+        self.orchestrator_admitted = False
+        self.is_handover = False
         self.marks = {}
         self.repos = task_refs.Repos(project_root)
         self.round_wakes = {row.get("firma") for row in self.round.wakes if row.get("firma")}
@@ -167,7 +171,30 @@ class Engine:
         if head["kind"] == "ferma":
             return False
         self.orchestrator = head["holder"]
+        self.is_handover = head["kind"] == "passata"
         return True
+
+    def refresh_admission(self):
+        """Whether the orchestrator is still admitted to its projects. A chat reopened after another orchestrator took
+        one of them is alive and not admitted: it is woken once, to tell the human. A successor is not woken, because
+        it gets its admission from the entry checks that it is running."""
+        self.orchestrator_admitted = False
+        if not self.orchestrator_alive:
+            return
+        try:
+            record = orchestrator_admission.current_record(self.root, self.head, self.orchestrator)
+            loss_reason = orchestrator_admission.admission_loss(record)
+        except orchestrator_admission.AdmissionError as error:
+            record, loss_reason = None, str(error)
+        self.orchestrator_admitted = not loss_reason
+        if loss_reason and not self.is_handover:
+            changed_at = record["changed_at"] if record is not None else loss_reason
+            self.wake("progetto occupato", session=self.orchestrator, detail=loss_reason,
+                      signature=f"progetto occupato:{self.orchestrator}:{changed_at}")
+
+    def can_act(self):
+        """The script opens steps and sends messages only on behalf of a live and admitted orchestrator."""
+        return self.orchestrator_alive and self.orchestrator_admitted
 
     def closing(self):
         """Il giro è in chiusura: il contesto dell'orchestrator di adesso ha
@@ -520,7 +547,7 @@ class Engine:
 
     def send_checkpoint(self, step):
         member = step["membro"]
-        if not self.orchestrator_alive:
+        if not self.can_act():
             return
         holder = self.checkpoint_holder()
         if holder is not None and holder != member:
@@ -614,7 +641,7 @@ class Engine:
                    if any(dependency.target == member_id for dependency in other.after))
 
     def schedule(self):
-        if self.plan is None or not self.plan_ok or not self.orchestrator_alive or self.snapshot is None:
+        if self.plan is None or not self.plan_ok or not self.can_act() or self.snapshot is None:
             return
         closing = self.closing()
         candidates = []
@@ -723,7 +750,7 @@ class Engine:
         fila. Il silenzio si misura dall'ultimo turno nel transcript
         dell'orchestrator, così un prompt dell'utente azzera il conto."""
         live = watch_sessions.own_live
-        if not self.orchestrator_alive or live is None:
+        if not self.can_act() or live is None:
             return
         transcript = orchestrator_common.transcript_path(live["cwd"], live["session_id"])
         entry = flow_deck.read_orchestrator_transcript(self.watch_state.get("orchestrator_transcript"),
@@ -754,6 +781,7 @@ class Engine:
         if self.verify_due or time.time() - self.last_verify > REVERIFY_S:
             self.verify()
         self.scan()
+        self.refresh_admission()
         if self.verify_due:  # un task file del perimetro orchestrabile è cambiato in questo giro
             self.verify()
         self.refresh_snapshot()

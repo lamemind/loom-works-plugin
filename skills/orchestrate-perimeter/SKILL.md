@@ -23,11 +23,17 @@ Ogni membro di un perimetro orchestrabile avanza in una propria conversazione, e
 
 Negli argomenti il **perimetro orchestrabile** è indicato da un solo id: un'**epica** (`Size: Epic`), i cui membri sono le sue task child, oppure una **lista custom** (`Size: Custom`), che elenca i membri nel proprio file (`${CLAUDE_PLUGIN_ROOT}/docs/perimeter-format.md`). I membri vengono letti dal lettore unico, `resolve-task.sh <id> --members`. Un perimetro orchestrabile più ampio, come un'epica con qualche task in più o un insieme di task di epiche diverse, viene costruito prima del lancio con `/loom-works:prepare-perimeter` e non viene mai indicato negli argomenti.
 
-Gli script si trovano in `${CLAUDE_PLUGIN_ROOT}/scripts/orchestrator/`, usano solo la libreria standard di Python e possono essere eseguiti su Linux e Windows: `flow.py` (lo script del flusso: `start`, `status`, `wait`, `recap`, `stop`, gli ordini), `orchestration_schedule.py` (`verify` e `show` del piano), `perimeter.py` (`gate`, `tree`, `recap`), `orchestrator_state.py` (`check` della memoria al lancio, passaggio di consegne compreso), `sessions.py` (`orchestrators` degli altri orchestrator vivi, `list`, `tail`, `find`).
+Gli script si trovano in `${CLAUDE_PLUGIN_ROOT}/scripts/orchestrator/`, usano solo la libreria standard di Python e possono essere eseguiti su Linux e Windows: `flow.py` (lo script del flusso: `start`, `status`, `wait`, `recap`, `stop`, gli ordini), `orchestration_schedule.py` (`verify` e `show` del piano), `perimeter.py` (`gate`, `tree`, `recap`), `orchestrator_state.py` (`check` della memoria e dei progetti occupati al lancio, passaggio di consegne compreso, e `withdraw`), `sessions.py` (`list`, `tail`, `find`).
 
 ## 0. Avvio
 
 I passi seguenti vanno eseguiti in quest'ordine, e lo script non va lanciato finché i controlli d'ingresso (§0c, §0d, §0e, §0f) non sono superati.
+
+**Quando ti fermi all'avvio**, per un controllo dei §0c, §0d e §0e o per `FLOW=non partito` (§0i), togli l'ammissione che un lancio precedente può avere registrato. Senza questo comando la tua chat, finché resta aperta, può occupare i progetti del perimetro:
+
+```bash
+"PY" -B -I "R/orchestrator_state.py" withdraw <id del perimetro orchestrabile> --own-session SID
+```
 
 ### 0a. Interprete e cartella degli script
 
@@ -94,9 +100,9 @@ Le righe e i controlli sono descritti in `orchestration-schedule-format.md` §`v
 
 Le righe `AVVISO` non bloccano niente: riportale all'utente in una riga.
 
-### 0f. La memoria su disco e gli altri orchestrator vivi
+### 0f. La memoria su disco e i progetti occupati
 
-Prima la memoria su disco, poi gli altri orchestrator vivi: in un passaggio di consegne l'orchestrator vecchio smette di contare fra i vivi quando lancia il suo `recap`, e il successore sa che è successo leggendo `passata a` nella memoria (§8).
+Lo script legge la memoria su disco, poi verifica che nessun altro orchestrator occupi un progetto del perimetro. È l'ultimo controllo d'ingresso: con `CHECK=ok` lo script ha anche registrato la tua **ammissione**, senza la quale lo script del flusso non apre passi.
 
 ```bash
 "PY" -B -I "R/orchestrator_state.py" check <id del perimetro orchestrabile> --own-session SID --wait 300
@@ -117,7 +123,7 @@ La riga `STATE=` dice cosa hai trovato:
 | `ferma` | la memoria di un orchestrator fermato allo stop (§7) | giro nuovo che eredita i soli fatti del perimetro orchestrabile |
 | `mia` | `attiva` o `in passaggio`, scritta da questa sessione | ripresa di tutto |
 | `consegne` | `passata a` questa sessione: un altro orchestrator ti ha passato le consegne | ripresa di tutto, delega compresa (§8, La ripresa del successore) |
-| `morta` | `attiva`, `in passaggio` o `passata a` di una sessione che non è più viva: l'orchestrator si è chiuso senza stop | ripresa di tutto tranne la delega |
+| `morta` | `attiva`, `in passaggio` o `passata a` di una sessione che non è più viva, o che ha perso l'ammissione: l'orchestrator si è chiuso senza stop | ripresa di tutto tranne la delega |
 | `viva` | `attiva` o `passata a` di un'altra sessione viva | fermati, exit `2` |
 | `in passaggio` | `in passaggio` di un'altra sessione viva, anche dopo l'attesa di `--wait` | fermati, exit `2` |
 | `illeggibile` | il file c'è, la testa no | fermati, exit `2` |
@@ -126,30 +132,23 @@ La riga `STATE=` dice cosa hai trovato:
 
 - **Giro nuovo** (`ROUND=nuovo`). `check` ha già tolto il punto di lettura degli scanner dello script (`WATCH=tolto`): ripartiti su un file vecchio, darebbero come eventi tutto ciò che è cambiato dal giro prima. Su `ferma` leggi la memoria vecchia con `Read` prima di riscriverla, e porta nella nuova la sezione `## Fatti del perimetro` intera, aperti e superati: lo stop non lancia il checkpoint del perimetro orchestrabile, e quei fatti possono stare solo lì. Li riesamini alla prima lettura del giro (§1): un fatto aperto che i membri hanno chiuso nel frattempo diventa superato. Tab, proposte, rami fermi e delega ripartono da zero.
 - **Ripresa** (`ROUND=ripresa`). Leggi la memoria con `Read` e riparti da lì: il flusso dello script tiene i passi, e la riga `Letto fino a` della memoria dice da dove rileggerlo. Su `morta` l'orchestrator di prima si è chiuso senza stop — un crash, una tab chiusa, un reboot: adotti fatti, proposte in sospeso, rami fermi e tab; una tab della memoria che `sessions.py list` non dà più viva diventa `abbandonata (non più viva alla ripresa)`, tranne una `in coda`, che resta tale fino all'ora della sua scadenza (§5); la **delega torna `no`**, perché vale solo nella chat dove l'utente l'ha data, e l'utente la ridichiara qui se la vuole. Scrivi in chat cosa hai trovato: tab adottate e abbandonate, proposte in sospeso, rami fermi, fatti aperti, delega tolta.
-- **`viva`** → **fermati senza lanciare niente**: un altro orchestrator vivo tiene questo perimetro orchestrabile, la sessione di `STATE_HOLDER`. Le strade sono quelle della guardia sotto: fermarlo nella sua chat, o chiuderne la conversazione.
+- **`viva`** → **fermati senza lanciare niente**: un altro orchestrator vivo tiene questo perimetro orchestrabile, e lo script stampa il messaggio per l'utente (I progetti occupati, sotto).
 - **`consegne`** → la ripresa del successore (§8): tutto come su `morta`, ma la delega resta, e l'orchestrator di `STATE_FROM` lo chiudi tu dopo il primo `wait`.
-- **`in passaggio`** → **fermati senza lanciare niente**: un altro orchestrator vivo, la sessione di `STATE_HOLDER`, ha cominciato a passare le consegne e non ha finito nei cinque minuti dell'attesa. Di' all'utente il path della memoria e l'orchestrator che la tiene.
+- **`in passaggio`** → **fermati senza lanciare niente**: un altro orchestrator vivo, la sessione di `STATE_HOLDER`, ha cominciato a passare le consegne e non ha finito nei cinque minuti dell'attesa. Di' all'utente il path della memoria, e il messaggio che lo script stampa.
 - **`illeggibile`** → **fermati senza lanciare niente**, e di' all'utente il path: la memoria la corregge o la toglie lui. L'orchestrator non sovrascrive un file che non sa leggere, perché può portare i fatti di un giro.
 
-Exit `1` — task file del perimetro orchestrabile mancante, registro delle sessioni illeggibile → dillo e fermati.
+Exit `1` — task file del perimetro orchestrabile mancante, registro delle sessioni o delle ammissioni illeggibile → riporta all'utente la riga `ERROR` e fermati.
 
-#### Gli altri orchestrator vivi
+#### I progetti occupati
 
-Due orchestrator su due perimetri orchestrabili con un membro aperto in comune lancerebbero tutti e due la stessa task: ognuno vede la conversazione dell'altro solo quando è già viva. Dopo la memoria, e prima di lanciare niente:
+**In un progetto lavora un solo orchestrator alla volta.** I progetti di un perimetro orchestrabile sono quello del suo task file e quelli dei suoi membri aperti. Un progetto è occupato da un altro orchestrator ammesso e non fermato, la cui conversazione ha un processo vivo, finché il suo perimetro ha un membro aperto. Il verdetto è dello script: non lo ricalcoli e non lo discuti.
 
-```bash
-"PY" -B -I "R/sessions.py" orchestrators --own-session SID
-```
+Con un progetto occupato lo script esce `2` e stampa, prima di `CHECK=stop`, una riga `OCCUPATO|<progetti>|<perimetro orchestrabile>|<sessionId>|<root del suo progetto>` per ogni orchestrator che ne occupa uno, poi le righe `MESSAGGIO|`. **Fermati senza lanciare niente**, e senza scrivere nella memoria:
 
-Il comando cerca in ogni progetto di questa macchina, perché anche un orchestrator aperto in un altro progetto può avere un membro in comune con il tuo. Stampa una riga `ORCHESTRATOR|<sessionId>|<id del perimetro orchestrabile>|<etichetta>|<root del suo progetto>` per ogni altra sessione viva che ha lanciato un orchestrator e non l'ha fermato, poi `ORCHESTRATORS=<n>`. L'id è `T<n>` per un perimetro di questo progetto e `<id>·T<n>` per quello di un altro progetto. Su `STATE=consegne` la riga col `sessionId` di `STATE_FROM` non conta: è l'orchestrator che ti ha passato le consegne. Per ogni altra leggi i membri del suo perimetro orchestrabile col lettore unico, dalla root del suo progetto e con l'id senza prefisso:
+- riporta all'utente ogni riga `MESSAGGIO|`, intera: nomina i progetti occupati, l'altro perimetro orchestrabile, la sua conversazione e le due strade, cioè aspettare oppure fermare l'altro orchestrator;
+- non ripetere il controllo e non aspettare che il progetto torni libero: il rilancio della skill spetta all'utente. Nessun argomento della skill e nessuna opzione dello script annulla il rifiuto.
 
-```bash
-PROJECT_ROOT="<root del suo progetto>" "${CLAUDE_PLUGIN_ROOT}/scripts/task/resolve-task.sh" T<n> --members
-```
-
-Un membro è **in comune** se il path del suo task file compare fra i tuoi membri aperti e fra i membri dell'altro orchestrator. I path si leggono nelle righe `TASK_MEMBER=`, le tue al §0d. Gli id non bastano, perché lo stesso `T<n>` indica task diverse in progetti diversi. I tuoi membri aperti sono le righe `TASK` di `"PY" -B -I "R/perimeter.py" tree <id del perimetro orchestrabile> --children <membri>` con `next` diverso da `chiusa` ed `epica`. È in comune anche il tuo stesso perimetro orchestrabile, se l'altro porta avanti quello, cioè lo stesso id con la root di questo progetto. Un membro in comune → **fermati senza lanciare niente**, e di' all'utente quale orchestrator (sessionId corto, perimetro orchestrabile con la label, progetto), quali membri in comune, e le due strade: fermare l'altro orchestrator, o togliere i membri in comune da uno dei due perimetri orchestrabili con `prepare-perimeter`. Nessun membro in comune → avanti.
-
-**Il controllo vede solo questa macchina.** Il registro delle sessioni vive e i transcript sono locali: un orchestrator lanciato da un'altra macchina sullo stesso repo non compare. Per quel caso vale una regola, a carico dell'utente: **non lanciare due orchestrator su perimetri orchestrabili con una task aperta in comune, su nessuna macchina.** Dillo all'utente in una riga a ogni avvio in cui il controllo passa.
+**Il controllo vede solo questa macchina.** I registri che lo script legge sono locali: un orchestrator lanciato da un'altra macchina sullo stesso repo non compare. Per quel caso vale una regola, a carico dell'utente: **non lanciare due orchestrator su perimetri orchestrabili con un progetto in comune, su nessuna macchina.** Dillo all'utente in una riga a ogni avvio in cui il controllo passa.
 
 ### 0g. Il quadro di partenza
 
@@ -227,7 +226,7 @@ Scrivi la memoria **prima** di lanciare lo script: lo script legge dalla testa c
 
   In una ripresa con un `--soglia` diverso da quello della memoria, lo script vivo misura ancora la soglia vecchia: `flow.py stop`, poi `start` con la soglia nuova.
 
-`FLOW=avviato` (exit `0`) porta `PID` e `SEQ`. Exit `1` (`FLOW=non partito`) → **fermati**, e di' all'utente le righe `LOG|` che lo script stampa: senza lo script nessun passo parte.
+`FLOW=avviato` (exit `0`) porta `PID` e `SEQ`. Exit `1` (`FLOW=non partito`) → **fermati**, e di' all'utente le righe `LOG|` che lo script stampa: senza lo script nessun passo parte. Togli anche la tua ammissione (`withdraw`, all'inizio del §0).
 
 Lo script lavora da solo da qui: verifica il piano quando cambia, segue le sessioni, apre i passi, legge gli esiti. Cosa fa a ogni giro e quando un passo parte: `flow-format.md` §Il giro dello script.
 
@@ -305,6 +304,7 @@ Che cosa fai per ciascun motivo:
 | `stallo` | il turno headless di un passo è fermo da dieci minuti: esegui `"PY" -B -I "R/sessions.py" tail <prefisso> --chars 6000`, poi ramo fermo |
 | `piano` | il piano non è leggibile o non corrisponde ai file, e i passi nuovi sono in pausa: la riga `PIANO=` della lettura riporta il motivo. Una relazione nuova che sai risolvere — un membro entrato, una dipendenza dichiarata dopo, un path in comune nuovo — → riscrivi il piano (§4). Un piano rotto o un cambio che non sai risolvere → avvisi l'utente, con il rimando a `prepare-perimeter` |
 | `tab` | un evento di una tab aperta da te: §5 |
+| `progetto occupato` | la tua conversazione è stata riaperta dopo la fine del suo processo, e intanto un altro orchestrator ha occupato un progetto del perimetro: lo script non apre passi e non chiede checkpoint, nemmeno dopo lo stop dell'altro. Riporti il dettaglio all'utente (§6) e ti fermi: non mandi ordini né risposte ai membri, non apri tab e non riscrivi il piano, finché l'utente non rilancia la skill |
 | `contesto` | la soglia di contesto: §8 |
 | `fermo` | non c'è niente da lanciare e restano dei membri, e il dettaglio riporta il motivo di ciascuno: avvisi l'utente (§6). Se il giro è in chiusura, il risveglio segnala che è il momento di passare le consegne (§8) |
 | `fine giro` | i membri sono chiusi e il checkpoint del perimetro orchestrabile, se era necessario, è già stato eseguito: comunichi all'utente che il perimetro orchestrabile non ha più niente da lanciare. La chiusura di una lista custom spetta all'utente |
@@ -457,7 +457,7 @@ Un orchestrator che aspetta l'utente chiude il turno, e compass lo mostra come `
 L'orchestrator si ferma quando l'utente lo richiede. Il passaggio di consegne (§8) non è uno stop: lo script resta attivo e segue il successore. Prima di fermarti, se un passo è aperto — un turno in corso, un checkpoint chiesto —, segnalalo: il turno finisce da solo, ma nessuno ne leggerà l'esito, e un orchestrator lanciato dopo comincia un giro nuovo. Allo stop il checkpoint del perimetro orchestrabile **non viene lanciato**.
 
 1. **`TaskStop` sul `wait`**, se ne hai l'id; altrimenti il `wait` termina da solo quando lo script termina, e la sua notifica arriva in ritardo: ignorala.
-2. **La testa della memoria** viene impostata a `Stato: ferma · SID`, e il resto del file resta invariato. Un orchestrator lanciato dopo sullo stesso perimetro orchestrabile trova un giro chiuso e ne eredita soltanto i fatti (§0f).
+2. **La testa della memoria** viene impostata a `Stato: ferma · SID`, e il resto del file resta invariato. Un orchestrator lanciato dopo sullo stesso perimetro orchestrabile trova un giro chiuso e ne eredita soltanto i fatti (§0f). Da questa testa gli altri orchestrator deducono che i progetti del perimetro sono liberi: finché non la scrivi, i progetti restano occupati.
 3. **Lo script**: `"PY" -B -I "R/flow.py" --project-root "<radice>" stop <id del perimetro orchestrabile>`. Lo script rileva lo stop anche dalla testa `ferma`, al giro successivo; lo stop esplicito non attende quel giro.
 4. **Le cifre finali**, accanto alle cifre di partenza del giro, scritte dallo script al suo primo avvio:
 
@@ -465,7 +465,7 @@ L'orchestrator si ferma quando l'utente lo richiede. Il passaggio di consegne (�
    "PY" -B -I "R/perimeter.py" recap <id del perimetro orchestrabile>
    ```
 
-   Il comando stampa una riga `RECAP|<id>|prog=prima→dopo|dlv=a/b→c/d|ac=a/b→c/d|title=…` per il perimetro orchestrabile e per ogni membro presente alla partenza, e `PRIMA=assente` se il giro non ha mai avuto un piano valido. Questo `recap` è anche il segnale da cui gli altri orchestrator deducono che questo orchestrator è fermo (§0f): un orchestrator fermato senza lanciare il `recap` risulta attivo per gli altri finché la sua conversazione è aperta.
+   Il comando stampa una riga `RECAP|<id>|prog=prima→dopo|dlv=a/b→c/d|ac=a/b→c/d|title=…` per il perimetro orchestrabile e per ogni membro presente alla partenza, e `PRIMA=assente` se il giro non ha mai avuto un piano valido. Questo `recap` è anche il segnale da cui `prepare-perimeter` e `drive-task` deducono che questo orchestrator è fermo: un orchestrator fermato senza lanciare il `recap` risulta attivo per le due skill finché la sua conversazione è aperta.
 5. **Il recap**, in chat, composto dalla lettura di `flow.py recap <id del perimetro orchestrabile>` e dalla memoria:
    - la tabella delle task con le cifre prima → dopo: Prog, DLV, AC, ogni id con la sua label; i membri entrati durante il giro, che non hanno un «prima»;
    - i cicli chiusi nel giro, una riga per ciclo;
@@ -512,7 +512,7 @@ Esegui i passi in quest'ordine, uno alla volta:
    - **Uscita `0`** → la tab è stata creata e la riga `sessionId:` identifica il successore. Prosegui con il passo 3.
    - **Uscita `4`** → la tab è in coda (§Il successore in coda).
    - **Ogni altra uscita** → il successore non è stato creato. Riscrivi la testa `Stato: attiva · SID`, non eseguire il recap e avvisa l'utente (§6) comunicando il motivo che la skill indica. Il giro resta chiuso e l'utente sceglie fra lo stop (§7) e un rimedio; dopo il rimedio l'utente ti avvisa e tu riparti dal passo 1. Non ritentare di tua iniziativa.
-3. **Il recap.** Esegui `"PY" -B -I "R/perimeter.py" recap <id del perimetro orchestrabile>` e riassumi in chat le righe che il comando stampa. Gli altri orchestrator e la guardia del successore (§0f) leggono nel recap che sei fermo. Il recap viene eseguito dopo lo spawn perché, se eseguissi il recap prima di uno spawn fallito, continueresti a lavorare senza che gli altri orchestrator ti vedano.
+3. **Il recap.** Esegui `"PY" -B -I "R/perimeter.py" recap <id del perimetro orchestrabile>` e riassumi in chat le righe che il comando stampa. `prepare-perimeter` e `drive-task` leggono nel recap che sei fermo. Il recap viene eseguito dopo lo spawn perché, se eseguissi il recap prima di uno spawn fallito, continueresti a lavorare senza che le due skill ti vedano. Per gli altri orchestrator i progetti restano invece occupati durante tutto il passaggio (§0f).
 4. **Il `wait`.** Se hai l'id del tuo `wait`, fermalo con `TaskStop`: il successore si riattacca con il proprio. **Lo script non si ferma**: monitora la testa della memoria e, dal passo 5, riconosce il successore come orchestrator.
 5. **La memoria passata.** Riscrivi la testa `Stato: passata a <sessionId del successore> · da SID`, aggiungi in `## Passaggio di consegne` la riga `successore <sessionId> · nato alle <ora>` e conserva intero il resto. Scrivi poi in chat l'ultima riga, che indica a chi hai passato le consegne e che il successore chiuderà questa conversazione, e chiudi il turno. Non invocare altri tool e non scrivere altri messaggi: una notifica che arriva dopo questo punto è in ritardo, e se l'utente ti scrive rispondi che l'orchestrator è passato al successore.
 
