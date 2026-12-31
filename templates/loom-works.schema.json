@@ -20,7 +20,7 @@
     "owner": {
       "type": "string",
       "minLength": 1,
-      "description": "Metadato organizzativo (a chi appartiene il progetto). Non entra nella label derivata né nei titoli di tab: nessun consumer lo legge. Es. LOCAL, LAMEMIND, COFACE, SHADOW, BBETTER."
+      "description": "Metadato organizzativo (a chi appartiene il progetto). Non entra nella label derivata né nei titoli di tab: nessun consumer lo legge. Es. LOCAL, LAMEMIND, ACME."
     },
     "name": {
       "type": "string",
@@ -57,7 +57,7 @@
           "command": {
             "type": "string",
             "minLength": 1,
-            "description": "Comando shell di Linux, eseguito con cwd = project root. Il deck lo lancia con `bash -lic` (login + interattiva: risolve alias e funzioni di ~/.bashrc), compass con `bash -ic`. Es. 'codium .', 'idea ud-maven-parent', \"git pull --ff-only && git submodule foreach 'git pull --ff-only'\". Facoltativo quando la voce porta windows: una voce senza command non arriva a compass (reg_write_launch la salta) e il deck su Linux la mostra n/d."
+            "description": "Comando shell di Linux, eseguito con cwd = project root. Il deck lo lancia con `bash -lic` (login + interattiva: risolve alias e funzioni di ~/.bashrc), compass con `bash -ic`. Es. 'codium .', 'idea maven-parent', \"git pull --ff-only && git submodule foreach 'git pull --ff-only'\". Facoltativo quando la voce porta windows: una voce senza command non arriva a compass (reg_write_launch la salta) e il deck su Linux la mostra n/d."
           },
           "windows": {
             "type": "string",

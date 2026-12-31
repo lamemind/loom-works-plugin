@@ -52,7 +52,7 @@ Controlla `{project_root}/.claude/loom-works.json`:
 
 **Ask 1 — identità** (una chiamata, due domande):
 
-1. **owner** — metadato organizzativo (a chi appartiene il progetto). Non compare né nella label né nei titoli delle tab: nessun consumer lo legge, e il campo resta come classificazione. Opzioni: `LOCAL`, `LAMEMIND`, `COFACE`, `SHADOW`, `BBETTER` + Other (custom).
+1. **owner** — metadato organizzativo (a chi appartiene il progetto). Non compare né nella label né nei titoli delle tab: nessun consumer lo legge, e il campo resta come classificazione. Opzioni: `LOCAL`, `LAMEMIND`, `ACME` + Other (custom).
 2. **emoji** — emoji del **cappello** (progetto). Proponi 3-4 default comuni + Other (l'utente incolla l'emoji che vuole).
 
 **Ask 2 — surface e regime** (una chiamata, tre domande):
@@ -71,7 +71,7 @@ Controlla `{project_root}/.claude/loom-works.json`:
 
 `xdg-open .` apre il file manager registrato dal sistema, così la voce non è legata a un desktop specifico.
 
-**Domanda aperta — launch custom** (scritta in chat, **non** con il tool). La domanda non è aggregabile per costruzione: il dominio è aperto, il numero di voci non è noto in anticipo, e ogni voce richiede tre campi di testo libero che il tool non ha modo di raccogliere. Scrivi in chat le tre variabili di una voce — **emoji**, **label** leggibile, **command** shell (eseguito con cwd = project root; può includere una subdir come target, es. `idea ud-maven-parent`, o flag arbitrari) — e aggiungi due o tre esempi liberi (una connessione `ssh`, un tail di log remoto, un altro editor), poi chiedi all'utente se vuole aggiungerne. Nessuna voce = solo quelle di Ask 3, o `launch: []` se anche quelle risposte sono tutte no.
+**Domanda aperta — launch custom** (scritta in chat, **non** con il tool). La domanda non è aggregabile per costruzione: il dominio è aperto, il numero di voci non è noto in anticipo, e ogni voce richiede tre campi di testo libero che il tool non ha modo di raccogliere. Scrivi in chat le tre variabili di una voce — **emoji**, **label** leggibile, **command** shell (eseguito con cwd = project root; può includere una subdir come target, es. `idea maven-parent`, o flag arbitrari) — e aggiungi due o tre esempi liberi (una connessione `ssh`, un tail di log remoto, un altro editor), poi chiedi all'utente se vuole aggiungerne. Nessuna voce = solo quelle di Ask 3, o `launch: []` se anche quelle risposte sono tutte no.
 
 **Se lo schema di `AskUserQuestion` non accetta un gruppo intero**, dividi quel gruppo tenendo insieme i campi indipendenti e rimandando a una chiamata successiva quelli che dipendono da una risposta della stessa schermata (`defaultSurface` e `permissionMode` dipendono da `surfaces`). Il criterio di divisione è la dipendenza, mai l'ordine in cui i campi compaiono qui.
 
