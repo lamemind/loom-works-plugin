@@ -2,6 +2,8 @@
 
 Metodo per chi **scrive** `orchestration-schedule.md`, il piano di un perimetro orchestrabile: `prepare-perimeter` lo scrive prima del giro, da zero o rifacendo un piano che c'è già, e l'orchestrator lo riscrive durante il giro quando entra un membro o scopre una collisione. Forma del file, campi del blocco JSON e controlli di `verify`: `orchestration-schedule-format.md`.
 
+Questo documento chiama «conferma» il momento in cui l'utente legge le note e il piano. Nella modalità «senza conferma» di `prepare-perimeter` la conferma manca, e le stesse note compaiono nel testo finale della skill.
+
 Il lavoro ha due tempi. Prima le **relazioni** fra i membri — chi dipende da chi, chi tocca gli stessi file —, che vanno nella prosa con la loro fonte. Poi le **decisioni** che ne discendono, che vanno nel blocco JSON: lo script del flusso legge solo il blocco, e una relazione che non diventa un campo per lo script non esiste.
 
 Le relazioni hanno due metà, e servono entrambe:

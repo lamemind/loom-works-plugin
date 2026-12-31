@@ -1,7 +1,7 @@
 ---
 name: prepare-perimeter
-description: Prepara il perimetro orchestrabile di un orchestrator prima del suo avvio: crea una lista custom (task `Size: Custom`) da una lista di id o da una descrizione, la modifica aggiungendo o rimuovendo membri, oppure prepara un'epica; poi scrive il piano, `orchestration-schedule.md`, nella task folder del perimetro, e assegna una task folder al perimetro se il perimetro non ne ha una. Il piano contiene l'analisi delle dipendenze e delle collisioni fra i membri, divisa in una metà meccanica (`perimeter.py tree`) e in una metà svolta dal modello, che legge i task file dei membri, e contiene le decisioni d'ordine per lo script del flusso: chi aspetta chi, chi non viene eseguito insieme a chi, quali membri vengono seguiti dall'utente. È presidiata: la lista e il piano vengono confermati dall'utente prima del commit. Non modifica mai i task file dei membri. Da invocare quando l'utente dice «prepara una lista custom con T52, T61 e T64», «fammi una lista custom con tutte le task di front-end», «aggiungi T70 alla lista custom T230, togli T52», «scrivi il piano di T40», «rifai il piano di T256».
-argument-hint: "<Txx Tyy …> | <descrizione> | <lista custom> [aggiungi Txx] [togli Tyy] | <epica>"
+description: Prepara il perimetro orchestrabile di un orchestrator prima del suo avvio: crea una lista custom (task `Size: Custom`) da una lista di id o da una descrizione, la modifica aggiungendo o rimuovendo membri, oppure prepara un'epica; poi scrive il piano, `orchestration-schedule.md`, nella task folder del perimetro, e assegna una task folder al perimetro se il perimetro non ne ha una. Il piano contiene l'analisi delle dipendenze e delle collisioni fra i membri, divisa in una metà meccanica (`perimeter.py tree`) e in una metà svolta dal modello, che legge i task file dei membri, e contiene le decisioni d'ordine per lo script del flusso: chi aspetta chi, chi non viene eseguito insieme a chi, quali membri vengono seguiti dall'utente. È presidiata: la lista e il piano vengono confermati dall'utente prima del commit. Con le parole «senza conferma» il piano di un'epica, e soltanto di un'epica, viene scritto e committato senza domande, dopo il proprio controllo: serve a un agente che lavora senza l'utente. Non modifica mai i task file dei membri. Da invocare quando l'utente dice «prepara una lista custom con T52, T61 e T64», «fammi una lista custom con tutte le task di front-end», «aggiungi T70 alla lista custom T230, togli T52», «scrivi il piano di T40», «rifai il piano di T256», «scrivi il piano di T40 senza conferma».
+argument-hint: "<Txx Tyy …> | <descrizione> | <lista custom> [aggiungi Txx] [togli Tyy] | <epica> [senza conferma]"
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, AskUserQuestion
 ---
 
@@ -35,7 +35,7 @@ In ogni modo la skill porta anche il task file del perimetro orchestrabile in re
 Confini, in ogni modo:
 
 - **I task file dei membri non si toccano mai**, nemmeno per correggere un difetto che l'analisi trova — una dipendenza non dichiarata, un `## Materiale` incompleto. Il difetto si dice all'utente alla conferma, e lo corregge chi lavora su quel membro.
-- **Nessun commit senza la conferma dell'utente**, chiesta con `AskUserQuestion` (§3). Una conferma chiesta in chat è testo: niente fermerebbe il commit prima della risposta, mentre il tool sospende l'esecuzione finché l'utente non sceglie.
+- **Nessun commit senza la conferma dell'utente**, chiesta con `AskUserQuestion` (§3). L'unica eccezione è il piano di un'epica chiesto con le parole «senza conferma» (§9). Una conferma chiesta in chat è testo: niente fermerebbe il commit prima della risposta, mentre il tool sospende l'esecuzione finché l'utente non sceglie.
 - **Nessuna copia di stato o di cifre**, né nel file del perimetro orchestrabile né nel piano (`perimeter-format.md` §Nessuna copia): niente Prog dei membri, niente DLV contati, niente stime sommate. Tutto questo vive altrove e resterebbe indietro alla prima modifica.
 - **Un piano, un orchestrator.** Durante il giro il piano lo riscrive il suo orchestrator: con un orchestrator vivo sul perimetro orchestrabile la skill non scrive (§0).
 
@@ -59,6 +59,8 @@ Il comando stampa una riga `ORCHESTRATOR|<sessionId>|<id del perimetro orchestra
 
 ## 1. Il modo
 
+**Se le Note utente contengono le parole «senza conferma», leggi il §9 prima di proseguire.**
+
 Dalle Note utente leggi gli id (`T<numero>`) e il resto, che è una descrizione oppure dei **verbi sulla lista** («aggiungi T64», «togli T52»). Di ogni id leggi il task file con `resolve-task.sh <id>` (`Size` nell'header) e la Prog dalla tabella Tasks Overview di `{tasks_list}`.
 
 Il modo lo decidono il primo id e quello che lo segue:
@@ -80,6 +82,7 @@ Il modo lo decidono il primo id e quello che lo segue:
 /loom-works:prepare-perimeter le task di front-end   crea una lista custom da una descrizione
 /loom-works:prepare-perimeter T230 aggiungi T70      modifica la lista custom T230 (anche: togli T52)
 /loom-works:prepare-perimeter T40                    scrive il piano dell'epica T40
+/loom-works:prepare-perimeter T40 senza conferma     lo scrive e lo committa senza domande, solo per un'epica
 ```
 
 **Lettura dubbia** → dichiara il modo che hai letto e chiedilo con `AskUserQuestion` prima di scrivere qualunque file. Tre casi tipici: «le figlie di T40» da solo (il piano dell'epica T40, oppure una lista custom nuova con le sue figlie aperte?); una lista custom seguita da altri id senza verbi (aggiungerli alla lista custom, oppure una lista custom nuova che la contiene come riga sola?); una lista custom seguita da parole che non sono verbi sulla lista né preferenze d'ordine.
@@ -286,6 +289,8 @@ Poi la fermata: `AskUserQuestion` con la domanda «Aggiorno la lista custom <id>
 
 Un'epica ha già i suoi membri — le figlie, che dichiarano `**Parent Task**` — e non ha una lista da costruire. Le manca, finché nessuno lo scrive, il piano: lo stesso file di una lista custom, con la stessa forma. In questo modo la skill scrive **solo** il piano e, nel file dell'epica, la task folder, le voci di `## Materiale` e la rimozione di `## Analisi del perimetro` (§7): le figlie, la loro checkbox nell'Acceptance dell'epica, la Prog e `tasks.md` non si toccano.
 
+Con le parole «senza conferma» i punti 5 e 6 vengono sostituiti dal §9.
+
 1. **I file sono puliti** — la guardia del §4a, sul file dell'epica e sul piano nei due nomi.
 2. **Le figlie** — dal lettore unico:
 
@@ -382,6 +387,59 @@ Dopo il commit, sul piano committato:
 ```
 
 `VERIFY=ok` → il piano è pronto per l'orchestrator, e lo dici nella chiusura. `VERIFY=riesame` → un membro è cambiato fra la lettura e il commit, perché un'altra sessione ci lavora: dillo, con i membri `CAMBIATO`, e l'orchestrator li rileggerà al lancio. `VERIFY=stop` dopo un `--bozza` verde vuol dire che il commit non ha preso il piano o il task file: dillo con le righe dello script, senza correggere da qui.
+
+## 9. La modalità «senza conferma»
+
+**Con le parole «senza conferma» nelle Note utente la skill scrive e committa il piano di un'epica senza porre domande.** La modalità serve a un agente che lavora senza l'umano, in `claude -p`, dove `AskUserQuestion` non esiste. Le parole valgono soltanto per l'invocazione che le contiene. Toglile dalle Note utente prima di leggere il modo (§1): ciò che resta segue le regole di sempre, comprese le preferenze d'ordine.
+
+**La modalità non pone domande, né con `AskUserQuestion` né in chat.** Quando i §0, §1 e §5 prescrivono di fermarti o di interpellare l'utente, rifiuta l'invocazione: scrivi il testo finale con il motivo e con la riga `⛔`.
+
+**La modalità vale soltanto per un'epica.** La creazione e la modifica di una lista custom vengono rifiutate prima di scrivere qualunque file, anche quando la lista dei membri non cambierebbe, perché i membri di una lista custom vengono scelti dall'umano. Vengono rifiutati allo stesso modo una lettura dubbia, un uso errato, un orchestrator vivo sull'epica, l'assenza di Python e un'epica senza task child.
+
+I passi, dopo il §0 e il §1:
+
+1. **I file sono puliti.** Esegui la guardia del §4a sul file dell'epica e sul piano nei due nomi, con l'opzione `--ignored` in più: `git status --short --ignored -- <path>…`. Un output non vuoto è un rifiuto, e i file restano come sono. Un piano ignorato da git non può essere committato, e l'annullamento lo cancellerebbe.
+2. **Il file dell'epica e il piano.** Esegui i punti 2, 3 e 4 del §5. Scrivi e controlla il piano anche quando `tree` stampa una riga `CYCLE`: il motivo del rifiuto è l'esito del controllo, e non una previsione.
+3. **Il controllo prima del commit**, `verify <epica> --bozza` (§6):
+   - `VERIFY=ok` → prosegui, anche in presenza di righe `AVVISO`, che diventano note del testo finale
+   - `VERIFY=stop` per un errore del piano → correggi il piano e rilancia il controllo, per tre correzioni al massimo
+   - `VERIFY=stop` per una causa che si trova nei task file dei membri, come un ciclo delle righe `CYCLE`, oppure dopo la terza correzione, oppure un controllo che termina con exit `1` → annulla le modifiche e rifiuta
+4. **Il commit**, separato dal push, perché i due esiti si trattano in modo diverso:
+
+   ```bash
+   source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
+     && lw_git_add_n_commit "task(<epica>): piano del perimetro orchestrabile" "<path del piano>" ["<file dell'epica>"] ["<path di schedule.md>"]
+   ```
+
+   Il path di `schedule.md` va aggiunto soltanto quando la migrazione del §7 lo ha rinominato o rimosso: senza quel path la rimozione resterebbe in stage, fuori dal commit.
+
+   - exit `0` → esegui il push con `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_git_push "$(lw_current_branch)"`, poi il controllo finale (§8)
+   - exit `2` → il piano rifatto è identico a quello già committato: non c'è niente da committare, e il piano è valido. Esegui il controllo finale, e riportalo fra le note
+   - ogni altro exit → il commit è stato rifiutato: annulla le modifiche e rifiuta, con il messaggio di git o dell'hook
+
+   **Dopo il commit niente viene annullato.** Un push rifiutato non viene forzato, e un controllo finale diverso da `VERIFY=ok` non viene corretto: riportali fra le note.
+
+**L'annullamento** riporta all'ultimo commit il file dell'epica e il piano nei due nomi, e cancella un piano mai committato:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/discard-schedule.sh" <epica>
+```
+
+`DISCARD=ok` → i file sono tornati com'erano. `DISCARD=incomplete` → riporta nel testo finale i file delle righe `LEFT`, senza altri tentativi.
+
+**Il testo finale** sostituisce la conferma, ed è l'unica cosa che legge chi ha invocato la skill. Scrivilo dopo l'ultimo strumento, in quest'ordine:
+
+- **le note** che nel §5 precedono la conferma, una per riga: i membri ✔️ e i membri epica o lista custom, le dipendenze aperte verso task fuori dall'epica, le dipendenze e i membri che non si risolvono, le dipendenze non dichiarate, i cicli, i punti ciechi dell'analisi, le righe `AVVISO`, il push rifiutato, il controllo finale diverso da `ok`. Senza note scrivi `Note: nessuna`
+- **le modifiche al file dell'epica**, migrazioni comprese, e il path del piano. Il piano non viene ricopiato
+- dopo un rifiuto, **il motivo** per esteso, con le righe `ERRORE` e `DIFF` del controllo e ciò che va corretto, e l'esito dell'annullamento
+- **la riga fissa**, da sola in fondo, che è una delle due:
+
+```
+✅ Piano committato: T<id> · <commit>
+⛔ Piano non scritto: T<id> · <motivo in una frase>
+```
+
+`<commit>` è l'output di `git log -1 --format=%h -- <path del piano>`. Quando le Note utente non contengono un id, la riga `⛔` riporta il motivo senza l'id.
 
 ## Convenzione TTS
 
