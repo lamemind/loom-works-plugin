@@ -25,7 +25,7 @@
             "pattern": "^[a-z][a-z0-9-]*$",
             "description": "Unique in the component. It is a key of the user file, so it is never renamed."
           },
-          "label": { "type": "string", "minLength": 1, "description": "The name that the page of cockpit shows, in Italian." },
+          "label": { "type": "string", "minLength": 1, "description": "The name of the activity that the user reads, in Italian." },
           "model": { "$ref": "#/definitions/model" },
           "effort": { "$ref": "#/definitions/effort" },
           "lockedReason": {

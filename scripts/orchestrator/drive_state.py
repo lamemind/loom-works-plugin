@@ -155,7 +155,7 @@ def verdict_of(state, task_id, created_on, own_session, live_session_ids):
 def open_step_holder(project_root, task_id):
     """The session id of the chat that drives an open step of the task, or `None`.
 
-    The chat may have no process: cockpit ends an idle one, and the next message
+    The chat may have no process: an idle one can be ended, and the next message
     resumes the chat, which still drives the step."""
     try:
         registered_state = read_state(state_path(project_root, task_id))

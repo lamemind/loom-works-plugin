@@ -59,7 +59,7 @@ Retired   Retired: DLV<n>[, DLV<m>…]
 - **`Retired:`**: l'ultima riga della sezione, con gli id dei DLV rimossi dalla lista
 - **perimetro eseguibile**: `1,3-5` indica gli id 1, 3, 4 e 5. Un range comprende gli id esistenti fra i suoi estremi e salta quelli ritirati, che `SCOPE_SKIPPED` elenca. Un id inesistente o ritirato, nominato da solo, causa un errore
 
-Il formato viene letto da `task-deliverables.sh`, da `scripts/orchestrator/deliverables.py`, dal deck e da cockpit. Un progetto con task file scritti prima degli id si migra con un comando, che può essere ripetuto:
+Il formato viene letto da `task-deliverables.sh`, da `scripts/orchestrator/deliverables.py`, dal deck e da altri client. Un progetto con task file scritti prima degli id si migra con un comando, che può essere ripetuto:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/migrate-deliverable-ids.sh" --commit <root del progetto>

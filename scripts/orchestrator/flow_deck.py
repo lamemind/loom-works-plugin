@@ -119,7 +119,7 @@ def release_conversation(member_root, session):
     """Takes the conversation from its orchestrator, in the sidecar of the member's repo.
 
     An abandoned conversation can end with a question that nobody has to answer: as long as it
-    has a manager, cockpit shows that question as waiting for the human. An empty
+    has a manager, a reader of the sidecar can show that question as waiting for the human. An empty
     `orchestratorSession` removes the manager. The sidecar is append-only, and the last record wins."""
     record = {"sessionId": session, "orchestratorSession": "", "ts": flow_log.now_iso()}
     sidecar = orchestrator_common.sidecar_path(member_root)

@@ -1,6 +1,6 @@
 # Modello ed effort per attività
 
-**Ogni componente della famiglia loom dichiara le attività per cui lancia `claude`, ciascuna con un modello e un effort di default, e ogni lancio passa i due valori con `--model` e `--effort`.** L'utente vede e modifica i valori nella pagina dei modelli di cockpit.
+**Ogni componente della famiglia loom dichiara le attività per cui lancia `claude`, ciascuna con un modello e un effort di default, e ogni lancio passa i due valori con `--model` e `--effort`.** L'utente cambia i valori nel file utente.
 
 ## La dichiarazione di un componente
 
@@ -8,9 +8,9 @@ La dichiarazione è il file `loom-activities.json`, nella cartella principale de
 
 ```json
 {
-  "component": "cockpit",
+  "component": "loom-works",
   "activities": [
-    { "id": "new-chat", "label": "Chat nuova", "model": "claude-opus-5-6", "effort": "high" }
+    { "id": "preflight", "label": "Preflight", "model": "claude-opus-5-6", "effort": "high" }
   ]
 }
 ```
@@ -27,8 +27,10 @@ Le scelte dell'utente si trovano in `~/.claude/loom-works/loom-works-user.json`,
 ```json
 {
   "activities": {
-    "loom-works": { "preflight": { "effort": "xhigh" } },
-    "cockpit": { "new-chat": { "model": "claude-sonnet-5-6", "effort": "high" } }
+    "loom-works": {
+      "preflight": { "effort": "xhigh" },
+      "run-code": { "model": "claude-sonnet-5-6", "effort": "high" }
+    }
   }
 }
 ```
@@ -55,7 +57,7 @@ Un valore non valido viene ignorato con un avviso, e vale il livello successivo.
 
 ## Chi legge i file
 
-Ogni componente legge da sé la propria dichiarazione e il file utente, e non importa il codice di un altro componente. Un plugin che non conosce gli altri componenti riceve il path del file utente da chi lo lancia. cockpit legge le dichiarazioni di tutti i componenti installati: i plugin elencati in `~/.claude/plugins/installed_plugins.json`, cockpit stesso e il kit della cavemanitis, nella cartella `cavemanitis/` di factory.
+Ogni componente legge da sé la propria dichiarazione e il file utente, e non importa il codice di un altro componente. Un plugin che non conosce gli altri componenti riceve il path del file utente da chi lo lancia. Un programma che mostra le attività di tutti i componenti installati trova le dichiarazioni dei plugin attraverso `~/.claude/plugins/installed_plugins.json`. Un componente che non è un plugin non compare in quell'elenco, quindi il programma deve conoscerne la cartella.
 
 | Attività di loom-works | Azioni del deck |
 | --- | --- |
