@@ -233,8 +233,15 @@ def command_order(project_root, head, order, member):
     # L'ordine nomina il membro come lo nomina il flusso: l'`id` del proprio
     # progetto davanti a un id di task vale come l'id nudo.
     member = task_refs.Repos(project_root).normalize(member)
-    entry = flow_log.append_order(flow_log.paths(project_root, head)["orders"], order, member)
+    flow_paths = flow_log.paths(project_root, head)
+    entry = flow_log.append_order(flow_paths["orders"], order, member)
     print(f"ORDINE={entry['n']}|{order}|{member}")
+    # Exit 0 even without a live process: the order is on disk, and an error
+    # code would invite the orchestrator to send it twice.
+    flow_verdict, _, _ = liveness(flow_paths, head)
+    if flow_verdict != "vivo":
+        print(f"FLOW={flow_verdict}\nAVVISO|l'ordine è registrato, ma nessun processo del flusso lo sta leggendo: "
+              f"viene applicato dopo flow.py start {head}, mentre start --nuovo lo archivia senza applicarlo")
     return 0
 
 

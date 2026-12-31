@@ -33,7 +33,7 @@ Lo stato del giro non è salvato in nessun file, ma viene ricostruito rileggendo
 | `wait --dopo <seq>` | attende la prima riga `risveglio` successiva a `<seq>` e stampa il recap a partire da quella riga; se la riga esiste già, esce subito. Esce anche quando il processo muore | `0` risveglio · `3` processo morto · `2` flusso assente |
 | `recap [--dal <seq>] [--testi]` | stampa lo stato del giro; con `--dal` stampa anche le righe successive a quel `seq`, raggruppate per membro, e con `--testi` il testo finale di ogni turno letto | `0` |
 | `stop` | ferma il processo, e l'arresto viene registrato nella riga `fine` | `0` |
-| `prosegui` · `abbandona` · `tieni` `<membro>` | invia un ordine allo script (§Gli ordini) | `0` · `1` membro malformato |
+| `prosegui` · `abbandona` · `tieni` `<membro>` | invia un ordine allo script (§Gli ordini); se il processo non è vivo, registra l'ordine e stampa un avviso | `0` ordine registrato, anche con l'avviso · `1` membro malformato |
 
 `wait` è il comando Bash che l'orchestrator esegue in background: non ha scadenza, e quando termina la sua notifica sveglia la conversazione. Un risveglio arrivato mentre l'orchestrator lavorava non va perso, perché `wait` lanciato con il `seq` già letto esce subito.
 
@@ -144,6 +144,8 @@ Quando la risposta a una conversazione non basta, l'orchestrator comanda lo scri
 - **`prosegui <membro>`** — lo script considera pulito l'ultimo turno del passo in attesa: un run passa al checkpoint, e un preflight o un checkpoint vengono chiusi. Su un membro fermo, l'ordine libera il membro, e il primo passo dopo l'ordine scavalca il motivo che aveva fermato il membro: per esempio un preflight su una premessa decaduta ricostruita, o il checkpoint in una conversazione nuova.
 - **`abbandona <membro>`** — abbandona il passo aperto e libera il membro, il cui passo successivo parte in una conversazione nuova. Lo script non invia messaggi alla conversazione abbandonata e le toglie il gestore, con una riga che contiene `orchestratorSession` vuoto in `.claude/loom/session-tasks.jsonl` del repo del membro: una domanda rimasta senza risposta non risulta più in attesa dell'umano in cockpit, e `loom-deck-headless reply --orchestrator` su quella conversazione viene rifiutato.
 - **`tieni <membro>`** — ferma il membro, che non riceve passi nuovi finché un `prosegui` o un `abbandona` non lo libera. L'ordine serve prima di aprire una tab su un membro, perché lo script non vedrebbe la tab finché non viene creata.
+
+**Un ordine inviato quando il processo non è vivo viene registrato e non viene rifiutato.** Dopo la riga `ORDINE=` il comando stampa `FLOW=morto` o `FLOW=assente` e una riga `AVVISO|`: nessun processo sta leggendo l'ordine, che viene applicato quando `start` rilancia il flusso. Con `start --nuovo` l'ordine viene archiviato insieme al giro precedente, senza essere applicato.
 
 ## Il keep-alive
 
