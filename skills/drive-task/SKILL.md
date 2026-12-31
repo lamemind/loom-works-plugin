@@ -217,7 +217,9 @@ Registra la delega nello stato (`## Delega`) su una riga, con l'ora e le parole 
 
 ### Il messaggio
 
-Rileggi lo stato e invia il messaggio con `reply`, passando il testo da stdin:
+**Prima di ogni `reply`, compresa la richiesta di checkpoint (§6), e prima di ogni riscrittura dello stato rileggi la testa del file.** Mentre questa conversazione era ferma, un'altra può avere ripreso il passo: `check` lo permette quando il titolare non ha un processo. Se la testa non riporta più `Stato: aperto · SID`, non sei più il titolare: non inviare il messaggio, non riscrivere lo stato e comunica all'utente quale conversazione compare nella testa. Per riprendere il passo l'utente rilancia la skill in questa conversazione, dopo che l'altra lo ha lasciato (§7) o è stata chiusa.
+
+Se sei ancora il titolare, invia il messaggio con `reply`, passando il testo da stdin:
 
 ```bash
 loom-deck-headless reply <sessionId> - --root "<PROJECT_ROOT>" <<'MESSAGGIO'
