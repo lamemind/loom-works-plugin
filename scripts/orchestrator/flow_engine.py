@@ -18,7 +18,8 @@ A ogni giro di `--poll-seconds`, in quest'ordine:
   6. i passi nuovi: i membri pronti secondo il piano — `dopo`, risorse, nessuna
      conversazione viva sulla task, nessun passo guidato con `drive-task`, un
      checkpoint alla volta —, poi il checkpoint del perimetro orchestrabile a
-     fine giro;
+     fine giro. Con ogni membro concluso e quel checkpoint terminato lo script
+     ferma l'orchestrator, e il processo si chiude (`stop_orchestrator`);
   7. il keep-alive della cache dell'orchestrator.
 
 Ogni decisione che chiede un giudizio diventa una riga `risveglio`: domande,
@@ -66,6 +67,7 @@ CLOSED = orchestration_schedule.CLOSED
 # Un membro di un repo che il registro dei progetti non risolve: lo script non
 # lo apre, e il giro resta aperto finché il progetto non si registra.
 UNRESOLVED = "irrisolto"
+ROUND_FINISHED = "fine giro"
 
 CHECKPOINT_MESSAGE = """Checkpoint del ciclo: lancia /loom-works:checkpoint-task {member} — richiesta automatica del flusso dell'orchestrator di {head}.
 
@@ -113,6 +115,8 @@ class Engine:
         self.orchestrator_alive = False
         self.orchestrator_admitted = False
         self.is_handover = False
+        self.is_leading = False
+        self.has_stopped = False
         self.marks = {}
         self.repos = task_refs.Repos(project_root)
         self.round_wakes = {row.get("firma") for row in self.round.wakes if row.get("firma")}
@@ -169,9 +173,14 @@ class Engine:
             self.orchestrator = None
             return True
         if head["kind"] == "ferma":
+            last_wake = self.round.last_wake(exclude_keepalive=True)
+            if last_wake is not None and last_wake.get("motivo") == ROUND_FINISHED:
+                # A process interrupted between the two writes of `stop_orchestrator`.
+                self.withdraw_admission(head["holder"])
             return False
         self.orchestrator = head["holder"]
         self.is_handover = head["kind"] == "passata"
+        self.is_leading = head["kind"] == "attiva"
         return True
 
     def refresh_admission(self):
@@ -705,11 +714,15 @@ class Engine:
     def round_end(self):
         """Niente di lanciabile: con passi aperti si aspetta; con un ciclo
         chiuso dall'ultimo checkpoint del perimetro orchestrabile ne parte un
-        altro; altrimenti l'orchestrator si sveglia, una volta per stato."""
+        altro; altrimenti l'orchestrator si sveglia, una volta per stato, e si
+        ferma se ogni membro è concluso. Un checkpoint del perimetro
+        orchestrabile trattenuto, per esempio perché il deck lo ha rifiutato,
+        tiene aperto il giro."""
         if self.round.open_steps():
             return
-        remaining = [member.id for member in self.plan.members
-                     if (self.task(member.id) or {}).get("next") not in NOT_RUNNABLE]
+        remaining = perimeter.unconcluded_members(self.snapshot)
+        if not remaining and self.head in self.round.held:
+            remaining = [self.head]
         if self.round.cycles > 0 and self.checkpoint_holder() is None and self.head not in self.round.held:
             step = self.write("passo", membro=self.head, passo="checkpoint", fase="in apertura",
                               avanzamenti=flow_deck.progress_entries(self.repos, self.head))
@@ -718,9 +731,28 @@ class Engine:
         if remaining:
             detail = ", ".join(f"{task_id} ({self.waiting_reason(task_id)})" for task_id in remaining)
             self.wake("fermo", detail=detail, signature=f"fermo:{self.round.last_step_seq}:{detail}")
-        else:
-            self.wake("fine giro", detail=f"{self.round.closed_cycles} cicli chiusi",
+        elif self.is_leading:
+            self.wake(ROUND_FINISHED, detail=f"{self.round.closed_cycles} cicli chiusi",
                       signature=f"fine:{self.round.last_step_seq}")
+            self.stop_orchestrator()
+
+    def stop_orchestrator(self):
+        """The round is finished, so the orchestrator stops even when its chat does not answer. The memory is written
+        before the admission is withdrawn: a process launched again after an interruption finds `ferma`, and completes
+        the stop."""
+        try:
+            self.has_stopped = orchestrator_state.write_stopped_head(self.paths["state"], self.orchestrator)
+        except OSError as error:
+            self.write("guasto", dove="stop_orchestrator", errore=f"{type(error).__name__}: {error}")
+        if self.has_stopped:
+            self.withdraw_admission(self.orchestrator)
+
+    def withdraw_admission(self, session):
+        """A failure does not stop the flow: a memory that says `ferma` already frees the projects."""
+        try:
+            orchestrator_admission.withdraw_admission(self.root, self.head, session)
+        except (orchestrator_admission.AdmissionError, OSError) as error:
+            self.write("guasto", dove="withdraw_admission", errore=f"{type(error).__name__}: {error}")
 
     def waiting_reason(self, task_id):
         member = self.plan.by_id.get(task_id)
@@ -730,6 +762,8 @@ class Engine:
             return f"{perimeter.UNRESOLVED_REPO}: {task_refs.project_of(task_id)} non è nel registro dei progetti"
         if task_id in self.round.held:
             return self.round.held[task_id] or "fermo"
+        if (self.task(task_id) or {}).get("next") == "epica":
+            return "un perimetro orchestrabile a sé, non ancora concluso"
         if self.live_sessions(task_id):
             return "conversazione viva"
         driving_chat = self.driving_chat(task_id)
@@ -789,6 +823,7 @@ class Engine:
         self.follow_steps()
         self.refresh_snapshot()
         self.schedule()
-        self.keep_alive()
+        if not self.has_stopped:
+            self.keep_alive()
         watch_sessions.save_state(self.paths["watch"], self.watch_state)
-        return True
+        return not self.has_stopped

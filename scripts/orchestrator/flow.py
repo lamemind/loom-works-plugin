@@ -177,8 +177,11 @@ def command_start(project_root, head, arguments):
     while time.time() < deadline:
         time.sleep(0.2)
         verdict, start, state = liveness(paths, head)
-        if verdict == "vivo" and start.get("pid") == child.pid:
-            print(f"FLOW=avviato\nPID={child.pid}\nSEQ={state.last_seq}")
+        # A round with nothing left to do ends before this check: the process has started all the same, and its wake comes
+        # after the `avvio` row, whose `seq` is therefore the one to wait from.
+        has_run = verdict == "vivo" or child.poll() == 0
+        if has_run and start is not None and start.get("pid") == child.pid:
+            print(f"FLOW=avviato\nPID={child.pid}\nSEQ={start['seq']}")
             return 0
         if child.poll() is not None:
             break

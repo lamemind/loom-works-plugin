@@ -1,6 +1,6 @@
 ---
 name: orchestrate-perimeter
-description: Fa da orchestrator su un perimetro orchestrabile loom-works: un id singolo, un'epica (le sue task child) o una lista custom (`Size: Custom`, la sua lista di membri). Al lancio verifica il piano del perimetro orchestrabile, `orchestration-schedule.md`, e si ferma se il piano non è valido; poi avvia in un processo separato lo script del flusso (`flow.py`), che avvia e conclude in autonomia i preflight, i run e i checkpoint dei membri come turni headless secondo il piano, richiede i checkpoint dei run puliti e lancia il checkpoint del perimetro orchestrabile a fine giro. L'orchestrator attende con un Bash in background e si riattiva solo quando serve un giudizio (domande, domande in prosa, turni fermi, esiti che lo script non sa interpretare, un piano non valido, la soglia di contesto, il keep-alive della cache); legge il flusso dal punto in cui si era fermato, raccoglie dai report i fatti del perimetro orchestrabile, prepara le risposte e le invia con il via dell'utente o in autonomia sotto una delega dichiarata dall'utente. Riscrive il piano ed esegue il commit quando scopre una collisione; crea una tab solo quando l'utente la richiede per un passo. Salva la propria memoria in `.claude/loom/orchestrator/` del progetto, directory ignorata da git; oltre una soglia di contesto passa le consegne a un nuovo orchestrator, che riprende da quel punto. Non scrive mai nei task file. Da invocare su richieste come «fai da orchestrator su T21», «orchestra l'epica T197», «orchestra la lista custom T214».
+description: Fa da orchestrator su un perimetro orchestrabile loom-works: un id singolo, un'epica (le sue task child) o una lista custom (`Size: Custom`, la sua lista di membri). Al lancio verifica il piano del perimetro orchestrabile, `orchestration-schedule.md`, e si ferma se il piano non è valido; poi avvia in un processo separato lo script del flusso (`flow.py`), che avvia e conclude in autonomia i preflight, i run e i checkpoint dei membri come turni headless secondo il piano, richiede i checkpoint dei run puliti e lancia il checkpoint del perimetro orchestrabile a fine giro. L'orchestrator attende con un Bash in background e si riattiva solo quando serve un giudizio (domande, domande in prosa, turni fermi, esiti che lo script non sa interpretare, un piano non valido, la soglia di contesto, il keep-alive della cache); legge il flusso dal punto in cui si era fermato, raccoglie dai report i fatti del perimetro orchestrabile, prepara le risposte e le invia con il via dell'utente o in autonomia sotto una delega dichiarata dall'utente. Riscrive il piano ed esegue il commit quando scopre una collisione; crea una tab solo quando l'utente la richiede per un passo. Salva la propria memoria in `.claude/loom/orchestrator/` del progetto, directory ignorata da git; oltre una soglia di contesto passa le consegne a un nuovo orchestrator, che riprende da quel punto. Quando ogni membro è concluso si ferma da sé e libera il progetto. Non scrive mai nei task file. Da invocare su richieste come «fai da orchestrator su T21», «orchestra l'epica T197», «orchestra la lista custom T214».
 argument-hint: "<epica|lista custom> [--soglia <token>]"
 allowed-tools: Bash(*), Read, Write, Edit, Skill, TaskStop, SendMessage, ListAgents, PushNotification
 ---
@@ -120,7 +120,7 @@ La riga `STATE=` dice cosa hai trovato:
 |---|---|---|
 | `assente` | nessuna memoria | giro nuovo |
 | `altro` | la memoria di un perimetro orchestrabile passato con lo stesso id: il `Created on` non è quello del task file | giro nuovo, la memoria vecchia si sovrascrive |
-| `ferma` | la memoria di un orchestrator fermato allo stop (§7) | giro nuovo che eredita i soli fatti del perimetro orchestrabile |
+| `ferma` | la memoria di un orchestrator fermo, per uno stop o per un giro finito (§7) | giro nuovo che eredita i soli fatti del perimetro orchestrabile |
 | `mia` | `attiva` o `in passaggio`, scritta da questa sessione | ripresa di tutto |
 | `consegne` | `passata a` questa sessione: un altro orchestrator ti ha passato le consegne | ripresa di tutto, delega compresa (§8, La ripresa del successore) |
 | `morta` | `attiva`, `in passaggio` o `passata a` di una sessione che non è più viva, o che ha perso l'ammissione: l'orchestrator si è chiuso senza stop | ripresa di tutto tranne la delega |
@@ -162,7 +162,7 @@ La memoria porta solo ciò che l'orchestrator giudica e che lo script non sa: i 
 
 Le due righe di testa stanno prima di ogni heading. `orchestrator_state.py check` le legge al lancio di un orchestrator dopo questo, e lo script le rilegge a ogni giro per sapere chi è l'orchestrator e se è fermo:
 
-- **`Stato:`** — `Stato: attiva · SID` dalla prima scrittura del giro, anche in una ripresa; `Stato: ferma · SID` allo stop (§7). Nel passaggio di consegne (§8) due righe in più: `Stato: in passaggio · SID` da quando chiedi il successore a quando nasce, poi `Stato: passata a <sessionId del successore> · da SID`.
+- **`Stato:`** — `Stato: attiva · SID` dalla prima scrittura del giro, anche in una ripresa; `Stato: ferma · SID` quando l'orchestrator è fermo (§7). Allo stop la riga `ferma` viene scritta da te, a giro finito dallo script, e da quel momento la conservi in ogni scrittura della memoria. Nel passaggio di consegne (§8) due righe in più: `Stato: in passaggio · SID` da quando chiedi il successore a quando la sua conversazione viene creata, poi `Stato: passata a <sessionId del successore> · da SID`.
 - **`Perimetro:`** — `Perimetro: T<id del perimetro orchestrabile> · Created on <CREATED_ON>`, l'identità. L'id di un perimetro orchestrabile purgato può tornare a una task nuova, e una memoria con un altro `Created on` vale come assente.
 
 ```markdown
@@ -252,9 +252,9 @@ Il formato delle righe è descritto in `flow-format.md` §Le righe di `recap`. I
 
 - **Nessuna riga `RISVEGLIO` dopo `Letto fino a`** → il `wait` era un duplicato ed è terminato sullo stesso risveglio di un altro `wait` già letto: non rilanci niente e chiudi il turno.
 - **Solo `keep-alive`** → il risveglio tiene attiva la cache (`flow-format.md` §Il keep-alive): rilanci il `wait` con `--dopo` uguale al `SEQ` della lettura, senza scrivere né in chat né nella memoria.
-- **Altri risvegli** → tratti tutti i risvegli (§2) nell'ordine in cui compaiono, poi i fatti del perimetro orchestrabile (sotto), poi aggiorni la memoria impostando `Letto fino a` al `SEQ` della lettura, e infine rilanci il `wait` con `--dopo` uguale a quel `SEQ`.
+- **Altri risvegli** → tratti tutti i risvegli (§2) nell'ordine in cui compaiono, poi i fatti del perimetro orchestrabile (sotto), poi aggiorni la memoria impostando `Letto fino a` al `SEQ` della lettura, e infine rilanci il `wait` con `--dopo` uguale a quel `SEQ`. Fa eccezione `fine giro`: lo script ha già fermato l'orchestrator, e il `wait` non viene rilanciato (§7, Il giro finito).
 
-**Il `wait` che esce con `3`** → lo script è morto. `flow.py status <id del perimetro orchestrabile>` stampa il motivo (`FINE=…`); se non sei stato tu a fermare lo script, lo rilanci con `start` senza `--nuovo` (§0i), che lo riavvia dal flusso, e ti ricolleghi con il `wait`. Se lo script muore di nuovo prima del risveglio successivo, non lo rilanci più e avvisi l'utente (§6), riportando le ultime righe di `.claude/loom/orchestrator/T<id del perimetro orchestrabile>-flow.log`.
+**Il `wait` che termina con `3`** → lo script è morto. `flow.py status <id del perimetro orchestrabile>` stampa il motivo (`FINE=…`). Con il motivo `orchestrator fermo` lo script è terminato perché la memoria riporta `ferma`, e non lo rilanci. Con un altro motivo, se non sei stato tu a fermare lo script, lo rilanci con `start` senza `--nuovo` (§0i), che lo riavvia dal flusso, e ti ricolleghi con il `wait`. Se lo script muore di nuovo prima del risveglio successivo, non lo rilanci più e avvisi l'utente (§6), riportando le ultime righe di `.claude/loom/orchestrator/T<id del perimetro orchestrabile>-flow.log`.
 
 **In chat**, a ogni risveglio che non è un keep-alive, riporti che cosa è successo dall'ultima lettura, con una riga per ogni passo aperto o chiuso, e che cosa significa per il perimetro orchestrabile; poi elenchi i risvegli e le azioni che hai eseguito su ciascuno. Accompagni ogni id con la sua label: `T32 (campione Naviga su dev)`. Un passo chiuso senza eventi di rilievo occupa una riga; non riempire il silenzio. Riporti l'evento come un fatto e presenti la deduzione come deduzione.
 
@@ -306,8 +306,8 @@ Che cosa fai per ciascun motivo:
 | `tab` | un evento di una tab aperta da te: §5 |
 | `progetto occupato` | la tua conversazione è stata riaperta dopo la fine del suo processo, e intanto un altro orchestrator ha occupato un progetto del perimetro: lo script non apre passi e non chiede checkpoint, nemmeno dopo lo stop dell'altro. Riporti il dettaglio all'utente (§6) e ti fermi: non mandi ordini né risposte ai membri, non apri tab e non riscrivi il piano, finché l'utente non rilancia la skill |
 | `contesto` | la soglia di contesto: §8 |
-| `fermo` | non c'è niente da lanciare e restano dei membri, e il dettaglio riporta il motivo di ciascuno: avvisi l'utente (§6). Se il giro è in chiusura, il risveglio segnala che è il momento di passare le consegne (§8) |
-| `fine giro` | i membri sono chiusi e il checkpoint del perimetro orchestrabile, se era necessario, è già stato eseguito: comunichi all'utente che il perimetro orchestrabile non ha più niente da lanciare. La chiusura di una lista custom spetta all'utente |
+| `fermo` | non c'è niente da lanciare e il giro non è finito: almeno un membro non è concluso, oppure il checkpoint del perimetro orchestrabile è trattenuto. Il dettaglio riporta il motivo di ciascuno: avvisi l'utente (§6). Se il giro è in chiusura, il risveglio segnala che è il momento di passare le consegne (§8) |
+| `fine giro` | ogni membro è concluso, il checkpoint del perimetro orchestrabile, se era necessario, è terminato, e lo script ha già fermato l'orchestrator: esegui i passi di §7, Il giro finito |
 | `keep-alive` | nessuna azione (§1) |
 
 **Il ramo fermo.** Il passo del membro resta in attesa e lo script non apre nulla per il membro: scrivi il motivo in `## Rami fermi`, insieme alle task che aspettano il membro, e avvisi l'utente (§6). **Nessun ritento**: un secondo tentativo su una causa non compresa ripete il guasto, e può ripetere anche le scritture già eseguite dal primo tentativo. I rami indipendenti proseguono. Il ramo riparte su indicazione dell'utente: `prosegui` se il passo va considerato valido, `abbandona` se va rifatto in una conversazione nuova.
@@ -454,7 +454,22 @@ Un orchestrator che aspetta l'utente chiude il turno, e compass lo mostra come `
 
 ## 7. Stop
 
-L'orchestrator si ferma quando l'utente lo richiede. Il passaggio di consegne (§8) non è uno stop: lo script resta attivo e segue il successore. Prima di fermarti, se un passo è aperto — un turno in corso, un checkpoint chiesto —, segnalalo: il turno finisce da solo, ma nessuno ne leggerà l'esito, e un orchestrator lanciato dopo comincia un giro nuovo. Allo stop il checkpoint del perimetro orchestrabile **non viene lanciato**.
+L'orchestrator si ferma in due casi: quando ogni membro è concluso, con un arresto eseguito dallo script, oppure quando l'utente richiede lo stop. Il passaggio di consegne (§8) non è uno stop: lo script continua il giro e segue il successore.
+
+### Il giro finito
+
+Con il risveglio `fine giro` lo script ha già eseguito l'arresto: la testa della memoria riporta `Stato: ferma · SID`, l'ammissione è ritirata, il processo del flusso è terminato e i keep-alive sono cessati. Un altro orchestrator può quindi lavorare nel progetto anche mentre questa chat è aperta. Esegui i passi finali, in quest'ordine:
+
+1. **La memoria**: rileggi la testa di `STATE_FILE`, poi aggiorna `Letto fino a` e i fatti ricavati dagli ultimi turni (§1), conservando `ferma`. Se una tua scrittura contemporanea all'arresto ha ripristinato `attiva`, riscrivi `Stato: ferma · SID`.
+2. **Le cifre finali**: il `perimeter.py recap` del passo 4 dello stop, da cui `prepare-perimeter` e `drive-task` deducono che questo orchestrator è fermo.
+3. **Il riepilogo** in chat, con le voci del passo 5 dello stop.
+4. **L'avviso all'utente** (§6): ogni membro è concluso, l'orchestrator si è fermato e i progetti del perimetro orchestrabile sono liberi.
+
+Non rilanciare il `wait` né lo script, e **non chiedere all'utente di chiudere il lavoro**, l'epica o la lista custom: la chiusura segue un altro processo. Un membro aggiunto dopo l'arresto richiede un nuovo lancio della skill da parte dell'utente.
+
+### Lo stop richiesto dall'utente
+
+Prima di fermarti, se un passo è aperto — un turno in corso, un checkpoint chiesto —, segnalalo: il turno finisce da solo, ma nessuno ne leggerà l'esito, e un orchestrator lanciato dopo comincia un giro nuovo. Allo stop il checkpoint del perimetro orchestrabile **non viene lanciato**.
 
 1. **`TaskStop` sul `wait`**, se ne hai l'id; altrimenti il `wait` termina da solo quando lo script termina, e la sua notifica arriva in ritardo: ignorala.
 2. **La testa della memoria** viene impostata a `Stato: ferma · SID`, e il resto del file resta invariato. Un orchestrator lanciato dopo sullo stesso perimetro orchestrabile trova un giro chiuso e ne eredita soltanto i fatti (§0f). Da questa testa gli altri orchestrator deducono che i progetti del perimetro sono liberi: finché non la scrivi, i progetti restano occupati.
@@ -494,7 +509,7 @@ Con `HANDOFF=no` al gate (§0c) non puoi passare le consegne: al 100% il giro si
 
 ### Quando passi
 
-A giro in chiusura passi le consegne al primo risveglio `fermo` o `fine giro`: lo script scrive questo risveglio quando nessun passo è aperto e niente è lanciabile, cioè dopo i cicli aperti, le loro risposte e il checkpoint del perimetro orchestrabile. Un ciclo può tenere aperto il giro a lungo, per esempio quando una proposta aspetta il via per ore: al **120%** passi le consegne senza aspettare, con i passi aperti e le proposte in sospeso, che il successore prende in carico dalla memoria e dal flusso.
+A giro in chiusura passi le consegne al primo risveglio `fermo`: lo script scrive questo risveglio quando nessun passo è aperto e niente è lanciabile, cioè dopo i cicli aperti, le loro risposte e il checkpoint del perimetro orchestrabile. Con `fine giro` non passi le consegne, perché l'orchestrator è già fermo e nessun lavoro aspetta un successore (§7, Il giro finito). Un ciclo può tenere aperto il giro a lungo, per esempio quando una proposta aspetta il via per ore: al **120%** passi le consegne senza aspettare, con i passi aperti e le proposte in sospeso, che il successore prende in carico dalla memoria e dal flusso.
 
 ### La sequenza
 

@@ -17,7 +17,9 @@ dove sta, di chi è.
 I file stanno in `<radice>/.claude/loom/orchestrator/`, col nome ricavato
 dall'id del perimetro orchestrabile. Due li tocca questo script:
 
-  T<id>.md           lo stato dell'orchestrator, scritto dall'orchestrator col tool `Write`
+  T<id>.md           lo stato dell'orchestrator, scritto dall'orchestrator col tool `Write`;
+                     a giro finito lo script del flusso ne cambia la sola riga
+                     `Stato:` (`write_stopped_head`)
   T<id>-watch.json   il punto di lettura degli scanner del monitor, scritto
                      dallo script del flusso
 
@@ -42,7 +44,9 @@ La testa dello stato, le prime righe prima del primo heading:
   Stato: passata a <nuova> · da <vecchia>
                                     consegne passate: il successore e l'orchestrator
                                     che le ha passate, che il successore chiude
-  Stato: ferma · <sessionId>        l'orchestrator si è fermato allo stop
+  Stato: ferma · <sessionId>        l'orchestrator si è fermato: allo stop, oppure a
+                                    giro finito, e in quel caso la riga è dello
+                                    script del flusso
   Perimetro: T<id> · Created on <data del task file del perimetro orchestrabile>
 
 `in passaggio` esiste perché il `sessionId` del successore si conosce solo
@@ -177,6 +181,26 @@ def read_head(state_path):
     if "kind" not in head or "perimeter" not in head:
         return None
     return head
+
+
+def write_stopped_head(state_path, holder):
+    """Turns `attiva` into `ferma` in the head, and keeps the rest of the file. `False` when the head is not `attiva` of
+    `holder` any more, because the chat has changed it in the meantime."""
+    with open(state_path, encoding="utf-8", newline="") as state_handle:
+        state_lines = state_handle.readlines()
+    for line_index, line in enumerate(state_lines):
+        state_match = STATE_LINE.match(line.strip())
+        if state_match is None and not line.startswith("#"):
+            continue
+        if state_match is None or state_match.group(1) != "attiva" or not same_session(state_match.group(2), holder):
+            return False
+        state_lines[line_index] = line.replace("attiva", "ferma", 1)
+        temporary_path = state_path + ".tmp"
+        with open(temporary_path, "w", encoding="utf-8", newline="") as state_handle:
+            state_handle.writelines(state_lines)
+        os.replace(temporary_path, state_path)
+        return True
+    return False
 
 
 def same_session(first, second):

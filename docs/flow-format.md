@@ -8,7 +8,7 @@ Il costo di un turno dell'orchestrator dipende dalla dimensione del suo contesto
 
 Ogni perimetro orchestrabile ha il proprio processo, staccato dalla conversazione che lo lancia. Il processo sopravvive alla chiamata Bash e non viene eseguito sotto il tool `Monitor`, che lo terminerebbe entro trenta minuti. Un lock impedisce l'avvio di un secondo processo sullo stesso perimetro orchestrabile.
 
-I file si trovano nella cartella `.claude/loom/orchestrator/` del progetto, che git ignora, e ogni file ha un solo scrittore:
+I file si trovano nella cartella `.claude/loom/orchestrator/` del progetto, che git ignora. Ogni file ha un solo scrittore, tranne la memoria dell'orchestrator:
 
 | File | Scrittore | Cosa porta |
 |---|---|---|
@@ -16,7 +16,7 @@ I file si trovano nella cartella `.claude/loom/orchestrator/` del progetto, che 
 | `T<id>-ordini.jsonl` | l'orchestrator, con `flow.py <ordine>` | gli ordini numerati per lo script |
 | `T<id>-watch.json` | il processo del flusso | il punto di lettura degli scanner del monitor: transcript, task file, Prog, ref git |
 | `T<id>-flow.lock` · `T<id>-flow.log` | il processo del flusso | il lock e lo stderr del processo |
-| `T<id>.md` | l'orchestrator | la memoria dell'orchestrator; lo script ne legge solo la testa, per individuare l'orchestrator |
+| `T<id>.md` | l'orchestrator; a giro finito il processo del flusso, per la sola riga `Stato:` | la memoria dell'orchestrator; lo script ne legge solo la testa, per individuare l'orchestrator, e la imposta a `ferma` quando il giro è finito (§La fine del giro) |
 
 Lo stato del giro non è salvato in nessun file, ma viene ricostruito rileggendo il flusso dall'inizio. In questo modo lo script riparte dopo un crash, e `recap` e `wait` leggono il giro senza comunicare con il processo.
 
@@ -28,7 +28,7 @@ Lo stato del giro non è salvato in nessun file, ma viene ricostruito rileggendo
 
 | Comando | Cosa fa | Uscite |
 |---|---|---|
-| `start [--nuovo] [--context-threshold <token>] [--poll-seconds <s>]` | lancia il processo detached e attende la sua riga `avvio`; se il processo è già vivo, lo segnala e non ne lancia un secondo. Il processo riprende il flusso presente; con `--nuovo` il comando archivia prima il flusso e gli ordini del giro (`T<id>-flow.<ora>.jsonl`) e il giro riparte da zero | `0` avviato o già vivo · `1` non avviato, con le ultime righe del log · `2` `--nuovo` su un processo vivo |
+| `start [--nuovo] [--context-threshold <token>] [--poll-seconds <s>]` | lancia il processo detached e attende la sua riga `avvio`; se il processo è già vivo, lo segnala e non ne lancia un secondo. `SEQ` è il numero della riga `avvio`, da cui parte il `wait`: un giro già finito scrive il proprio risveglio prima che `start` risponda. Il processo riprende il flusso presente; con `--nuovo` il comando archivia prima il flusso e gli ordini del giro (`T<id>-flow.<ora>.jsonl`) e il giro riparte da zero | `0` avviato o già vivo · `1` non avviato, con le ultime righe del log · `2` `--nuovo` su un processo vivo |
 | `status` | indica se il processo è vivo, con il pid e l'ora d'avvio letti dal flusso e verificati sul processo reale | `0` vivo · `3` morto o assente |
 | `wait --dopo <seq>` | attende la prima riga `risveglio` successiva a `<seq>` e stampa il recap a partire da quella riga; se la riga esiste già, esce subito. Esce anche quando il processo muore | `0` risveglio · `3` processo morto · `2` flusso assente |
 | `recap [--dal <seq>] [--testi]` | stampa lo stato del giro; con `--dal` stampa anche le righe successive a quel `seq`, raggruppate per membro, e con `--testi` il testo finale di ogni turno letto | `0` |
@@ -61,7 +61,7 @@ La riga `MEMBRO` riporta il passo corrente di ogni membro, con passo e fase, e i
 
 A ogni giro, ripetuto ogni `--poll-seconds` (15 di default), lo script elabora:
 
-1. **L'orchestrator.** Lo script individua l'orchestrator dalla testa di `T<id>.md`, che riporta `Stato: attiva · <sid>`, `in passaggio · <sid>` o `passata a <sid>`, e verifica nel registro dei vivi se l'orchestrator è vivo e nel registro delle ammissioni se è ancora ammesso (§Quando un passo parte). Con `Stato: ferma` lo script chiude il processo.
+1. **L'orchestrator.** Lo script individua l'orchestrator dalla testa di `T<id>.md`, che riporta `Stato: attiva · <sid>`, `in passaggio · <sid>` o `passata a <sid>`, e verifica nel registro dei vivi se l'orchestrator è vivo e nel registro delle ammissioni se è ancora ammesso (§Quando un passo parte). Con `Stato: ferma` lo script chiude il processo, e con un giro finito completa prima un arresto interrotto a metà (§La fine del giro).
 2. **Il piano**, che lo script rilegge quando il file cambia e verifica come `orchestration_schedule.py verify`, senza la storia: con un `ERRORE` o un `DIFF` lo script sospende i passi nuovi e sveglia l'orchestrator. La verifica viene ripetuta anche quando cambia il task file del perimetro orchestrabile o di un membro.
 3. **Gli scanner del monitor** (`watch_sessions.py`): lo script registra ogni evento del perimetro orchestrabile e dei suoi membri in una riga `evento`. Gli scanner vengono eseguiti anche sul repo di ogni membro che appartiene a un altro repo, su sessioni, task file, `tasks.md` e git, salvano uno stato per repo nella chiave `altrove` di `T<id>-watch.json` e nominano le task dei loro eventi con l'id qualificato (`antfarm·T15`). Una tab aperta dall'utente su quel membro, nel suo repo, conta quindi come una conversazione viva sulla task. Nessun evento sveglia da solo l'orchestrator, tranne quelli elencati in §I risvegli.
 4. **Gli ordini** nuovi dell'orchestrator.
@@ -89,7 +89,19 @@ Ogni passo viene eseguito in una conversazione headless (`loom-deck-headless ope
 
 **Il checkpoint del perimetro orchestrabile** parte quando nessun passo è lanciabile, nessun passo è aperto, nessun checkpoint è in corso e almeno un ciclo si è chiuso dall'ultimo checkpoint del perimetro orchestrabile. Il suo esito viene letto come quello di ogni checkpoint, sul task file del perimetro orchestrabile.
 
-**A giro chiuso**, cioè quando nessun passo è aperto né lanciabile e nessun ciclo resta da portare nel perimetro orchestrabile, lo script sveglia l'orchestrator una sola volta per stato: con `fine giro` se i membri sono chiusi, e con `fermo` se restano membri, elencando i membri rimasti e il motivo. Il motivo nomina ogni riferimento che non si risolve: un membro di un progetto sconosciuto al registro, una dipendenza `repo non risolto` o una dipendenza scritta nella forma con lo spazio.
+**Un giro fermo** non ha passi aperti né lanciabili, ma non è finito: resta un membro non concluso, oppure il checkpoint del perimetro orchestrabile è trattenuto, per esempio perché il deck lo ha rifiutato. Lo script sveglia l'orchestrator con `fermo`, una sola volta per stato, ed elenca ciò che resta e il motivo. Un'epica o una lista custom annidata conta come un membro non concluso finché la sua Prog non è ✔️. Il motivo nomina ogni riferimento che non si risolve: un membro di un progetto sconosciuto al registro, una dipendenza `repo non risolto` o una dipendenza scritta nella forma con lo spazio.
+
+### La fine del giro
+
+**Quando ogni membro è concluso lo script ferma l'orchestrator, senza aspettare la sua chat.** L'arresto richiede tutte le condizioni seguenti:
+
+- il piano è valido, e l'orchestrator è vivo e ammesso;
+- ogni membro ha la Prog ✔️. Un membro senza task file non conta;
+- nessun passo è aperto, e nessun ciclo è stato chiuso dopo l'ultimo checkpoint del perimetro orchestrabile;
+- il perimetro orchestrabile non è trattenuto, né da un ordine `tieni` né da un checkpoint rifiutato;
+- la testa della memoria è `attiva`: durante un passaggio di consegne lo script aspetta che il passaggio finisca.
+
+Lo script esegue quattro passi, in quest'ordine: scrive il risveglio `fine giro`, imposta la testa di `T<id>.md` a `ferma` conservando il resto del file, ritira l'ammissione e termina con la riga `fine`. Da quel momento i keep-alive cessano e un altro orchestrator può essere ammesso nel progetto. Un processo interrotto fra due passi completa l'arresto quando viene rilanciato, senza ripetere il risveglio. L'arresto avviene anche oltre la soglia di contesto, e in quel caso nessun successore viene aperto.
 
 ### Senza orchestrator, e col giro in chiusura
 
@@ -134,7 +146,8 @@ Una riga `risveglio` contiene il motivo, il membro, la sessione e la prima riga 
 | `tab` | fine turno, domanda, permesso, chiusura o stallo di una tab aperta dall'orchestrator | — |
 | `progetto occupato` | l'orchestrator, riaperto, ha perso l'ammissione: il dettaglio nomina il progetto, l'altro perimetro orchestrabile e la sua conversazione. Un ordine non la restituisce: serve il rilancio della skill | i passi nuovi e le richieste di checkpoint in pausa |
 | `contesto` | il contesto dell'orchestrator raggiunge il 100% o il 120% della soglia | il giro si chiude |
-| `fermo` · `fine giro` | nessun passo da lanciare (§Quando un passo parte) | — |
+| `fermo` | nessun passo da lanciare, e il giro non è finito (§Quando un passo parte) | — |
+| `fine giro` | ogni membro è concluso, e l'orchestrator viene fermato (§La fine del giro) | — |
 | `keep-alive` | §Il keep-alive | — |
 
 ## Gli ordini
