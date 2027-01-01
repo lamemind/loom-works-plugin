@@ -488,7 +488,7 @@ def next_step(task):
     # sé: non si lancia, si orchestra a parte (docs/perimeter-format.md), e i
     # suoi membri non entrano in questo albero. `mandate` è il nome di prima di
     # `custom`, letto uguale.
-    if task["size"].lower().startswith(("epic", "custom", "mandate")):
+    if is_perimeter_size(task["size"]):
         return "epica"
     if task["preflight"] == "decaduta":
         return "preflight"
@@ -502,6 +502,17 @@ def next_step(task):
 
 # Le Prog di una task già partita: preflight fatto (🟢) o lavoro in corso (🟡).
 STARTED = (normalize_glyph("🟢"), normalize_glyph("🟡"))
+
+
+def is_perimeter_size(size):
+    """An epic or a custom list, whose work is in its members."""
+    return size.lower().startswith(("epic", "custom", "mandate"))
+
+
+def unconcluded_members(state):
+    """The members that keep their perimeter from being concluded: everyone that is not ✔️, also a nested perimeter and a
+    member of a project that is not registered. A member without a task file does not count."""
+    return [member for member in state["members"] if state["tasks"][member]["next"] not in ("chiusa", "assente")]
 
 
 def is_size_large(size):

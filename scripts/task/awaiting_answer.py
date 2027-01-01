@@ -121,6 +121,21 @@ def read_asked_entries(input_text):
     return entries
 
 
+def find_headings(text_lines):
+    """The index and the text of every heading of a section, without those inside a code block."""
+    headings = []
+    open_fence = ""
+    for line_index, line in enumerate(text_lines):
+        fence_match = CODE_FENCE.match(line)
+        if fence_match and not open_fence:
+            open_fence = fence_match[1]
+        elif fence_match and fence_match[1].startswith(open_fence):
+            open_fence = ""
+        elif line.startswith("## ") and not open_fence:
+            headings.append((line_index, line.rstrip()))
+    return headings
+
+
 class TaskText:
     """The text of a task file, with the section of the entries apart. The other lines keep their own line ends."""
 
@@ -135,16 +150,7 @@ class TaskText:
 
     def find_section(self):
         """Where the section begins and ends. When it is missing, both are the place of the first heading."""
-        headings = []
-        open_fence = ""
-        for line_index, line in enumerate(self.other_lines):
-            fence_match = CODE_FENCE.match(line)
-            if fence_match and not open_fence:
-                open_fence = fence_match[1]
-            elif fence_match and fence_match[1].startswith(open_fence):
-                open_fence = ""
-            elif line.startswith("## ") and not open_fence:
-                headings.append((line_index, line.rstrip()))
+        headings = find_headings(self.other_lines)
         section_ends = [line_index for line_index, _ in headings[1:]] + [len(self.other_lines)]
         for (line_index, heading), section_end in zip(headings, section_ends):
             if heading == SECTION_HEADING:
