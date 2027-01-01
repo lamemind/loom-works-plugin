@@ -74,7 +74,7 @@ Il glifo 🎬, **stato dell'orchestrator**, marca in `## Materiale` di un perime
 
 ### Acceptance e Deliverables
 
-Facoltativi: il formato non prescrive né `## Acceptance Criteria` né `## Deliverables Checklist`. Una lista custom non ha lavoro proprio, e la sua chiusura è la sua Prog in `tasks.md`, non una derivazione dai membri.
+Facoltativi: il formato non prescrive né `## Acceptance Criteria` né `## Deliverables Checklist`. Una lista custom non ha lavoro proprio, e la sua chiusura è la sua Prog in `tasks.md`, non una derivazione dai membri. La Prog ✔️ viene scritta da `checkpoint-perimeter` con la parola «chiudi», oppure da `scripts/task/conclude-task.sh`, che viene lanciato dopo la decisione dell'umano e si ferma davanti a un membro aperto.
 
 ## Task di un altro repo
 
@@ -143,7 +143,7 @@ Quando non resta altro da lanciare, lo script del flusso sveglia l'orchestrator 
 
 Una figlia di un altro repo nomina l'epica nel proprio `**Parent Task**` con l'`id` del progetto dell'epica: `**Parent Task**: loom-works·T40`. Il lettore delle figlie cerca nei task file del progetto dell'epica e in quelli di ogni progetto del registro, e stampa la figlia di un altro repo con l'`id` del suo progetto.
 
-La checkbox della figlia nell'Acceptance dell'epica (`- [ ] antfarm·T15 (maniglia) chiusa`) viene spuntata da `checkpoint-perimeter` dell'epica, che gira nel repo dell'epica e legge la Prog della figlia nel `tasks.md` del repo della figlia. Il `checkpoint-task` della figlia non scrive nel repo dell'epica, e lo dichiara nel report. Fra la chiusura della figlia e il checkpoint del perimetro la checkbox resta quindi indietro.
+La checkbox della figlia nell'Acceptance dell'epica (`- [ ] antfarm·T15 (maniglia) chiusa`) viene spuntata da `checkpoint-perimeter` dell'epica, che gira nel repo dell'epica e legge la Prog della figlia nel `tasks.md` del repo della figlia. Il `checkpoint-task` della figlia non scrive nel repo dell'epica, e lo dichiara nel report. Fra la chiusura della figlia e il checkpoint del perimetro la checkbox resta quindi indietro. Anche `scripts/task/conclude-task.sh` spunta le checkbox delle figlie ✔️, di questo repo e degli altri, quando conclude l'epica; quando conclude una figlia, invece, non scrive nel file dell'epica e non cerca la checkbox.
 
 **Il parent di un altro repo non è sempre un'epica.** Il campo può nominare anche una task di Size S, M o L, oppure una lista custom: in quel caso nessun componente spunta la checkbox, e la spunta viene eseguita a mano da chi lavora nel repo del parent. Nemmeno un'epica che non contiene la riga della task la spunta, perché `checkpoint-perimeter` modifica solo righe esistenti: in quel caso la checkbox può stare in un antenato dell'epica.
 

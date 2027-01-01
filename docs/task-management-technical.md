@@ -122,6 +122,19 @@ La skill salva il progresso ed esegue il commit delle modifiche.
 
 **Epica e lista custom**: su `Size: Epic` o `Size: Custom` la skill non esegue il proprio flusso e invoca `checkpoint-perimeter`, che riallinea il file del perimetro orchestrabile a ciò che i membri hanno scritto, aggiorna la Prog ed esegue il commit del solo file del perimetro orchestrabile con `tasks.md`.
 
+### La conclusione senza una conversazione
+
+`conclude-task.sh` conclude una task senza una skill e senza un modello. Il comando serve a un programma che ha già ricevuto la decisione dell'umano, e non sostituisce il checkpoint di una task in lavorazione:
+
+- **un'epica o una lista custom**, quando ogni membro è ✔️
+- **una task normale che l'umano ha deciso di non completare**: il motivo è obbligatorio, e i deliverable aperti restano non spuntati
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/task/conclude-task.sh" <id> [--project-root <root>] [--reason-file <file>]
+```
+
+Lo script aggiorna il task file, la lista e il grafo in un solo commit, ed esegue il push. Un membro aperto oppure un oggetto 💎 ancora nella task folder lo ferma prima di ogni modifica, mentre un acceptance criterion non spuntato viene soltanto elencato. Il comando può essere ripetuto, anche su una task già conclusa. Gli argomenti, le righe dell'output, gli exit code e gli altri motivi di arresto sono descritti soltanto in testa allo script.
+
 ### Pattern di Iterazione
 
 ```
