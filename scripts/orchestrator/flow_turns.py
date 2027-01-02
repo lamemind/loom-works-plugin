@@ -4,8 +4,8 @@ flow_turns — l'esito di un turno headless, letto dallo script del flusso.
 Classificazione a lista bianca. Un passo è chiuso solo su due prove insieme:
 la riga fissa che la skill scrive a fine turno e lo stato atteso su disco.
 Tutto il resto sveglia l'orchestrator: domande, un preflight con sole proposte,
-una premessa decaduta, un errore, un permesso negato, ogni testo che lo script
-non riconosce. Un testo riconosciuto per esclusione — «non vedo
+una premessa decaduta, un errore, un turno interrotto, un permesso negato, ogni
+testo che lo script non riconosce. Un testo riconosciuto per esclusione — «non vedo
 domande, quindi è chiuso» — sbaglia in silenzio alla prima skill che cambia
 forma; uno riconosciuto per inclusione, nel caso peggiore, sveglia
 l'orchestrator una volta di troppo.
@@ -36,6 +36,8 @@ un checkpoint, dopo un run un run.
 """
 
 import re
+
+from flow_log import INTERRUPTED
 
 QUESTION_LINE = "❓ Domanda per l'orchestrator"
 PREFLIGHT_DONE = ("✅ Preflight completato", "🛫 Nessuna ambiguità rilevata")
@@ -108,9 +110,10 @@ def classify(step_kind, genre, last_genre, outcome_class, text, facts):
     `outcome_class` la classe dell'esito di `loom-deck-headless status`;
     `facts` le prove su disco: `preflight` (`ok`, `none`, `decaduta`),
     `scope_done` (i DLV del perimetro eseguibile del run tutti spuntati),
-    `progress_grew` (un `### Avanzamento` in più dal checkpoint chiesto)."""
+    `progress_grew` (un `### Avanzamento` in più dal checkpoint chiesto),
+    `was_interrupted` (il processo del turno è stato terminato)."""
     if outcome_class == "errore":
-        return wake("errore")
+        return wake(INTERRUPTED if facts.get("was_interrupted") else "errore")
     if outcome_class == "permesso negato":
         return wake("permesso negato")
     if outcome_class != "turno chiuso":

@@ -151,6 +151,19 @@ def final_text(data):
     return result.get("text") or ""
 
 
+def was_interrupted(member_root, session, data):
+    """Whether the process of the turn was terminated, for example together with its orchestrator: it left no result, and
+    nothing on stderr. A process that fails by itself writes the reason there."""
+    if (data.get("outcome") or {}).get("result") is not None or data["state"].get("launchError"):
+        return False
+    stderr_path = os.path.join(member_root, ".claude", "loom", "headless", f"{session}.err")
+    try:
+        with open(stderr_path, encoding="utf-8", errors="replace") as stderr_handle:
+            return not stderr_handle.read().strip()
+    except OSError:
+        return False
+
+
 def output_path(perimeter_root, member_root, session):
     """Il file dell'esito di un turno: lo stato su disco del deck,
     `.claude/loom/headless/<sessionId>.out.json` nel repo del membro, relativo

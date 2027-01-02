@@ -508,7 +508,7 @@ class Engine:
         else:
             self.write_step(step, fase="turno", sessione=session, turno=0)
 
-    def facts(self, step):
+    def facts(self, step, data):
         member = step["membro"]
         task = self.task(member) or {}
         marks = flow_deck.read_checklist(self.repos, member).marks
@@ -517,6 +517,7 @@ class Engine:
             "preflight": task.get("preflight"),
             "scope_done": bool(scope) and all(marks.get(number) for number in scope),
             "progress_grew": flow_deck.progress_entries(self.repos, member) > (step.get("avanzamenti") or 0),
+            "was_interrupted": flow_deck.was_interrupted(self.member_root(member) or self.root, step.get("sessione"), data),
         }
 
     def read_turn(self, step, data):
@@ -526,7 +527,7 @@ class Engine:
         genre = flow_turns.turn_genre(state)
         text = flow_deck.final_text(data)
         verdict = flow_turns.classify(step["passo"], genre, step.get("genere"), outcome.get("cls"), text,
-                                      self.facts(step))
+                                      self.facts(step, data))
         # Il testo sta nella riga: il file d'esito del deck tiene solo l'ultimo
         # turno della conversazione, e il turno dopo lo riscrive.
         self.write("turno", membro=member, sessione=session, turno=turn, genere=genre, esito=outcome.get("cls"),
@@ -540,6 +541,8 @@ class Engine:
         else:
             self.write_step(step, fase="attesa", turno=turn, genere=genre, corrente=None)
             detail = first_line(text) or (outcome.get("reason") or "")
+            if verdict.reason == flow_log.INTERRUPTED:
+                detail = f"interruzione {self.round.interruptions_in_a_row(member)} di fila del passo {step['passo']}"
             self.wake(verdict.reason, member=member, session=session, detail=detail)
 
     def checkpoint_holder(self):

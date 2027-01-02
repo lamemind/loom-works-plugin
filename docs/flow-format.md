@@ -35,7 +35,7 @@ Lo stato del giro non è salvato in nessun file, ma viene ricostruito rileggendo
 | `stop` | ferma il processo, e l'arresto viene registrato nella riga `fine` | `0` |
 | `prosegui` · `abbandona` · `tieni` `<membro>` | invia un ordine allo script (§Gli ordini); se il processo non è vivo, registra l'ordine e stampa un avviso | `0` ordine registrato, anche con l'avviso · `1` membro malformato |
 
-`wait` è il comando Bash che l'orchestrator esegue in background: non ha scadenza, e quando termina la sua notifica sveglia la conversazione. Un risveglio arrivato mentre l'orchestrator lavorava non va perso, perché `wait` lanciato con il `seq` già letto esce subito.
+`wait` è il comando Bash che l'orchestrator esegue in background, e quando termina la sua notifica sveglia la conversazione. `wait` non ha una scadenza propria, ma Claude Code termina un comando in background dopo il `timeout` della chiamata, che vale al massimo due ore: l'orchestrator passa `timeout: 7200000` e rilancia un `wait` scaduto con lo stesso `--dopo`. Un risveglio arrivato mentre l'orchestrator lavorava non va perso, perché `wait` lanciato con il `seq` già letto esce subito.
 
 ### Le righe di `recap`
 
@@ -137,7 +137,8 @@ Una riga `risveglio` contiene il motivo, il membro, la sessione e la prima riga 
 | `domanda` | la riga di arresto `❓ Domanda per l'orchestrator`: una domanda, o un turno che si ferma su qualcosa che non può essere deciso nella conversazione | passo in attesa |
 | `dlv aperti` | un run si chiude con la riga fissa e con un DLV del suo perimetro eseguibile ancora aperto | passo in attesa |
 | `non classificato` | nessuna riga fissa, o la riga senza la prova su disco | passo in attesa |
-| `errore` · `permesso negato` | l'esito del turno | passo in attesa |
+| `interrotto` | il processo del turno è stato terminato: non ha lasciato né un esito né una riga su stderr. Il dettaglio riporta il numero delle interruzioni di fila del membro, che un turno con un altro esito azzera | passo in attesa |
+| `errore` · `permesso negato` | l'esito del turno. Un processo che si chiude da solo senza un esito scrive il motivo su stderr, e vale come `errore` | passo in attesa |
 | `premessa decaduta` | il membro ha un preflight a premessa decaduta | fermo |
 | `ciclo interrotto` · `non chiusa` | tutti i DLV spuntati e la Prog non ✔️, prima del primo passo del giro o dopo un ciclo | fermo |
 | `rifiuto` | il deck rifiuta `open` o `reply`, e lo script non ritenta | fermo, o passo in attesa |
@@ -169,6 +170,7 @@ La cache della conversazione dell'orchestrator dura un'ora e ogni lettura ne fa 
 Un processo rilanciato rilegge il flusso e riprende dallo stato ricostruito, senza ripetere né perdere passi:
 
 - un turno concluso mentre il processo era morto viene letto al primo giro: l'esito resta nello stato del deck;
+- un turno terminato insieme al processo sveglia l'orchestrator con `interrotto`, e il passo riparte con `abbandona`;
 - prima di ogni `open` lo script scrive il passo con la fase `in apertura`. Se il processo muore prima di registrare il sessionId, alla ripresa lo script cerca fra gli stati headless del deck una conversazione aperta dopo quella riga su quella task, con quell'azione e dall'orchestrator del perimetro orchestrabile: se la trova, la adotta; altrimenti l'apertura non è avvenuta e il passo riparte;
 - con una richiesta di checkpoint lo script registra il numero del turno atteso. Il deck numera i turni prima di lanciarli, quindi un numero più basso alla ripresa indica che la richiesta non è partita, e lo script la invia.
 

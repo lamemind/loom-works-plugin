@@ -35,6 +35,7 @@ Windows.
 """
 
 import datetime
+import itertools
 import json
 import os
 
@@ -42,6 +43,7 @@ STATE_DIR = os.path.join(".claude", "loom", "orchestrator")
 OPEN_PHASES = ("in apertura", "turno", "attesa", "coda", "checkpoint")
 ORDERS = ("prosegui", "abbandona", "tieni")
 KEEPALIVE = "keep-alive"
+INTERRUPTED = "interrotto"
 
 
 def paths(project_root, head):
@@ -193,6 +195,11 @@ class Round:
 
     def has_stepped(self, member):
         return member in self.steps
+
+    def interruptions_in_a_row(self, member):
+        """How many of the last turns of the member were interrupted, without another outcome in between."""
+        verdicts = [row.get("verdetto") for row in reversed(self.turns) if row.get("membro") == member]
+        return len(list(itertools.takewhile(lambda verdict: verdict == INTERRUPTED, verdicts)))
 
     def last_wake(self, exclude_keepalive=False):
         for row in reversed(self.wakes):
