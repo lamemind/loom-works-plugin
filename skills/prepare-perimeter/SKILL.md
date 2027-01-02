@@ -343,96 +343,96 @@ Le note che l'analisi produce oltre al piano vanno alla conferma, mai nel file: 
 
 ## 7. La task folder e le voci di `## Materiale`
 
-**La task folder.** Il piano ci sta dentro, e un perimetro orchestrabile senza folder non ha piano. Se il suo campo `**Folder**` è vuoto la assegna lo script, che sceglie il nome canonico `.YY-MM-DD-<slug>` in project root e mette il task file in stage:
+**La task folder.** Il piano risiede nella task folder, e un perimetro orchestrabile senza folder non ha piano. Se il campo `**Folder**` del perimetro è vuoto, la folder viene assegnata dallo script, che sceglie il nome canonico `.YY-MM-DD-<slug>` nella root del progetto e aggiunge il task file all'area di stage:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/set-task-folder.sh" <id>
 ```
 
-La cartella nasce col piano, che il tool `Write` crea con le cartelle intermedie. Un campo già popolato non si riscrive.
+La cartella viene creata insieme al piano dal tool `Write`, che crea anche le cartelle intermedie. Un campo già compilato non viene riscritto.
 
-**I nomi di prima.** Un perimetro orchestrabile preparato prima del rename porta due nomi vecchi, e questa skill li migra quando ci passa, nei modi modifica ed epica, nello stesso commit del piano:
+**I nomi di prima.** Un perimetro orchestrabile preparato prima del rename usa due nomi vecchi, e questa skill li migra quando elabora il perimetro, nei modi modifica ed epica, nello stesso commit del piano:
 
-- **`Size: Mandate`** nell'header → `Size: Custom`, col tool `Edit` sulla sola riga `**Size**`. I lettori trattano i due valori allo stesso modo, quindi la riga cambia nome e non membri.
-- **`📁/schedule.md`** → `📁/orchestration-schedule.md`. Se nella task folder c'è il piano col nome di prima e non quello nuovo, spostalo prima della rianalisi, così la storia del file lo segue:
+- **`Size: Mandate`** nell'header → `Size: Custom`, con il tool `Edit` applicato alla sola riga `**Size**`. I lettori interpretano i due valori allo stesso modo, quindi la riga cambia il nome e non i membri.
+- **`📁/schedule.md`** → `📁/orchestration-schedule.md`. Se la task folder contiene il piano con il nome precedente e non quello nuovo, rinominalo prima della rianalisi, così la storia del file segue il piano:
 
   ```bash
   git mv "<folder>/schedule.md" "<folder>/orchestration-schedule.md"
   ```
 
-  Il piano rifatto (§6) si scrive sul nome nuovo, e il commit porta i due path. Se i due file ci sono entrambi, vale quello nuovo: `schedule.md` si toglie con `git rm` nello stesso commit, e lo dici alla conferma.
-- **La voce 🔬 di `## Materiale`** che punta a `📁/schedule.md` si riscrive su `📁/orchestration-schedule.md`: è la sola voce che questa skill riscrive, perché punterebbe a un file che non c'è più.
+  Il piano rifatto (§6) viene scritto nel file con il nome nuovo, e il commit include i due path. Se esistono entrambi i file, vale quello nuovo: `schedule.md` viene rimosso con `git rm` nello stesso commit, e lo segnali nella conferma.
+- **La voce 🔬 di `## Materiale`** che punta a `📁/schedule.md` viene riscritta su `📁/orchestration-schedule.md`: è la sola voce che questa skill riscrive, perché punterebbe a un file che non esiste più.
 
-Si migra solo qui, perché la preparazione è l'unico momento in cui nessun orchestrator è vivo sul file (§0): lo script del flusso di un giro vivo legge col lettore della versione del plugin da cui è partito, e una versione di prima del rename non conosce né `Size: Custom` né `orchestration-schedule.md`. Le migrazioni fatte si dicono alla conferma, una riga ciascuna.
+La migrazione avviene solo qui, perché la preparazione è l'unico momento in cui nessun orchestrator è vivo sul file (§0): lo script del flusso di un giro vivo legge i file con il lettore della versione del plugin da cui è stato avviato, e una versione precedente al rename non riconosce né `Size: Custom` né `orchestration-schedule.md`. Le migrazioni eseguite vengono riportate nella conferma, una riga ciascuna.
 
-**Le due voci.** Il perimetro orchestrabile porta in `## Materiale` una voce per il piano e una per lo stato dell'orchestrator:
+**Le due voci.** La sezione `## Materiale` del perimetro orchestrabile contiene una voce per il piano e una per lo stato dell'orchestrator:
 
 ```markdown
 - 🔬 `📁/orchestration-schedule.md` — eseguire il giro: analisi del perimetro e piano dello script
 - 🎬 `.claude/loom/orchestrator/<id>.md` — seguire il giro dell'orchestrator: fatti del perimetro, proposte in sospeso, delega (fuori da git)
 ```
 
-- **Sono puntatori per chi legge il task file**, e nient'altro. Lo script del flusso, `verify` e `checkpoint-perimeter` ricavano i path dal campo `**Folder**` e dall'id del perimetro orchestrabile, e non leggono le voci. Lo stato dell'orchestrator può non esserci ancora — l'orchestrator lo crea al primo lancio — e la voce resta valida.
+- **Sono puntatori per chi legge il task file**, e nient'altro. Lo script del flusso, `verify` e `checkpoint-perimeter` ricavano i path dal campo `**Folder**` e dall'id del perimetro orchestrabile, e non leggono le voci. Il file di stato dell'orchestrator può non esistere ancora — l'orchestrator lo crea al primo lancio — e la voce resta valida.
 - **Le scrive questa skill**, l'unica che prepara il perimetro orchestrabile: l'orchestrator non scrive nei task file.
-- **Una sola volta.** Una voce già presente non si riscrive e non si ripete; una voce 🎬 con una maniglia di prima resta com'è.
-- **Dove.** In una lista custom nuova `## Materiale` si trova in coda, dopo `## Membri` (§2c). In un file senza la sezione, come una lista custom preparata prima o un'epica senza `## Materiale`, crei la sezione con la legenda del template prima del primo heading fra `## Decisions`, `## Implementation Notes`, `## Testing Notes`, `## Prod Validation` e `## Progress Log`, oppure in coda se il file non contiene nessuno di questi heading. Nel task template `## Materiale` occupa la stessa posizione.
-- **Non sono collisioni.** `perimeter.py tree` salta le voci 🎬, e il piano sta nella folder del perimetro orchestrabile, che nessun membro scrive.
+- **Una sola volta.** Una voce già presente non viene riscritta né duplicata; una voce 🎬 con una label precedente resta invariata.
+- **Dove.** In una lista custom nuova la sezione `## Materiale` si trova in coda, dopo `## Membri` (§2c). In un file privo della sezione, come una lista custom preparata in precedenza o un'epica senza `## Materiale`, crea la sezione con la legenda del template prima del primo heading fra `## Decisions`, `## Implementation Notes`, `## Testing Notes`, `## Prod Validation` e `## Progress Log`, oppure in coda se il file non contiene nessuno di questi heading. Nel task template `## Materiale` occupa la stessa posizione.
+- **Non sono collisioni.** `perimeter.py tree` ignora le voci 🎬, e il piano si trova nella folder del perimetro orchestrabile, in cui nessun membro scrive.
 
 ## 8. Il controllo finale
 
-Dopo il commit, sul piano committato:
+Dopo il commit, esegui il controllo sul piano committato:
 
 ```bash
 "PY" -B -I "R/orchestration_schedule.py" verify <testa>
 ```
 
-`VERIFY=ok` → il piano è pronto per l'orchestrator, e lo dici nella chiusura. `VERIFY=riesame` → un membro è cambiato fra la lettura e il commit, perché un'altra sessione ci lavora: dillo, con i membri `CAMBIATO`, e l'orchestrator li rileggerà al lancio. `VERIFY=stop` dopo un `--bozza` verde vuol dire che il commit non ha preso il piano o il task file: dillo con le righe dello script, senza correggere da qui.
+`VERIFY=ok` → il piano è pronto per l'orchestrator, e lo segnali nel messaggio di chiusura. `VERIFY=riesame` → un membro è stato modificato fra la lettura e il commit, perché un'altra sessione ci sta lavorando: segnalalo elencando i membri `CAMBIATO`, e l'orchestrator li rileggerà al lancio. `VERIFY=stop` dopo un `--bozza` superato significa che il commit non ha incluso il piano o il task file: segnalalo riportando le righe dello script, senza correggere nulla da questa skill.
 
 ## 9. La modalità «senza conferma»
 
-**Con le parole «senza conferma» nelle Note utente la skill scrive e committa il piano di un'epica senza porre domande.** La modalità serve a un agente che lavora senza l'umano, in `claude -p`, dove `AskUserQuestion` non esiste. Le parole valgono soltanto per l'invocazione che le contiene. Toglile dalle Note utente prima di leggere il modo (§1): ciò che resta segue le regole di sempre, comprese le preferenze d'ordine.
+**Quando le Note utente contengono le parole «senza conferma», la skill scrive il piano di un'epica ed esegue il commit senza porre domande.** La modalità è pensata per un agente che lavora senza l'umano, in `claude -p`, dove `AskUserQuestion` non è disponibile. Le parole valgono soltanto per l'invocazione che le contiene. Rimuovile dalle Note utente prima di determinare il modo (§1): il testo restante segue le regole consuete, comprese le preferenze d'ordine.
 
-**La modalità non pone domande, né con `AskUserQuestion` né in chat.** Quando i §0, §1 e §5 prescrivono di fermarti o di interpellare l'utente, rifiuta l'invocazione: scrivi il testo finale con il motivo e con la riga `⛔`.
+**In questa modalità la skill non pone domande, né con `AskUserQuestion` né in chat.** Quando i §0, §1 e §5 prescrivono di fermarti o di interpellare l'utente, rifiuta l'invocazione: scrivi il testo finale con il motivo e con la riga `⛔`.
 
 **La modalità vale soltanto per un'epica.** La creazione e la modifica di una lista custom vengono rifiutate prima di scrivere qualunque file, anche quando la lista dei membri non cambierebbe, perché i membri di una lista custom vengono scelti dall'umano. Vengono rifiutati allo stesso modo una lettura dubbia, un uso errato, un orchestrator vivo sull'epica, l'assenza di Python e un'epica senza task child.
 
 I passi, dopo il §0 e il §1:
 
-1. **I file sono puliti.** Esegui la guardia del §4a sul file dell'epica e sul piano nei due nomi, con l'opzione `--ignored` in più: `git status --short --ignored -- <path>…`. Un output non vuoto è un rifiuto, e i file restano come sono. Un piano ignorato da git non può essere committato, e l'annullamento lo cancellerebbe.
+1. **I file sono puliti.** Esegui la guardia del §4a sul file dell'epica e sul piano in entrambi i nomi, aggiungendo l'opzione `--ignored`: `git status --short --ignored -- <path>…`. Un output non vuoto comporta il rifiuto, e i file restano invariati. Un piano ignorato da git non può entrare in un commit, e l'annullamento lo cancellerebbe.
 2. **Il file dell'epica e il piano.** Esegui i punti 2, 3 e 4 del §5. Scrivi e controlla il piano anche quando `tree` stampa una riga `CYCLE`: il motivo del rifiuto è l'esito del controllo, e non una previsione.
 3. **Il controllo prima del commit**, `verify <epica> --bozza` (§6):
-   - `VERIFY=ok` → prosegui, anche in presenza di righe `AVVISO`, che diventano note del testo finale
-   - `VERIFY=stop` per un errore del piano → correggi il piano e rilancia il controllo, per tre correzioni al massimo
-   - `VERIFY=stop` per una causa che si trova nei task file dei membri, come un ciclo delle righe `CYCLE`, oppure dopo la terza correzione, oppure un controllo che termina con exit `1` → annulla le modifiche e rifiuta
-4. **Il commit**, separato dal push, perché i due esiti si trattano in modo diverso:
+   - `VERIFY=ok` → prosegui, anche in presenza di righe `AVVISO`, che vanno riportate come note nel testo finale
+   - `VERIFY=stop` per un errore del piano → correggi il piano e riesegui il controllo, per tre correzioni al massimo
+   - `VERIFY=stop` per una causa che risiede nei task file dei membri, come un ciclo segnalato dalle righe `CYCLE`, oppure dopo la terza correzione, oppure un controllo che termina con exit `1` → annulla le modifiche e rifiuta
+4. **Il commit**, separato dal push, perché i due esiti vengono gestiti in modo diverso:
 
    ```bash
    source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" \
      && lw_git_add_n_commit "task(<epica>): piano del perimetro orchestrabile" "<path del piano>" ["<file dell'epica>"] ["<path di schedule.md>"]
    ```
 
-   Il path di `schedule.md` va aggiunto soltanto quando la migrazione del §7 lo ha rinominato o rimosso: senza quel path la rimozione resterebbe in stage, fuori dal commit.
+   Il path di `schedule.md` va aggiunto soltanto quando la migrazione del §7 ha rinominato o rimosso il file: senza quel path la rimozione resterebbe nell'area di stage, fuori dal commit.
 
-   - exit `0` → esegui il push con `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_git_push "$(lw_current_branch)"`, poi il controllo finale (§8)
-   - exit `2` → il piano rifatto è identico a quello già committato: non c'è niente da committare, e il piano è valido. Esegui il controllo finale, e riportalo fra le note
-   - ogni altro exit → il commit è stato rifiutato: annulla le modifiche e rifiuta, con il messaggio di git o dell'hook
+   - exit `0` → esegui il push con `source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/lib.sh" && lw_git_push "$(lw_current_branch)"`, poi esegui il controllo finale (§8)
+   - exit `2` → il piano rifatto è identico a quello dell'ultimo commit: non c'è nulla da includere in un commit, e il piano è valido. Esegui il controllo finale, e riportalo fra le note
+   - ogni altro exit → il commit è stato rifiutato: annulla le modifiche e rifiuta, riportando il messaggio di git o dell'hook
 
    **Dopo il commit niente viene annullato.** Un push rifiutato non viene forzato, e un controllo finale diverso da `VERIFY=ok` non viene corretto: riportali fra le note.
 
-**L'annullamento** riporta all'ultimo commit il file dell'epica e il piano nei due nomi, e cancella un piano mai committato:
+**L'annullamento** ripristina allo stato dell'ultimo commit il file dell'epica e il piano in entrambi i nomi, e cancella un piano che non è mai entrato in un commit:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/task/discard-schedule.sh" <epica>
 ```
 
-`DISCARD=ok` → i file sono tornati com'erano. `DISCARD=incomplete` → riporta nel testo finale i file delle righe `LEFT`, senza altri tentativi.
+`DISCARD=ok` → i file sono stati ripristinati. `DISCARD=incomplete` → riporta nel testo finale i file delle righe `LEFT`, senza altri tentativi.
 
-**Il testo finale** sostituisce la conferma, ed è l'unica cosa che legge chi ha invocato la skill. Scrivilo dopo l'ultimo strumento, in quest'ordine:
+**Il testo finale** sostituisce la conferma, ed è l'unico testo che legge chi ha invocato la skill. Scrivilo dopo l'ultima tool call, in quest'ordine:
 
-- **le note** che nel §5 precedono la conferma, una per riga: i membri ✔️ e i membri epica o lista custom, le dipendenze aperte verso task fuori dall'epica, le dipendenze e i membri che non si risolvono, le dipendenze non dichiarate, i cicli, i punti ciechi dell'analisi, le righe `AVVISO`, il push rifiutato, il controllo finale diverso da `ok`. Senza note scrivi `Note: nessuna`
+- **le note** che nel §5 precedono la conferma, una per riga: i membri ✔️ e i membri epica o lista custom, le dipendenze aperte verso task fuori dall'epica, le dipendenze e i membri che non vengono risolti, le dipendenze non dichiarate, i cicli, i punti ciechi dell'analisi, le righe `AVVISO`, il push rifiutato, il controllo finale diverso da `ok`. In assenza di note scrivi `Note: nessuna`
 - **le modifiche al file dell'epica**, migrazioni comprese, e il path del piano. Il piano non viene ricopiato
 - dopo un rifiuto, **il motivo** per esteso, con le righe `ERRORE` e `DIFF` del controllo e ciò che va corretto, e l'esito dell'annullamento
-- **la riga fissa**, da sola in fondo, che è una delle due:
+- **la riga fissa**, da sola in fondo, in una delle due forme:
 
 ```
 ✅ Piano committato: T<id> · <commit>
@@ -449,7 +449,7 @@ Prima di ogni `AskUserQuestion`:
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "domanda su <topic 3-7 parole specifiche>"
 ```
 
-A lavoro finito, dopo il commit:
+Al termine del lavoro, dopo il commit:
 
 ```bash
 source "${CLAUDE_PLUGIN_ROOT}/scripts/utils/say.sh" && say_auto "$(say_id <id>) ready"
