@@ -563,18 +563,36 @@ MACHINE_PROMPT_PREFIXES = (
 )
 
 
+def queued_prompt_content(record):
+    """The content of a human prompt that entered a turn in progress, or `None`.
+
+    Claude Code records it as an attachment. The same attachment type also
+    carries the end of a background task and the messages of other sessions.
+    """
+    attachment = record.get("attachment")
+    if record.get("type") != "attachment" or not isinstance(attachment, dict):
+        return None
+    if attachment.get("type") != "queued_command" or attachment.get("commandMode") != "prompt":
+        return None
+    message_origin = attachment.get("origin")
+    origin_kind = message_origin.get("kind") if isinstance(message_origin, dict) else None
+    return attachment.get("prompt") if origin_kind in (None, "human") else None
+
+
 def user_prompt_text(record):
     """Il testo di un prompt scritto dall'utente, o `None` se il record non lo è.
 
+    Comprende i prompt inviati durante un turno (`queued_prompt_content`).
     Fuori: i record di macchina (`isMeta`, come il corpo di una skill espansa;
     `isCompactSummary`; i subagent), i risultati dei tool e i messaggi di
     macchina sopra. Un prompt con un'immagine arriva come lista di blocchi.
     """
-    if record.get("type") != "user" or record.get("isMeta") or record.get("isCompactSummary"):
+    if record.get("isMeta") or record.get("isCompactSummary") or record.get("isSidechain"):
         return None
-    if record.get("isSidechain"):
-        return None
-    content = (record.get("message") or {}).get("content")
+    if record.get("type") == "user":
+        content = (record.get("message") or {}).get("content")
+    else:
+        content = queued_prompt_content(record)
     if isinstance(content, list):
         if any(isinstance(block, dict) and block.get("type") == "tool_result" for block in content):
             return None

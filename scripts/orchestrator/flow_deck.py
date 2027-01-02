@@ -241,7 +241,7 @@ def read_orchestrator_transcript(entry, session_id, transcript):
             if not raw_line.endswith(b"\n"):
                 break
             entry["offset"] += len(raw_line)
-            if b'"assistant"' not in raw_line and b'"user"' not in raw_line:
+            if not any(marker in raw_line for marker in (b'"assistant"', b'"user"', b'"queued_command"')):
                 continue
             try:
                 record = json.loads(raw_line)
