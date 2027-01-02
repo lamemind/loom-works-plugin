@@ -7,8 +7,8 @@ Ciò che lo script del flusso chiede fuori da sé.
     repo, e l'orchestrator vi si dichiara con la root del perimetro
     (`--orchestrator-root`, `docs/perimeter-format.md` §L'esecuzione nel repo
     del membro);
-  - i DLV di una task, indirizzati con il loro id, e gli avanzamenti del suo
-    Progress Log;
+  - i DLV di una task, indirizzati con il loro id, lo stato del suo preflight e
+    gli avanzamenti del suo Progress Log;
   - il transcript dell'orchestrator: quando ha finito l'ultimo turno, a che durata
     ha scritto la cache, quando l'utente gli ha scritto l'ultima volta.
 
@@ -224,6 +224,11 @@ def read_checklist(repos, task_id):
 
 def read_run_plan(repos, task_id, checklist):
     return deliverables.RunPlan(perimeter.section_lines(task_lines(repos, task_id) or [], "Run Plan"), checklist)
+
+
+def read_preflight(repos, task_id):
+    """The state of the preflight in the task file as it is now; `none` without a task file."""
+    return perimeter.preflight_state(task_lines(repos, task_id) or [])
 
 
 def progress_entries(repos, task_id):

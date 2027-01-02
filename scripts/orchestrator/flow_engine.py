@@ -509,12 +509,13 @@ class Engine:
             self.write_step(step, fase="turno", sessione=session, turno=0)
 
     def facts(self, step, data):
+        """The proofs on disk, read after the outcome of the turn: the snapshot of the round can be older than the last
+        write of a turn that has just finished."""
         member = step["membro"]
-        task = self.task(member) or {}
         marks = flow_deck.read_checklist(self.repos, member).marks
         scope = step.get("dlv") or []
         return {
-            "preflight": task.get("preflight"),
+            "preflight": flow_deck.read_preflight(self.repos, member),
             "scope_done": bool(scope) and all(marks.get(number) for number in scope),
             "progress_grew": flow_deck.progress_entries(self.repos, member) > (step.get("avanzamenti") or 0),
             "was_interrupted": flow_deck.was_interrupted(self.member_root(member) or self.root, step.get("sessione"), data),
